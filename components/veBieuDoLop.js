@@ -1079,6 +1079,42 @@ export class LopVe {
     }
     ctx.restore();
   }
+  // HOP KHOI LUONG LON (lib/hopKhoiLuongLon.js): hop tu gia p1.p toi p2.p, tu nen xac nhan p1.i toi nen bi thay p2.i (hop dang dung: keo het be rong). Chi ve.
+  _veTuHop(ctx, h, W) {
+    const x1 = this._x(h.p1.i), yA = this._y(h.p1.p), yB = this._y(h.p2.p);
+    const x2 = h.keoPhai ? W : this._x(h.p2.i);
+    if (x1 == null || x2 == null || yA == null || yB == null) return;
+    const trai = Math.max(0, x1), phai = Math.min(W, x2), y = Math.min(yA, yB), cao = Math.max(1, Math.abs(yB - yA));
+    if (phai <= trai || y > this.cao + 50 || y + cao < -50) return;
+    ctx.save();
+    ctx.fillStyle = h.mau;
+    ctx.globalAlpha = h.alpha;
+    ctx.fillRect(trai, y, phai - trai, cao);
+    ctx.globalAlpha = Math.min(0.9, h.alpha + 0.5);
+    ctx.strokeStyle = h.mau;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(h.net ?? []);
+    ctx.strokeRect(trai + 0.5, y + 0.5, Math.max(1, phai - trai - 1), cao);
+    ctx.setLineDash([]);
+    if (h.nhan) {
+      ctx.font = "600 10px 'Open Sans', sans-serif";
+      const w = ctx.measureText(h.nhan).width;
+      // hop cu qua hep thi khong ghi nhan (tranh de chu len nhau)
+      if (h.keoPhai || phai - trai > w + 8) {
+        const x = Math.max(3, Math.min(trai + 5, W - w - 5));
+        const yc = y + Math.min(cao / 2, 8);
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = this.mauNen;
+        ctx.fillRect(x - 2, yc - 7, w + 4, 13);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = h.mau;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        ctx.fillText(h.nhan, x, yc);
+      }
+    }
+    ctx.restore();
+  }
   // Nhan cac muc Fibonacci hai chieu: sat mep phai, tu tach ra khi hai muc qua gan nhau
   _veTuNhan(ctx, h, W, H) {
     const ds = h.ds
@@ -1191,6 +1227,7 @@ export class LopVe {
   _veHinh(ctx, h, W, H) {
     if (h.loai === "vungCC") return this._veVungCC(ctx, h, W);
     if (h.loai === "tuDoan") return this._veTuDoan(ctx, h, W);
+    if (h.loai === "tuHop") return this._veTuHop(ctx, h, W);
     if (h.loai === "tuNhan") return this._veTuNhan(ctx, h, W, H);
     const a = this._diemPx(h.p1);
     if (!a) return;

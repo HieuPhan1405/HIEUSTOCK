@@ -1,7 +1,7 @@
 "use client";
 
-// Bang duoi bieu do cho 3 chip "Tu ve" (lib/tuVe3TrongMot.js): Fibonacci hai chieu "tang toi / giam toi" + xac suat cham, vach doi vai, duong xu huong.
-// Cau chu ve do tin cay lay tu kiem dinh 28/11/2026 - khong duoc bo khi chinh giao dien.
+// Bang duoi bieu do cho cac chip "Tu ve" (lib/tuVe3TrongMot.js, lib/hopKhoiLuongLon.js): Fibonacci hai chieu + xac suat cham, vach doi vai, duong xu huong, hop khoi luong lon.
+// Cau chu ve do tin cay lay tu kiem dinh 28-29/11/2026 - khong duoc bo khi chinh giao dien.
 import { soVN } from "@/lib/soVN";
 import { giaDuong } from "@/lib/tuVe3TrongMot";
 
@@ -56,7 +56,13 @@ function BangChieu({ ten, mau, ds, coXacSuat }) {
 }
 
 export default function BangTuVe({ ma, duLieu, coXacSuat, lyDoKhongXacSuat, thanhKhoanThap, khungNgay, soNen }) {
-  const { fib, dv, tl, thieuNen } = duLieu;
+  const { fib, dv, tl, kl, thieuNen } = duLieu;
+  const hopDangDung = (nhan, ben, z) => (
+    <>
+      <b style={{ color: CHU }}>{nhan}:</b>{" "}
+      {z ? `${gia(Math.min(z.gia, z.giaKia))} – ${gia(Math.max(z.gia, z.giaKia))} (khối lượng tại ${ben} gấp ${soVN(z.tiLeKL, 1)} lần trung bình 20 nến trước${z.doiVai ? "; giá đã xuyên qua" : ""})` : "chưa có hộp nào"}
+    </>
+  );
   const dong = (nhan, d) => {
     if (!d) return null;
     const c = d.dangCo;
@@ -115,9 +121,25 @@ export default function BangTuVe({ ma, duLieu, coXacSuat, lyDoKhongXacSuat, than
           Đường xu hướng chỉ để <b>nhìn</b> xu hướng: chạm đường không bật tốt hơn vạch bất kỳ, và mua khi <b>phá đường giảm</b> thì 10 phiên sau kém trung bình thị trường cùng tháng khoảng 0,67%.
         </p>
       )}
+      {kl === null && (
+        <p className="text-xs" style={{ color: MO }}>
+          Hộp khối lượng lớn cần ít nhất 200 nến (độ rộng hộp tính theo ATR 200).
+        </p>
+      )}
+      {kl && (
+        <p className="text-[12px] leading-relaxed" style={{ color: MO }}>
+          <b style={{ color: CHU }}>Hộp khối lượng lớn</b> (đỉnh / đáy theo giá đóng cửa, 20 nến mỗi bên, khối lượng tại đó từ 1,5 lần trung bình):
+          <br />
+          {hopDangDung("Hộp hỗ trợ", "đáy", kl.ht)}
+          <br />
+          {hopDangDung("Hộp kháng cự", "đỉnh", kl.kc)}
+          <br />
+          Hộp chỉ hiện từ lúc xác nhận được (20 nến sau đỉnh / đáy); đường chấm xám chỉ cho biết đỉnh / đáy nằm đâu. Trong kiểm định trên cổ phiếu Việt Nam, giá <b>không bật ở hộp này tốt hơn một vạch bất kỳ</b> và <b>không hơn đỉnh / đáy khối lượng thấp</b>; chấm tròn (giữ) và mũi tên (phá) cũng không cho lợi thế bền. Dùng để đánh dấu vùng cần quan sát, không phải tín hiệu mua bán. Viết lại, có sửa đổi, từ chỉ báo của ChartPrime (giấy phép MPL 2.0).
+        </p>
+      )}
       {!khungNgay && (
         <p className="text-[11px]" style={{ color: "var(--vang)" }}>
-          Ba công cụ này mới được kiểm định ở khung ngày.
+          Các công cụ tự vẽ này mới được kiểm định ở khung ngày.
         </p>
       )}
     </div>
