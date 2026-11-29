@@ -14,7 +14,7 @@ import CaiDatChiBao from "@/components/CaiDatChiBao";
 import { liquidityTrap } from "@/lib/liquidityTrap";
 import { avpt } from "@/lib/avpt";
 import { phanKyRSI, phanKyRSISom } from "@/lib/phanKyRSI";
-import { autoFibExt } from "@/lib/autoFib";
+import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
 import { vungCungCau, chonVungDeVe } from "@/lib/vungCungCau";
 import { duongXuHuong, giaDuong, vachDoiVai, fiboHaiChieu, laCoPhieu, thanhKhoanTB20, NEN_TOI_THIEU, GTGD_TOI_THIEU } from "@/lib/tuVe3TrongMot";
 import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
@@ -162,6 +162,7 @@ const CONG_TAT = [
   { khoa: "mlst", nhan: "ML Adaptive SuperTrend", mau: "#00C9A7" }, // lib/adaptiveSuperTrend.js - so 1/2/3 = muc bien dong (kiem dinh 17/11/2026: tin hieu doi chieu khong hon SuperTrend thuong)
   { khoa: "cungCau", nhan: "Vùng cung cầu", mau: "#F59E0B" }, // lib/vungCungCau.js - tu video VT Markets 18/11/2026, chi la cong cu ve tham khao (chua kiem dinh)
   { khoa: "autoFib", nhan: "Auto Fib Extension", mau: "#14B8A6" }, // lib/autoFib.js - chi la cong cu ve tham khao (kiem dinh 16/11/2026: khong du doan duoc dinh)
+  { khoa: "autoFibHoi", nhan: "Auto Fib Retracement", mau: "#2962FF" }, // lib/autoFib.js autoFibHoi - chi la cong cu ve tham khao (ti le Fibonacci khong hon ti le bat ky)
 ];
 // TU VE (29/11/2026, lib/tuVe3TrongMot.js + lib/hopKhoiLuongLon.js): moi cong cu mot chip rieng; ket qua kiem dinh va gioi han ghi ngay duoi bieu do (components/BangTuVe.js).
 const NHOM_TU_VE = "Tự vẽ (đã kiểm định)";
@@ -768,7 +769,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const boQuaDenRef = useRef(0); // ms: den luc nay khong phat zoom (vua nhan tu o khac)
   const veRef = useRef(null);
   const [khungTG, setKhungTG] = useState(khungMacDinh);
-  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
+  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, autoFibHoi: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
   // AN / HIEN chi bao (con mat trong chu thich, kieu TradingView): chi bao bi an van con trong danh sach nhung khong ve; `bat` = bat va khong bi an
   const [an, setAn] = useState({});
   const bat = useMemo(() => {
@@ -2251,9 +2252,20 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     if (nen && nen.length >= 40 && bat.autoFib) {
       const r = autoFibExt(nen.map((b) => b.h), nen.map((b) => b.l), { depth: 10 });
       if (r && nen[r.A.i] && nen[r.B.i] && nen[r.C.i]) {
-        const giaMuc = [1, 1.272, 1.618].map((m) => r.C.v + r.huong * m * r.doAB);
+        // 29/11/2026 (Hieu: "auto fibo hien tat ca cac duong"): ve du 12 muc; bo muc co gia <= 0 (song giam dai)
+        const mucHien = r.muc.filter((x) => x.gia > 0);
+        const giaMuc = mucHien.map((x) => x.gia);
         khoangFib = [Math.min(r.C.v, ...giaMuc), Math.max(r.C.v, ...giaMuc)];
-        ds.push({ id: "_autoFib", loai: "fibMoRong", p1: { i: r.A.i, p: r.A.v }, p2: { i: r.B.i, p: r.B.v }, p3: { i: r.C.i, p: r.C.v }, mau: "#787B86", keoDai: true, mucChon: [1, 1.272, 1.618] });
+        ds.push({ id: "_autoFib", loai: "fibMoRong", p1: { i: r.A.i, p: r.A.v }, p2: { i: r.B.i, p: r.B.v }, p3: { i: r.C.i, p: r.C.v }, mau: "#787B86", keoDai: true, mucChon: mucHien.map((x) => x.m) });
+      }
+    }
+    if (nen && nen.length >= 40 && bat.autoFibHoi) {
+      const r = autoFibHoi(nen.map((b) => b.h), nen.map((b) => b.l), nen.map((b) => b.c), { depth: 10, deviation: 3 });
+      if (r && nen[r.A.i] && nen[r.B.i]) {
+        const mucHien = r.muc.filter((x) => x.gia > 0);
+        const can = mucHien.map((x) => x.gia).concat(khoangFib ?? []);
+        khoangFib = [Math.min(...can), Math.max(...can)];
+        ds.push({ id: "_autoFibHoi", loai: "fib", p1: { i: r.B.i, p: r.B.v }, p2: { i: r.A.i, p: r.A.v }, mau: "#787B86", keoDai: true, nhanTrai: true, mucChon: mucHien.map((x) => x.m) });
       }
     }
     if (nen && nen.length >= 40 && bat.cungCau) {
@@ -2293,9 +2305,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           const ht = z.loai === "ht", dung = z.x1 == null;
           const xanh = ht !== z.doiVai; // ho tro dang giu, hoac khang cu da bi vuot
           doan(`_klV${z.loai}${z.x0}`, z.xGoc, z.gia, z.x0, z.gia, { mau: "#94A3B8", day: 1, net: [2, 3] });
+          // DAM NHAT theo khoi luong tai dinh / day (nhu ban goc to mau theo khoi luong): 1,5 lan = nhat nhat, tu 3,5 lan = dam nhat; hop da bi xuyen = nhat co dinh
+          const doDam = Math.min(1, Math.max(0, (z.tiLeKL - 1.5) / 2));
           ds.push({
             id: `_klH${z.loai}${z.x0}`, loai: "tuHop", p1: { i: z.x0, p: z.gia }, p2: { i: dung ? n : z.x1, p: z.giaKia },
-            keoPhai: dung, mau: xanh ? "#22C55E" : "#EF4444", alpha: dung ? 0.2 : 0.1, net: z.doiVai ? [5, 4] : null,
+            keoPhai: dung, mau: xanh ? "#22C55E" : "#EF4444", alpha: z.doiVai ? 0.06 : 0.1 + 0.34 * doDam, net: z.doiVai ? [5, 4] : null,
             nhan: `${ht ? "HT" : "KC"} · KL tại ${ht ? "đáy" : "đỉnh"} ${soVN(z.tiLeKL, 1)}x${z.doiVai ? " · đã bị xuyên" : ""}`,
           });
         }
@@ -2322,7 +2336,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     apKhoang(khoangFib);
     s.lopVe.datHinhNgoai(ds);
-  }, [bat.autoFib, bat.cungCau, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau]);
+  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau]);
 
   // 4b. Tu ve MAU HINH GIA len bieu do: duong co / canh (LineSeries), diem chinh (marker), muc tieu + cat lo (vach gia); cuon bieu do toi mau hinh.
   useEffect(() => {

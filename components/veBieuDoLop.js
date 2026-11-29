@@ -1414,7 +1414,7 @@ export class LopVe {
       return;
     }
     if (h.loai === "fib") {
-      this._veFibTV(ctx, h, W, MUC_FIB, h.p1.p, h.p2.p - h.p1.p, [a, b]);
+      this._veFibTV(ctx, h, W, h.mucChon ?? MUC_FIB, h.p1.p, h.p2.p - h.p1.p, [a, b]);
       dauCham(a, b);
     }
   }
@@ -1587,13 +1587,35 @@ export class LopVe {
       // du rong -> nhan tren duong (trong doan neo, hoac sat mep phai khi keo dai); hep -> nhan ben phai cuoi duong
       const trenDuong = h.keoDai || x2 - x1 >= rongNhat * 2 + 20 || xHet + 8 + rongNhat > W;
       ctx.textBaseline = "middle";
-      if (trenDuong) {
+      if (h.nhanTrai) {
+        // nhan BEN TRAI (Auto Fib Retracement, giong TradingView) de khong chong len nhan Auto Fib Extension o mep phai; het cho ben trai (man hinh hep) thi ghi ngay trong dau doan
+        const ngoai = x1 - rongNhat - 8 > 0;
+        const cot = [];
+        ctx.textAlign = "left";
+        for (const d of [...ds].sort((a, b) => a.y - b.y)) {
+          let k = 0;
+          while (cot[k] != null && d.y - cot[k] < 12) k++;
+          cot[k] = d.y;
+          const x = ngoai ? Math.max(4, x1 - 6 - d.rong - k * (rongNhat + 10)) : Math.max(4, x1 + 4) + k * (rongNhat + 10);
+          ctx.globalAlpha = 0.75;
+          ctx.fillStyle = this.mauNen;
+          ctx.fillRect(x - 2, d.y - 7, d.rong + 4, 13);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = d.mau;
+          ctx.fillText(d.chu, x, d.y);
+        }
+      } else if (trenDuong) {
         const xPhai = h.keoDai ? W - 6 : Math.min(W - 6, x2 - 10);
         ctx.textAlign = "right";
-        for (const d of ds) {
+        // nhieu muc sat nhau: nhan nao cham nhan truoc thi lui sang cot ben trai (van nam dung tren duong cua no)
+        const cot = [];
+        for (const d of [...ds].sort((a, b) => a.y - b.y)) {
+          let k = 0;
+          while (cot[k] != null && d.y - cot[k] < 12) k++;
+          cot[k] = d.y;
           ctx.fillStyle = d.mau;
           // doan neo hep sat mep phai: lui chu ve phia trong khung
-          ctx.fillText(d.chu, Math.max(xPhai, d.rong + 4), d.y - 9);
+          ctx.fillText(d.chu, Math.max(xPhai - k * (rongNhat + 10), d.rong + 4), d.y - 9);
         }
       } else {
         ctx.textAlign = "left";

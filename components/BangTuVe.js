@@ -134,6 +134,8 @@ export default function BangTuVe({ ma, duLieu, coXacSuat, lyDoKhongXacSuat, than
           <br />
           {hopDangDung("Hộp kháng cự", "đỉnh", kl.kc)}
           <br />
+          Hộp <b>càng đậm</b> thì khối lượng tại đỉnh / đáy càng lớn so với trung bình (nhạt nhất ở 1,5 lần, đậm nhất từ 3,5 lần); hộp đã bị xuyên thì nhạt, viền nét đứt. Đậm hơn <b>không có nghĩa giữ giá tốt hơn</b>: trong kiểm định, hộp từ 2,5 lần cũng không hơn vạch bất kỳ.
+          <br />
           Hộp chỉ hiện từ lúc xác nhận được (20 nến sau đỉnh / đáy); đường chấm xám chỉ cho biết đỉnh / đáy nằm đâu. Trong kiểm định trên cổ phiếu Việt Nam, giá <b>không bật ở hộp này tốt hơn một vạch bất kỳ</b> và <b>không hơn đỉnh / đáy khối lượng thấp</b>; chấm tròn (giữ) và mũi tên (phá) cũng không cho lợi thế bền. Dùng để đánh dấu vùng cần quan sát, không phải tín hiệu mua bán. Viết lại, có sửa đổi, từ chỉ báo của ChartPrime (giấy phép MPL 2.0).
         </p>
       )}
