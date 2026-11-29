@@ -1030,6 +1030,81 @@ export class LopVe {
     }
     ctx.restore();
   }
+  // TU VE 3 TRONG 1 (lib/tuVe3TrongMot.js): doan thang tu (p1) toi (p2); keoPhai = vach ngang keo het be rong; dauX = dau "gay duong". Chi ve, khong chon / keo duoc.
+  _veTuDoan(ctx, h, W) {
+    const x1 = this._x(h.p1.i), y1 = this._y(h.p1.p);
+    const x2 = h.keoPhai ? W : this._x(h.p2.i), y2 = this._y(h.p2.p);
+    if (x1 == null || y1 == null || x2 == null || y2 == null) return;
+    if (h.keoPhai && x1 >= W) return;
+    ctx.save();
+    ctx.globalAlpha = h.alpha ?? 1;
+    ctx.strokeStyle = h.mau;
+    ctx.lineWidth = h.day ?? 1.2;
+    ctx.setLineDash(h.net ?? []);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (h.dauX) {
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x2 - 4, y2 - 4);
+      ctx.lineTo(x2 + 4, y2 + 4);
+      ctx.moveTo(x2 + 4, y2 - 4);
+      ctx.lineTo(x2 - 4, y2 + 4);
+      ctx.stroke();
+    }
+    if (h.dauTron) {
+      ctx.fillStyle = h.mau;
+      for (const [x, y] of [[x1, y1], [x2, y2]]) {
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (h.nhan) {
+      ctx.font = "600 11px 'Open Sans', sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      const w = ctx.measureText(h.nhan).width;
+      const x = Math.max(4, Math.min(x2, W - 6) - w - 4);
+      const y = y2 - 10;
+      ctx.fillStyle = this.mauNen;
+      ctx.globalAlpha = 0.82;
+      ctx.fillRect(x - 3, y - 8, w + 6, 15);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = h.mau;
+      ctx.fillText(h.nhan, x, y);
+    }
+    ctx.restore();
+  }
+  // Nhan cac muc Fibonacci hai chieu: sat mep phai, tu tach ra khi hai muc qua gan nhau
+  _veTuNhan(ctx, h, W, H) {
+    const ds = h.ds
+      .map((m) => ({ ...m, y: this._y(m.p) }))
+      .filter((m) => m.y != null && m.y > -4 && m.y < H + 4)
+      .sort((a, b) => a.y - b.y);
+    if (!ds.length) return;
+    let truoc = -Infinity;
+    ctx.save();
+    ctx.font = "11px 'Open Sans', sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    for (const m of ds) {
+      const y = Math.max(m.y - 7, truoc + 14);
+      truoc = y;
+      const w = ctx.measureText(m.chu).width;
+      const x = Math.max(4, W - w - 8);
+      ctx.globalAlpha = 0.82;
+      ctx.fillStyle = this.mauNen;
+      ctx.fillRect(x - 3, y - 7, w + 6, 13);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = m.mau;
+      ctx.fillText(m.chu, x, y);
+    }
+    ctx.restore();
+  }
   // THUOC DO kieu TradingView: so nen, khoang thoi gian va tong khoi luong giua 2 diem (nen ngoai du lieu = ngoai suy theo khoang cach 2 nen cuoi)
   _thongKeThuoc(h) {
     const nen = this.nen, n = nen.length, i1 = h.p1.i, i2 = h.p2.i;
@@ -1115,6 +1190,8 @@ export class LopVe {
   }
   _veHinh(ctx, h, W, H) {
     if (h.loai === "vungCC") return this._veVungCC(ctx, h, W);
+    if (h.loai === "tuDoan") return this._veTuDoan(ctx, h, W);
+    if (h.loai === "tuNhan") return this._veTuNhan(ctx, h, W, H);
     const a = this._diemPx(h.p1);
     if (!a) return;
     const chon = h.id === this.chon;
