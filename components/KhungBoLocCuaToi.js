@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Bell, BellRing, BookmarkPlus, Pencil, RefreshCw, Trash2, Lock, Check, X } from "lucide-react";
-import { locTheoDinhNghia, cungDinhNghia, GIOI_HAN_BO_LOC } from "@/lib/boLocLuuThuan";
+import { locTheoDinhNghia, cungDinhNghia, coDieuKienKyThuat, GIOI_HAN_BO_LOC } from "@/lib/boLocLuuThuan";
 import { hoTroDay, laIOSChuaCaiDat, layDangKyHienTai, batDay } from "@/lib/dayTrinhDuyet";
 
 const VIEN = "var(--vien)";
@@ -19,8 +19,8 @@ async function goi(duongDan, thanSua) {
 }
 
 // BO LOC CA NHAN (kieu FireAnt): luu bo loc dang chon, bam lai de ap dung, bat chuong de nhan thong bao ve may khi co ma MOI khop.
-// loc / locChiBao / sapXep = trang thai bo loc hien tai cua BangBoLoc; onAp(dinhNghia) dat lai bo loc theo ban da luu; moDangNhap mo hop dang ky / dang nhap.
-export default function KhungBoLocCuaToi({ loc, locChiBao, sapXep, duLieu, coBoLoc, nguoiDung, onAp, moDangNhap, idTuUrl = null }) {
+// loc / locChiBao / locKyThuat / sapXep = trang thai bo loc hien tai cua BangBoLoc; onAp(dinhNghia) dat lai bo loc theo ban da luu; moDangNhap mo hop dang ky / dang nhap.
+export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, duLieu, coBoLoc, nguoiDung, onAp, moDangNhap, idTuUrl = null }) {
   const [ds, setDs] = useState(null); // null = dang tai / khach
   const [chon, setChon] = useState(null); // id bo loc dang ap dung
   const [dangLuu, setDangLuu] = useState(false); // o nhap ten dang mo
@@ -75,12 +75,13 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, sapXep, duLieu, coBoL
     };
   }, [nguoiDung, idTuUrl, ap]);
 
-  const dang = useMemo(() => ({ loc, locChiBao }), [loc, locChiBao]);
+  const dang = useMemo(() => ({ loc, locChiBao, locKyThuat }), [loc, locChiBao, locKyThuat]);
   const dem = useMemo(() => (ds ?? []).map((b) => locTheoDinhNghia(duLieu, b.dinhNghia, { coNguoiDung: !!nguoiDung }).length), [ds, duLieu, nguoiDung]);
 
   const hienTai = ds?.find((b) => b.id === chon) ?? null;
   const daSua = hienTai ? !cungDinhNghia(dang, hienTai.dinhNghia) : false;
-  const dinhNghiaHienTai = { loc, locChiBao, sapXep };
+  const dinhNghiaHienTai = { loc, locChiBao, locKyThuat, sapXep };
+  const khongBaoDuoc = hienTai ? coDieuKienKyThuat(hienTai.dinhNghia) : false;
 
   async function lam(viec) {
     setDangLam(true);
@@ -188,7 +189,7 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, sapXep, duLieu, coBoL
             >
               {b.baoVeMay && <BellRing size={11} aria-label="Đang báo về máy" />}
               {b.ten}
-              <span style={{ color: MUTED, fontWeight: 400 }}>{dem[i] ?? 0}</span>
+              {!coDieuKienKyThuat(b.dinhNghia) && <span style={{ color: MUTED, fontWeight: 400 }}>{dem[i] ?? 0}</span>}
             </button>
           );
         })}
@@ -262,7 +263,7 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, sapXep, duLieu, coBoL
             </form>
           ) : (
             <>
-              <button type="button" onClick={doiChuong} disabled={dangLam} className={`${nut} disabled:opacity-50`} style={hienTai.baoVeMay ? { background: PRIMARY, borderColor: PRIMARY, color: "#fff", fontFamily: "var(--font-chu)" } : { borderColor: PRIMARY, color: PRIMARY, fontFamily: "var(--font-chu)" }} aria-pressed={hienTai.baoVeMay}>
+              <button type="button" onClick={doiChuong} disabled={dangLam || (khongBaoDuoc && !hienTai.baoVeMay)} title={khongBaoDuoc ? "Chưa báo về máy được cho bộ lọc có điều kiện theo khung và thông số tự chỉnh" : undefined} className={`${nut} disabled:opacity-50`} style={hienTai.baoVeMay ? { background: PRIMARY, borderColor: PRIMARY, color: "#fff", fontFamily: "var(--font-chu)" } : { borderColor: PRIMARY, color: PRIMARY, fontFamily: "var(--font-chu)" }} aria-pressed={hienTai.baoVeMay}>
                 {hienTai.baoVeMay ? <BellRing size={13} aria-hidden="true" /> : <Bell size={13} aria-hidden="true" />}
                 {hienTai.baoVeMay ? "Đang báo về máy" : "Báo về máy khi có mã mới"}
               </button>
@@ -289,6 +290,11 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, sapXep, duLieu, coBoL
                 Xoá
               </button>
             </>
+          )}
+          {khongBaoDuoc && !doiTen && (
+            <span className="text-[11px] w-full" style={{ color: MUTED }}>
+              Bộ lọc này có điều kiện theo khung và thông số tự chỉnh nên chưa gửi thông báo về máy được. Bấm vào tên để xem danh sách mã mới nhất.
+            </span>
           )}
           {hienTai.baoVeMay && !day.dangBat && !doiTen && (
             <span className="text-[11px] w-full" style={{ color: "var(--vang)" }}>
