@@ -49,26 +49,29 @@ export default async function TrangBoLoc() {
   if (!loi && kqCoBan) tatCa = gopCoBan(tatCa, kqCoBan.hang);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: "var(--chu)" }}>
-      <h1 className="text-2xl mb-1" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
-        Bộ lọc cổ phiếu
-      </h1>
-      <p className="text-sm mb-3" style={{ color: "var(--mo)" }}>
-        Chọn một mẫu nổi bật hoặc tự ghép điều kiện kỹ thuật, cơ bản, thanh khoản, khối ngoại. Bấm tiêu đề cột để sắp xếp, bấm mã để xem chi tiết.
-      </p>
-      <NhanCapNhat luc={capNhatMoiNhat(tatCa)} className="mb-1" />
-      <Suspense fallback={null}>
-        <NhanThiTruong5Phien className="mb-5" />
-      </Suspense>
-
+    // BO CUC TOAN MAN HINH (02/12/2026, theo FireAnt): khong con tieu de to va khung hep; ten trang giu cho may tim kiem / trinh doc man hinh,
+    // gio du lieu + nhan thi truong chuyen xuong dong trang thai duoi bang.
+    <div style={{ color: "var(--chu)" }}>
+      <h1 className="sr-only">Bộ lọc cổ phiếu</h1>
       {loi ? (
-        <p className="text-sm" style={{ color: "var(--do)" }}>
+        <p className="text-sm px-4 sm:px-6 py-8" style={{ color: "var(--do)" }}>
           Lỗi tải dữ liệu: {loi}
         </p>
       ) : (
         <Suspense fallback={null}>
           {/* Gui DANG COT (lib/goiCot.js): ten truong 1 lan + mang gia tri, so lam tron 6 chu so -> trang nhe ~45% */}
-          <BangBoLoc duLieuGon={donCot(tatCa)} chiBaoLuc={chiBaoLuc} />
+          <BangBoLoc
+            duLieuGon={donCot(tatCa)}
+            chiBaoLuc={chiBaoLuc}
+            chanBang={
+              <>
+                <NhanCapNhat luc={capNhatMoiNhat(tatCa)} />
+                <Suspense fallback={null}>
+                  <NhanThiTruong5Phien />
+                </Suspense>
+              </>
+            }
+          />
         </Suspense>
       )}
     </div>

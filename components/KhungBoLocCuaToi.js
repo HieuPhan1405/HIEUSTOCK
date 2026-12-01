@@ -20,7 +20,7 @@ async function goi(duongDan, thanSua) {
 
 // BO LOC CA NHAN (kieu FireAnt): luu bo loc dang chon, bam lai de ap dung, bat chuong de nhan thong bao ve may khi co ma MOI khop.
 // loc / locChiBao / locKyThuat / sapXep = trang thai bo loc hien tai cua BangBoLoc; onAp(dinhNghia) dat lai bo loc theo ban da luu; moDangNhap mo hop dang ky / dang nhap.
-export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, duLieu, coBoLoc, nguoiDung, onAp, moDangNhap, idTuUrl = null }) {
+export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, duLieu, coBoLoc, nguoiDung, onAp, moDangNhap, idTuUrl = null, gon = false }) {
   const [ds, setDs] = useState(null); // null = dang tai / khach
   const [chon, setChon] = useState(null); // id bo loc dang ap dung
   const [dangLuu, setDangLuu] = useState(false); // o nhap ten dang mo
@@ -143,11 +143,12 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, d
 
   // KHACH: gioi thieu tinh nang, bam de dang ky dung thu.
   if (!nguoiDung) {
+    // gon = nam trong cot trai cua bo loc: khong vien the, xep doc
     return (
-      <section className="rounded-2xl border mb-4 px-4 py-3 flex flex-wrap items-center gap-3" style={{ borderColor: VIEN, background: NEN_CARD }} aria-label="Bộ lọc của tôi">
-        <div className="flex items-center gap-2 min-w-0 flex-1" style={{ minWidth: 220 }}>
-          <BellRing size={16} color={PRIMARY} aria-hidden="true" />
-          <p className="text-sm" style={{ color: TEXT, fontFamily: "var(--font-chu)" }}>
+      <section className={gon ? "px-3 pt-3 flex flex-col gap-2" : "rounded-2xl border mb-4 px-4 py-3 flex flex-wrap items-center gap-3"} style={gon ? undefined : { borderColor: VIEN, background: NEN_CARD }} aria-label="Bộ lọc của tôi">
+        <div className={gon ? "flex items-start gap-2" : "flex items-center gap-2 min-w-0 flex-1"} style={gon ? undefined : { minWidth: 220 }}>
+          <BellRing size={gon ? 14 : 16} color={PRIMARY} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <p className={gon ? "text-[12px] leading-relaxed" : "text-sm"} style={{ color: TEXT, fontFamily: "var(--font-chu)" }}>
             <b>Bộ lọc của tôi</b> — lưu bộ lọc yêu thích và nhận thông báo về máy khi có mã mới khớp.
           </p>
         </div>
@@ -160,7 +161,7 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, d
   }
 
   return (
-    <section className="rounded-2xl border mb-4 px-4 py-3" style={{ borderColor: hienTai ? PRIMARY : VIEN, background: NEN_CARD }} aria-label="Bộ lọc của tôi">
+    <section className={gon ? "px-3 pt-3" : "rounded-2xl border mb-4 px-4 py-3"} style={gon ? undefined : { borderColor: hienTai ? PRIMARY : VIEN, background: NEN_CARD }} aria-label="Bộ lọc của tôi">
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 text-sm font-bold mr-1" style={{ color: TEXT, fontFamily: "var(--font-chu)" }}>
           <BellRing size={15} color={PRIMARY} aria-hidden="true" />

@@ -94,7 +94,7 @@ function HopLuu({ dsMa, nutRef, danhSach, onDong }) {
 }
 
 // NUT "LUU VAO DANH SACH" cua Bo loc: luu ca ket qua dang loc thanh danh sach moi (hoac them vao danh sach co san) - kieu "Save screen to watchlist" cua TradingView.
-export default function NutLuuDanhSach({ dsMa, coDangNhap, moChuaDangNhap }) {
+export default function NutLuuDanhSach({ dsMa, coDangNhap, moChuaDangNhap, gonKhiHep = false }) {
   const nutRef = useRef(null);
   const [mo, setMo] = useState(false);
   const { danhSach } = useDanhSachTheoDoi({ tuTai: coDangNhap });
@@ -112,7 +112,7 @@ export default function NutLuuDanhSach({ dsMa, coDangNhap, moChuaDangNhap }) {
         title="Lưu các mã đang lọc thành danh sách theo dõi"
       >
         <BookmarkPlus size={14} />
-        Lưu vào danh sách
+        <span className={gonKhiHep ? "sr-only lg:not-sr-only" : undefined}>Lưu vào danh sách</span>
       </button>
       {mo && <HopLuu dsMa={dsMa} nutRef={nutRef} danhSach={danhSach} onDong={() => setMo(false)} />}
     </>
