@@ -10,8 +10,8 @@ const ok = (ten, dk, them = "") => {
 };
 
 ok("trang dau khop chinh xac '/'", layGioiThieu("/").ten === "Tổng quan thị trường");
-ok("'/lenh-mo' -> So lenh", layGioiThieu("/lenh-mo").ten === "Sổ lệnh đang mở");
-ok("'/lenh-mo?tab=x' khong co trong pathname, '/lenh-mo/abc' van khop", layGioiThieu("/lenh-mo/abc").ten === "Sổ lệnh đang mở");
+ok("'/lenh-mo' -> Lenh dang mo", layGioiThieu("/lenh-mo").ten === "Lệnh đang mở");
+ok("'/lenh-mo?tab=x' khong co trong pathname, '/lenh-mo/abc' van khop", layGioiThieu("/lenh-mo/abc").ten === "Lệnh đang mở");
 ok("'/ma/VPB' -> Chi tiet ma", layGioiThieu("/ma/VPB").ten === "Chi tiết mã");
 ok("'/lenh-da-dong' khong bi nham thanh '/lenh-mo'", layGioiThieu("/lenh-da-dong").ten === "Lệnh đã đóng");
 ok("trang la -> mac dinh", layGioiThieu("/quan-tri").ten === "CloudStock" && layGioiThieu(null).ten === "Tổng quan thị trường");
@@ -32,7 +32,7 @@ ok("tat tu hom qua -> hom nay lai duoc", duocChao({ tatNgay: "2026-09-27" }, T, 
 ok("cuoi tuan", chonLoiChao({ duongDan: "/bieu-do", gio: 10, thu: 0 }).includes("Cuối tuần"));
 ok("phien sang", chonLoiChao({ duongDan: "/bieu-do", gio: 10, thu: 2 }).includes("Phiên sáng"));
 ok("phien chieu", chonLoiChao({ duongDan: "/bieu-do", gio: 14, thu: 3 }).includes("Phiên chiều"));
-ok("theo trang (So lenh)", chonLoiChao({ duongDan: "/lenh-mo", gio: 14, thu: 3, ngauNhien: 0.1 }).includes("cột"));
+ok("theo trang (Lenh dang mo)", chonLoiChao({ duongDan: "/lenh-mo", gio: 14, thu: 3, ngauNhien: 0.1 }).includes("cột"));
 ok("theo trang (trang ma)", chonLoiChao({ duongDan: "/ma/VPB", gio: 20, thu: 3, ngauNhien: 0.2 }).includes("mã này"));
 ok("trang dau: Top co hoi hoac theo gio", chonLoiChao({ duongDan: "/", gio: 10, thu: 1, ngauNhien: 0.1 }).includes("Top cơ hội") && chonLoiChao({ duongDan: "/", gio: 10, thu: 1, ngauNhien: 0.9 }).includes("Phiên sáng"));
 ok("moi loi chao deu hoi / moi giup", [0, 6, 8, 10, 12, 14, 20].every((g) => chonLoiChao({ duongDan: "/x", gio: g, thu: g === 0 || g === 6 ? g : 2 }).length > 10));
