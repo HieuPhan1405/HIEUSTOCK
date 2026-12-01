@@ -15,7 +15,7 @@ ok("trang dau -> Thi truong", mucDangMo("/")?.nhan === "Thị trường");
 ok("/dashboard, /nganh, /thi-truong thuoc Thi truong", mucDangMo("/dashboard")?.href === "/" && mucDangMo("/nganh")?.href === "/" && mucDangMo("/thi-truong")?.href === "/");
 ok("/lenh-da-dong thuoc So lenh", mucDangMo("/lenh-da-dong")?.href === "/lenh-mo");
 ok("/lenh-mo khong nham voi /lenh-da-dong", tabCuaTrang("/lenh-mo")?.dangChon === "/lenh-mo" && tabCuaTrang("/lenh-da-dong")?.dangChon === "/lenh-da-dong");
-ok("Bo loc: tab Ky thuat + Co ban", mucDangMo("/bo-loc")?.nhan === "Bộ lọc cổ phiếu" && tabCuaTrang("/bo-loc")?.tab.map((t) => t.href).join() === "/bo-loc,/co-ban" && tabCuaTrang("/co-ban")?.dangChon === "/co-ban");
+ok("Bo loc la 1 trang duy nhat (khong tab; /co-ban da gop vao goc nhin Co ban)", mucDangMo("/bo-loc")?.nhan === "Bộ lọc cổ phiếu" && tabCuaTrang("/bo-loc") === null && mucDangMo("/co-ban") === null);
 ok("/kich-ban-mua la tab Sap co lenh cua So lenh", mucDangMo("/kich-ban-mua")?.href === "/lenh-mo" && tabCuaTrang("/kich-ban-mua")?.dangChon === "/kich-ban-mua" && tabCuaTrang("/lenh-mo")?.tab.length === 3);
 ok("So lenh doi ten Dau tu theo xu huong, nhan ngan Tin hieu, tab: dang mo -> sap co -> da dong", mucDangMo("/lenh-mo")?.nhan === "Đầu tư theo xu hướng" && mucDangMo("/lenh-mo")?.nhanNgan === "Tín hiệu" && tabCuaTrang("/lenh-mo")?.tab.map((t) => t.href).join() === "/lenh-mo,/kich-ban-mua,/lenh-da-dong");
 ok("cac cach dau tu dung lien nhau: xu huong, dai han, phai sinh, bat day", MENU.slice(3, 7).map((m) => m.href).join() === "/lenh-mo,/dai-han,/phai-sinh,/bat-day");

@@ -86,7 +86,7 @@ export default function DanhGiaDoanhNghiep({ kq, coBan = {}, thiTruong = null })
       </div>
       <p className="text-[11px] mb-6" style={{ color: MUTED }}>
         BCTC quý mới nhất (VNDirect). Điểm Z (Altman Z&apos;&apos;) và điểm F (Piotroski) chỉ cho doanh nghiệp phi tài chính; ngân hàng / chứng khoán / bảo hiểm dùng điểm sinh lời. Đánh giá 360 và “Điểm theo phong cách” là thứ hạng so với các mã
-        cùng loại (0–10 / 0–100), không phải ngưỡng tuyệt đối. Cổ tức có dấu * = chi trả 4 quý lớn hơn lợi nhuận (thường là khoản trả một lần) — tỷ suất bình quân danh mục chỉ tính tối đa bằng 1/P/E. Chi tiết từng mã ở trang <Link href="/co-ban" className="underline">Cơ bản</Link>. Nghiên cứu nội bộ: điểm F ≥ 6 chỉ vượt trội nhẹ trên mẫu nhỏ — dùng để loại doanh nghiệp yếu, không phải để dự báo giá.
+        cùng loại (0–10 / 0–100), không phải ngưỡng tuyệt đối. Cổ tức có dấu * = chi trả 4 quý lớn hơn lợi nhuận (thường là khoản trả một lần) — tỷ suất bình quân danh mục chỉ tính tối đa bằng 1/P/E. Chi tiết từng mã ở <Link href="/bo-loc?goc=coBan" className="underline">Bộ lọc cổ phiếu, góc nhìn Cơ bản</Link>. Nghiên cứu nội bộ: điểm F ≥ 6 chỉ vượt trội nhẹ trên mẫu nhỏ — dùng để loại doanh nghiệp yếu, không phải để dự báo giá.
       </p>
     </>
   );

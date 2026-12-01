@@ -16,7 +16,11 @@ const nextConfig = {
   poweredByHeader: false,
   // Trang "Danh muc goi y" da gop vao /danh-gia-danh-muc (tab "Goi y mua", 02/11/2026) - link cu chuyen sang trang moi.
   async redirects() {
-    return [{ source: "/danh-muc-goi-y", destination: "/danh-gia-danh-muc", permanent: true }];
+    return [
+      { source: "/danh-muc-goi-y", destination: "/danh-gia-danh-muc", permanent: true },
+      // Bo loc co ban (/co-ban) da gop vao /bo-loc (goc nhin "Co ban" + nhom dieu kien Co ban), 02/12/2026 - giu link cu.
+      { source: "/co-ban", destination: "/bo-loc?goc=coBan", permanent: true },
+    ];
   },
   async headers() {
     return [

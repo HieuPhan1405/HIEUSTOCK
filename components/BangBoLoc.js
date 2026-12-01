@@ -12,6 +12,7 @@ import NutLuuDanhSach from "@/components/NutLuuDanhSach";
 import NhanPhuTinHieu, { dsNhanPhu } from "@/components/NhanPhuTinHieu";
 import { CAC_COT } from "@/components/cotChung";
 import { COT_CHI_BAO_HIEN, THU_TU_COT_CHI_BAO } from "@/components/cotChiBao";
+import { COT_CO_BAN, THU_TU_COT_CO_BAN } from "@/components/cotCoBan";
 import CotTrai from "@/components/loc/CotTrai";
 import DaiNhan from "@/components/loc/DaiNhan";
 import ThongKeLoc from "@/components/loc/ThongKeLoc";
@@ -68,25 +69,30 @@ const COT_RIENG = {
     hien: (row, ctx) => (
       <div className={ctx.gon ? "flex items-center gap-2 min-w-0" : "flex flex-col min-w-0"}>
         <div className="flex items-center gap-1.5">
-          <Link href={`/ma/${row.ma}`} className="hover:underline" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
-            {row.ma}
-          </Link>
-          {row.mat_than && (
-            <span title="Cảnh báo Mắt Thần: rủi ro đảo chiều">
-              <TriangleAlert size={12} color={DO} aria-label="Cảnh báo Mắt Thần" />
-            </span>
-          )}
-          <NutThamGia
-            ma={row.ma}
-            soNguoiThamGia={ctx.banDoThamGia[row.ma]?.soNguoiThamGia ?? 0}
-            daThamGia={ctx.banDoThamGia[row.ma]?.daThamGia ?? false}
-            coDangNhap={!!ctx.nguoiDung}
-            moChuaDangNhap={ctx.moModalTK}
-            onDoiTrangThai={ctx.doiTrangThaiThamGia}
-          />
+          {/* bang may tinh: o ma co dinh 56px (ma + canh bao) de nut theo doi va ten luon thang cot */}
+          <span className={ctx.gon ? "flex items-center justify-between w-[56px] shrink-0" : "flex items-center gap-1.5"}>
+            <Link href={`/ma/${row.ma}`} className="hover:underline" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
+              {row.ma}
+            </Link>
+            {row.mat_than && (
+              <span title="Cảnh báo Mắt Thần: rủi ro đảo chiều">
+                <TriangleAlert size={12} color={DO} aria-label="Cảnh báo Mắt Thần" />
+              </span>
+            )}
+          </span>
+          <span className={ctx.gon ? "inline-flex w-[46px] shrink-0" : "inline-flex"}>
+            <NutThamGia
+              ma={row.ma}
+              soNguoiThamGia={ctx.banDoThamGia[row.ma]?.soNguoiThamGia ?? 0}
+              daThamGia={ctx.banDoThamGia[row.ma]?.daThamGia ?? false}
+              coDangNhap={!!ctx.nguoiDung}
+              moChuaDangNhap={ctx.moModalTK}
+              onDoiTrangThai={ctx.doiTrangThaiThamGia}
+            />
+          </span>
         </div>
         {row.ten_ngan && (
-          <span className={ctx.gon ? "hidden 2xl:block max-w-[150px] truncate text-[11px] font-normal" : "block max-w-[170px] truncate text-[11px] font-normal leading-tight mt-0.5"} style={{ color: MUTED, fontFamily: "var(--font-chu)" }} title={row.ten_cong_ty}>
+          <span className={ctx.gon ? "hidden min-[1700px]:block w-[150px] truncate text-[11px] font-normal" : "block max-w-[170px] truncate text-[11px] font-normal leading-tight mt-0.5"} style={{ color: MUTED, fontFamily: "var(--font-chu)" }} title={row.ten_cong_ty}>
             {row.ten_ngan}
           </span>
         )}
@@ -95,15 +101,19 @@ const COT_RIENG = {
   },
   tin: {
     nhan: "Tín hiệu",
-    canPhai: true,
+    canPhai: false,
     lay: (r) => r.tin,
     // 1 nhan tin hieu + 1 nhan phu quan trong nhat (+n, re chuot xem du) - truoc day xep chong toi 7 nhan co bieu tuong.
     hien: (row, ctx) =>
       ctx.nguoiDung ? (
-        <div className={ctx.gon ? "flex items-center justify-end gap-1.5" : "flex flex-col items-end gap-1"}>
-          <SignalPill tin={row.tin} banTheoDoiTu={row.ban_theo_doi ? row.ban_theo_doi_tu : null} webGiu={Array.isArray(row.lenh_web) && row.lenh_web.length > 0} muaTheoDoiTu={row.mua_theo_doi_tu ?? null} daChotMua={row.da_chot_mua === true} />
+        <div className={ctx.gon ? "flex items-center gap-2" : "flex flex-col items-end gap-1"}>
+          <span className={ctx.gon ? "inline-flex w-[86px] shrink-0" : "inline-flex"}>
+            <SignalPill tin={row.tin} banTheoDoiTu={row.ban_theo_doi ? row.ban_theo_doi_tu : null} webGiu={Array.isArray(row.lenh_web) && row.lenh_web.length > 0} muaTheoDoiTu={row.mua_theo_doi_tu ?? null} daChotMua={row.da_chot_mua === true} />
+          </span>
           {/* tp_da_cham cua ma KHONG con giu chi la lich su lan mua gan nhat - khong hien. */}
-          <NhanPhuTinHieu ds={dsNhanPhu(row, { tp: laDangGiu(row) ? chamTPCaoNhat(row) : null })} />
+          <span className={ctx.gon ? (ctx.tinGon ? "hidden" : "block w-[170px] truncate") : "contents"}>
+            <NhanPhuTinHieu ds={dsNhanPhu(row, { tp: laDangGiu(row) ? chamTPCaoNhat(row) : null })} />
+          </span>
         </div>
       ) : (
         <button type="button" onClick={ctx.moModalTK} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold" style={{ background: "var(--phu)", color: MUTED }} title="Đăng ký/Đăng nhập để xem tín hiệu">
@@ -114,7 +124,7 @@ const COT_RIENG = {
   },
 };
 
-const COT = { ...CAC_COT, ...COT_RIENG, ...COT_CHI_BAO_HIEN };
+const COT = { ...CAC_COT, ...COT_RIENG, ...COT_CHI_BAO_HIEN, ...COT_CO_BAN };
 
 // O ket qua cua 1 dieu kien ky thuat: loai "duong" = gia tri duong + % gia cach duong; loai khac = gia tri chi bao.
 function OKetQua({ d, kq }) {
@@ -136,12 +146,13 @@ const THU_TU_COT = [
   "ma",
   "san",
   "von_hoa",
-  "von_hoa_ty",
-  "free_float",
-  "von_hoa_tu_do_ty",
   "nganh",
   "gia",
   "doi",
+  "von_hoa_ty",
+  "free_float",
+  "von_hoa_tu_do_ty",
+  ...THU_TU_COT_CO_BAN,
   "diem",
   "diem_rank",
   "diem_confidence",
@@ -188,7 +199,8 @@ const DS_KHOA_CHON = THU_TU_COT.filter((k) => k !== "ma" && k !== "tin");
 const GOC_NHIN = [
   { khoa: "tongQuan", nhan: "Tổng quan", cot: ["nganh", "gia", "doi", "diem", "trend", "rs_vni", "gtgd_tb20"] },
   { khoa: "kyThuat", nhan: "Kỹ thuật", cot: ["gia", "doi", "diem", "trend", "mom", "dt", "adx", "rs_vni", "rs_vni_60", "vi_tri_120", "diem_chat_luong", "tang_lenh", "breadth_nganh"] },
-  { khoa: "thanhKhoan", nhan: "Thanh khoản & vốn hoá", cot: ["san", "von_hoa", "von_hoa_ty", "free_float", "gia", "doi", "khoi_luong_tb20", "gtgd_tb20", "uu_tien"] },
+  { khoa: "coBan", nhan: "Cơ bản", cot: ["nganh", "gia", "doi", "von_hoa_ty", "cb_pe", "cb_pb", "cb_roe", "cb_ln_4q", "cb_ln_quy", "cb_cotuc", "cb_f", "cb_z2", "cb_360"] },
+  { khoa: "thanhKhoan", nhan: "Thanh khoản", cot: ["san", "von_hoa", "von_hoa_ty", "free_float", "gia", "doi", "khoi_luong_tb20", "gtgd_tb20", "uu_tien"] },
   { khoa: "viThe", nhan: "Vị thế", thanhVien: true, cot: ["gia", "doi", "ngay_mua", "gia_mua", "lai_lo_pct", "so_phien_giu", "vung_mua", "vung_sl", "vung_tp", "chot_loi"] },
   { khoa: "mocGia", nhan: "Mốc giá", cot: ["gia", "doi", "kijun", "gg_bot", "gg_top", "dinh_52t", "tp1", "tp2", "tp3"] },
   { khoa: "tuyChon", nhan: "Tuỳ chọn", cot: null },
@@ -230,7 +242,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
     bienMoc: 3,
   }));
   const cotHienThi = useCotHienThi("cs_cot_boloc_v1", DS_KHOA_CHON, MAC_DINH);
-  const [gocNhin, datGocNhin] = useLuaChonLuu("cs_goc_nhin_boloc", "tongQuan", KHOA_GOC_NHIN);
+  const [gocNhin, datGocNhin] = useLuaChonLuu("cs_goc_nhin_boloc", "tongQuan", KHOA_GOC_NHIN, searchParams.get("goc"));
   // Bo loc chi bao ky thuat (RSI, MACD, MA...) - khung rieng, moi bo loc: { id, chiBao, dieuKien, tu, den } (xem lib/boLocChiBao.js).
   const [locChiBao, datLocChiBao] = useState([]);
   // Dieu kien ky thuat chinh duoc thong so + khung Ngay / Tuan / Thang (lib/locKyThuat.js), tinh tren nen gon tai ve khi can.
@@ -541,7 +553,8 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
   const dsCot = THU_TU_COT.filter((k) => COT[k] && (k === "ma" || k === "tin" || ((cotGoc.has(k) || cotTuHien.includes(k) || (hienCotTheoDoi && COT_THEO_DOI.includes(k))) && duocXemCot(k))));
   // cot ket qua dieu kien ky thuat dat ngay sau cot gia / % thay doi de khong phai cuon ngang moi thay
   // von hoa / thanh khoan da co cot san: hien cot do, khong them cot trung (tru khi dang sap theo dieu kien do)
-  const cotKT = locKTBat.filter((d) => !LOAI[d.loai].anCot || sapXepDung.khoa === `kt_${d.id}`).map((d) => `kt_${d.id}`);
+  const daCoCot = (d) => dsCot.includes(LOAI[d.loai].truong);
+  const cotKT = locKTBat.filter((d) => !daCoCot(d) && (!LOAI[d.loai].anCot || sapXepDung.khoa === `kt_${d.id}`)).map((d) => `kt_${d.id}`);
   const cotSan = locKTBat.filter((d) => LOAI[d.loai].anCot && !cotKT.includes(`kt_${d.id}`)).map((d) => LOAI[d.loai].truong);
   if (locKTBat.length && sapXepDung.khoa === "von_hoa_ty") cotSan.push("von_hoa_ty");
   const chen = [...cotKT, ...[...new Set(cotSan)].filter((k) => COT[k])];
@@ -550,6 +563,12 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
     conLai.splice(Math.max(conLai.indexOf("doi"), conLai.indexOf("gia"), 0) + 1, 0, ...chen);
     dsCot.splice(0, dsCot.length, ...conLai);
   }
+  // dang sap theo ket qua 1 dieu kien ma cot cua dieu kien da co san trong bang -> mui ten sap xep hien o cot do
+  const khoaMuiTen = (() => {
+    const m = /^kt_(.+)$/.exec(sapXepDung.khoa);
+    const d = m && locKTBat.find((x) => x.id === m[1]);
+    return d && daCoCot(d) && !dsCot.includes(sapXepDung.khoa) ? LOAI[d.loai].truong : sapXepDung.khoa;
+  })();
   const ctx = {
     nhanNganh: NGANH_NHAN,
     nguoiDung,
@@ -557,6 +576,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
     doiTrangThaiThamGia,
     moModalTK: () => setMoModalTK(true),
     gon: true, // bang dong thap: moi o 1 dong
+    tinGon: gocHienTai.khoa === "coBan", // goc Co ban nhieu cot so: o Tin hieu chi con nhan chinh
   };
   // Tren dien thoai: neu dang sap xep theo cot khong co san trong the thi hien them gia tri cot do.
   const cotSapXepThem = !["diem", "doi", "gia", "ma", "gtgd_tb20", "tin"].includes(sapXepDung.khoa) && !sapXepDung.khoa.startsWith("kt_") && !locKTBat.some((d) => LOAI[d.loai].truong === sapXepDung.khoa) && cot[sapXepDung.khoa] && duocXemCot(sapXepDung.khoa) ? sapXepDung.khoa : null;
@@ -812,7 +832,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
               </label>
               <div role="tablist" aria-label="Góc nhìn của bảng" className="hidden lg:flex items-center gap-0.5 min-w-0 overflow-x-auto [scrollbar-width:none]">
                 {dsGocNhin.map((g) => (
-                  <button key={g.khoa} type="button" role="tab" aria-selected={gocHienTai.khoa === g.khoa} onClick={() => datGocNhin(g.khoa)} className={`${nutNho} border`} style={gocHienTai.khoa === g.khoa ? { borderColor: PRIMARY, background: "rgba(108,92,231,0.2)", fontWeight: 700, fontFamily: "var(--font-chu)" } : { borderColor: "transparent", color: MUTED, fontFamily: "var(--font-chu)" }}>
+                  <button key={g.khoa} type="button" role="tab" aria-selected={gocHienTai.khoa === g.khoa} onClick={() => datGocNhin(g.khoa)} className={`${nutNho.replace("px-2.5", "px-2")} border`} style={gocHienTai.khoa === g.khoa ? { borderColor: PRIMARY, background: "rgba(108,92,231,0.2)", fontWeight: 700, fontFamily: "var(--font-chu)" } : { borderColor: "transparent", color: MUTED, fontFamily: "var(--font-chu)" }}>
                     {g.nhan}
                   </button>
                 ))}
@@ -947,14 +967,14 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
                       return (
                         <th
                           key={k}
-                          className={`sticky top-0 h-8 px-2.5 text-[12px] font-semibold select-none whitespace-nowrap border-b ${c.lay ? "cursor-pointer hover:text-[color:var(--chu)]" : ""} ${c.canPhai ? "text-right" : "text-left"} ${k === "ma" ? "left-0 z-[3]" : "z-[2]"} ${k === cotGian ? "w-full" : ""}`}
+                          className={`sticky top-0 h-8 px-2 text-[12px] font-semibold select-none whitespace-nowrap border-b ${c.lay ? "cursor-pointer hover:text-[color:var(--chu)]" : ""} ${c.canPhai ? "text-right" : "text-left"} ${k === "ma" ? "left-0 z-[3]" : "z-[2]"} ${k === cotGian ? "w-full" : ""}`}
                           style={{ background: NEN_CARD, borderColor: VIEN }}
                           onClick={() => doiSapXep(k)}
                         >
-                          <span className="inline-flex items-center gap-1" data-may={`cot-${k}`}>
+                          <span className={`inline-flex items-center gap-1 ${c.canPhai ? "flex-row-reverse" : ""}`} data-may={`cot-${k}`}>
                             {c.nhan}
                             {c.lay &&
-                              (sapXepDung.khoa === k ? (
+                              (khoaMuiTen === k ? (
                                 sapXepDung.chieu === "desc" ? (
                                   <ArrowDown size={12} color={PRIMARY} />
                                 ) : (
@@ -976,7 +996,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
                         const c = cot[k];
                         const mauDoi = row.doi > 0 ? XANH : row.doi < 0 ? DO : "var(--vang)";
                         return (
-                          <td key={k} className={`h-[31px] px-2.5 py-0.5 text-[13px] whitespace-nowrap border-b group-hover:bg-[color:var(--hover-nhe)] ${c.canPhai ? "text-right tabular-nums" : ""} ${k === "ma" ? "sticky left-0 z-[1]" : ""}`} style={{ borderColor: "var(--vien-nhe)", ...(k === "ma" ? { background: "var(--nen)" } : {}) }}>
+                          <td key={k} className={`h-[31px] px-2 py-0.5 text-[13px] whitespace-nowrap border-b group-hover:bg-[color:var(--hover-nhe)] ${c.canPhai ? "text-right tabular-nums" : ""} ${k === "ma" ? "sticky left-0 z-[1]" : ""}`} style={{ borderColor: "var(--vien-nhe)", ...(k === "ma" ? { background: "var(--nen)" } : {}) }}>
                             {k === "doi" && row.doi != null ? (
                               <span className="inline-block min-w-[62px] rounded px-1.5 text-right font-semibold" style={{ color: mauDoi, background: `color-mix(in srgb, ${mauDoi} 15%, transparent)` }}>
                                 {pct(row.doi, 2)}

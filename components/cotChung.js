@@ -34,7 +34,7 @@ const DO = "var(--do)";
 const mauDau = (v) => (v == null || !Number.isFinite(Number(v)) || Number(v) === 0 ? undefined : Number(v) > 0 ? XANH : DO);
 const VANG = "var(--vang)";
 
-export const NHOM_COT = ["Cơ bản", "Điểm & chỉ báo", "Chỉ báo kỹ thuật", "Thanh khoản & vốn hoá", "Vị thế đang giữ", "Giá mục tiêu & hỗ trợ"];
+export const NHOM_COT = ["Cơ bản", "Tài chính doanh nghiệp", "Điểm & chỉ báo", "Chỉ báo kỹ thuật", "Thanh khoản & vốn hoá", "Vị thế đang giữ", "Giá mục tiêu & hỗ trợ"];
 
 const Trong = <span style={{ color: MUTED }}>—</span>;
 

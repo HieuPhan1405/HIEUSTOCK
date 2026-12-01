@@ -200,6 +200,21 @@ test("gan so lieu co ban vao dung ma, khong sua mang goc", () => {
   assert.equal(ds[0].cb_pe, undefined);
 });
 
+test("gop bo loc co ban: diem Z'' va bien loi nhuan duoc gan va loc dung", () => {
+  const kq = gopCoBan([{ ma: "AAA" }, { ma: "NH1" }], [
+    { ma: "AAA", quy: "2026-09-30", pe: 8, pb: 1, roe: 14, bienLN: 12.5, z2: 3.2 },
+    { ma: "NH1", quy: "2026-09-30", pe: 7, pb: 1, roe: 16, bienLN: 40, z2: null },
+  ]);
+  assert.deepEqual([kq[0].cb_bien_ln, kq[0].cb_z2, kq[1].cb_z2], [12.5, 3.2, null]);
+  const nguyCo = taoDKKyThuat("diem_z", { dk: "duoi", x: 4.15 });
+  assert.equal(danhGiaBang(kq[0], nguyCo).khop, true, "Z 3,2 la vung nguy co");
+  assert.equal(danhGiaBang(kq[1], nguyCo).thieu, true, "ngan hang khong co Z: thieu so lieu, khong khop");
+  assert.equal(danhGiaBang(kq[0], taoDKKyThuat("bien_ln", { dk: "tren", x: 10 })).khop, true);
+  assert.equal(danhGiaBang(kq[0], taoDKKyThuat("bien_ln", { dk: "tren", x: 15 })).khop, false);
+  const m = MAU_NOI_BAT.find((x) => x.k === "canh_bao_tai_chinh");
+  assert.ok(m && m.nhom === "coBan" && trungMau(taoTuMau(m), m));
+});
+
 test("mau noi bat: dung duoc het, thuoc nhom co that, trung mau nhan dung", () => {
   const khoa = new Set();
   for (const m of MAU_NOI_BAT) {

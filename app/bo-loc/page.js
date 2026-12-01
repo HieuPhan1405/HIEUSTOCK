@@ -17,7 +17,7 @@ import { taoMeta } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const metadata = taoMeta({
   tieuDe: "Bộ lọc cổ phiếu",
-  moTa: "Lọc và sắp xếp toàn bộ cổ phiếu HOSE, HNX, UPCOM theo tín hiệu, xu hướng, dòng tiền, thanh khoản và vốn hoá.",
+  moTa: "Lọc và sắp xếp toàn bộ cổ phiếu HOSE, HNX, UPCOM theo tín hiệu, xu hướng, chỉ báo kỹ thuật, báo cáo tài chính (P/E, ROE, điểm F, điểm Z), dòng tiền, thanh khoản và vốn hoá.",
   duongDan: "/bo-loc",
 });
 

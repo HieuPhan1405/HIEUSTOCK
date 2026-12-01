@@ -270,7 +270,7 @@ export function ChonCotHienThi({ cot, dsKhoa, dangChon, onBat, onHienTatCa, onMa
         style={{ background: NEN_CARD, border: `1px solid ${mo ? PRIMARY : VIEN}`, color: TEXT, fontFamily: "var(--font-chu)" }}
       >
         <Columns3 size={14} />
-        Cột hiển thị ({dsKhoa.filter((k) => dangChon.has(k)).length}/{dsKhoa.length})
+        Cột<span className="max-[1499px]:hidden">&nbsp;hiển thị</span> ({dsKhoa.filter((k) => dangChon.has(k)).length}/{dsKhoa.length})
       </button>
       {mo && (
         <div
@@ -317,7 +317,8 @@ export function ChonCotHienThi({ cot, dsKhoa, dangChon, onBat, onHienTatCa, onMa
 
 // ---------- 04/11/2026: GON KIEU CAC BO LOC NOI TIENG (TradingView Screener, Finviz, Simplize) ----------
 // Nho 1 lua chon chuoi (vd goc nhin dang chon) vao localStorage - doc qua useSyncExternalStore nhu useCotHienThi (server tra macDinh, khong lech luc hydrate).
-export function useLuaChonLuu(khoaLuuTru, macDinh, dsHopLe) {
+// khoiTao: gia tri mo dau (vd tu duong dan ?goc=...) - khong ghi de lua chon da luu cho lan sau.
+export function useLuaChonLuu(khoaLuuTru, macDinh, dsHopLe, khoiTao = null) {
   const luuTru = useSyncExternalStore(
     dangKyLuuTru,
     () => {
@@ -329,7 +330,7 @@ export function useLuaChonLuu(khoaLuuTru, macDinh, dsHopLe) {
     },
     () => null
   );
-  const [ghiDe, setGhiDe] = useState(null);
+  const [ghiDe, setGhiDe] = useState(() => (khoiTao && dsHopLe.includes(khoiTao) ? khoiTao : null));
   const giaTri = ghiDe ?? luuTru;
   const hienTai = dsHopLe.includes(giaTri) ? giaTri : macDinh;
   function dat(v) {
