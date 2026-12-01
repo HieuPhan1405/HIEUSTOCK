@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import GiaiThichThem from "@/components/GiaiThichThem";
 import { createChart, createTextWatermark, createSeriesMarkers, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, PriceScaleMode } from "lightweight-charts";
-import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings } from "lucide-react";
+import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings } from "lucide-react";
 import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuongLai, tinhCanBang, trungBinhDon, THAM_SO_MAC_DINH } from "@/lib/chiBaoKyThuat";
 import { ema, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
 import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
@@ -780,6 +780,14 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   // CAI DAT CHI BAO (thong so + kieu net, luu o trinh duyet - lib/caiDatChiBao.js)
   const [caiDat, setCaiDat] = useState({ thamSo: {}, kieu: {} });
   const [moCaiDat, setMoCaiDat] = useState(null); // khoa chi bao dang mo hop cai dat
+  const [moCG, setMoCG] = useState(true); // danh sach chi bao tren bieu do: mo / thu gon (man hinh nho mac dinh thu gon)
+  const [viTriO, setViTriO] = useState([]); // [{ khoa, tren, cao }] cac cua so chi bao phu dang hien (do lop ve bao)
+  const [nhacVe, setNhacVe] = useState(""); // dong nhac ngan cua cong cu ve
+  useEffect(() => {
+    if (!nhacVe) return;
+    const t = setTimeout(() => setNhacVe(""), 4000);
+    return () => clearTimeout(t);
+  }, [nhacVe]);
   useEffect(() => {
     // doc localStorage sau khi gan vao trang (tranh lech HTML may chu / trinh duyet)
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -789,14 +797,22 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     } catch {
       /* khong doc duoc: giu mac dinh */
     }
-  }, []);
+    let gon = null;
+    try {
+      gon = localStorage.getItem("cs-chu-giai-gon");
+    } catch {
+      /* khong doc duoc: theo be rong man hinh */
+    }
+    // mac dinh: mo tren may tinh; thu gon tren man hinh nho va trong cac o nho cua trang Da khung (veTrai) cho do che nen
+    setMoCG(gon === "1" ? false : gon === "0" ? true : window.innerWidth >= 640 && !veTrai);
+  }, [veTrai]);
   const luuCaiDat = (cd) => {
     setCaiDat(cd);
     ghiLuuTru(cd);
   };
-  const doiAn = (k) =>
+  const ghiAn = (doi) =>
     setAn((a) => {
-      const moi = { ...a, [k]: !a[k] };
+      const moi = doi(a);
       try {
         localStorage.setItem("cs-chi-bao-an", JSON.stringify(moi));
       } catch {
@@ -804,6 +820,16 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       }
       return moi;
     });
+  const doiAn = (k) => ghiAn((a) => ({ ...a, [k]: !a[k] }));
+  const datAnNhieu = (ds, v) => ghiAn((a) => ({ ...a, ...Object.fromEntries(ds.map((k) => [k, v])) }));
+  const doiMoCG = () => {
+    setMoCG(!moCG);
+    try {
+      localStorage.setItem("cs-chu-giai-gon", moCG ? "1" : "0");
+    } catch {
+      /* bo qua */
+    }
+  };
   const khoaThamSo = useMemo(() => JSON.stringify(caiDat.thamSo), [caiDat.thamSo]);
   // DIEM B (mua phuc hoi) + DIEM BAT DAY cua ma nay (chi thanh vien da duyet - xem /api/diem-bieu-do), ve thanh mui ten tren nen gia (khung Ngay / Tuan).
   const [diemSK, setDiemSK] = useState({ ma: "", b: [], batDay: [] });
@@ -1017,6 +1043,10 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     const lop = veRef.current?.lopVe;
     const h = lop?.hinh.find((x) => x.id === lop.chon);
     if (!h) return;
+    if (h.cua && h.khung !== "*") {
+      setNhacVe("Hình trên khung chỉ báo chỉ lưu cho khung thời gian đang vẽ, vì giá trị chỉ báo mỗi khung một khác.");
+      return;
+    }
     h.khung = h.khung === "*" ? khungTG : "*";
     setChonVeMoiKhung(h.khung === "*");
     lop._xong();
@@ -1162,8 +1192,10 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       onThayDoi: (ds0) => {
         // Hinh moi ve chua co truong khung -> gan theo che do hien tai (ghi ca vao lop ve de lan luu sau giu nguyen)
         const khungMoi = veMoiKhungRef.current ? "*" : khungVeRef.current;
-        for (const h of s.lopVe?.hinh ?? []) if (!h.khung) h.khung = khungMoi;
-        const ds = ds0.map((h) => (h.khung ? h : { ...h, khung: khungMoi }));
+        // hinh tren cua so chi bao: gia tri chi bao moi khung mot khac -> luon chi thuoc khung dang ve
+        const khungCua = (h) => (h.cua ? khungVeRef.current : khungMoi);
+        for (const h of s.lopVe?.hinh ?? []) if (!h.khung) h.khung = khungCua(h);
+        const ds = ds0.map((h) => (h.khung ? h : { ...h, khung: khungCua(h) }));
         setSoHinhVe(ds.length);
         setCoFrvp(ds.some((h) => h.loai === "frvp"));
         const nenH = nenDuRef.current; // nen DAY DU (khong bi cat khi dang tua lai)
@@ -1183,6 +1215,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         setChonVeMoiKhung(!!h && (h.khung ?? (veMoiKhungRef.current ? "*" : "")) === "*");
       },
       onLichSu: (t) => setLichSuVe(t),
+      onNhac: (t) => setNhacVe(t),
+      onViTriCuaSo: (ds) => setViTriO(ds),
     });
     s.lopVe.datMauGiaoDien({ mo: m.mo, nen: m.nen });
     veRef.current = s;
@@ -1927,8 +1961,13 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     s.phu = [];
     const cp = chiBaoPhu;
-    if (!cp) return;
+    if (!cp) {
+      s.lopVe?.datCuaSo([]);
+      return;
+    }
     let cuaSo = 1;
+    const cuaSoVe = []; // series chinh cua tung cua so phu: lop ve dung de doi toa do, giao dien dung de dat chu thich
+    const ghiCua = (khoaCua, series) => cuaSoVe.push({ khoa: khoaCua, series });
     const dong = (mau, du, o, them = {}) => {
       const sr = s.chart.addSeries(LineSeries, { color: mau, lineWidth: 1, lastValueVisible: true, priceLineVisible: false, crosshairMarkerVisible: false, ...them }, o);
       sr.setData(du);
@@ -1941,6 +1980,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const o = cuaSo++;
       const kR = kieuNet(caiDat, "rsi", "rsi"), tR = thamSo(caiDat, "rsi");
       const sr = dong(kR.mau, cp.rsi, o, { title: nhanDong("rsi", caiDat, "RSI 14"), lineWidth: kR.day, visible: kR.hien, ...khoang0_100 });
+      ghiCua("rsi", sr);
       vach(sr, tR.mua, "rgba(239,68,68,0.6)");
       vach(sr, tR.ban, "rgba(34,197,94,0.6)");
       // RSI phan ky: noi 2 day (hoac 2 dinh) tren gia va tren RSI, danh dau nen dinh / day thu hai
@@ -1985,13 +2025,14 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       h.setData(cp.hist);
       s.phu.push(h);
       const kM = kieuNet(caiDat, "macd", "macd"), kS = kieuNet(caiDat, "macd", "signal");
-      dong(kM.mau, cp.macd, o, { lineWidth: kM.day, visible: kM.hien });
+      ghiCua("macd", dong(kM.mau, cp.macd, o, { lineWidth: kM.day, visible: kM.hien }));
       dong(kS.mau, cp.signal, o, { lineWidth: kS.day, visible: kS.hien });
     }
     if (bat.stoch) {
       const o = cuaSo++;
       const kK = kieuNet(caiDat, "stoch", "k"), kD = kieuNet(caiDat, "stoch", "d");
       const sr = dong(kK.mau, cp.stochK, o, { title: nhanDong("stoch", caiDat, "Stoch 14·3·3"), lineWidth: kK.day, visible: kK.hien, ...khoang0_100 });
+      ghiCua("stoch", sr);
       dong(kD.mau, cp.stochD, o, { lineWidth: kD.day, visible: kD.hien, ...khoang0_100 });
       vach(sr, 80, "rgba(239,68,68,0.6)");
       vach(sr, 20, "rgba(34,197,94,0.6)");
@@ -2000,6 +2041,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const o = cuaSo++;
       const kF = kieuNet(caiDat, "mfi", "mfi"), tF = thamSo(caiDat, "mfi");
       const sr = dong(kF.mau, cp.mfi, o, { title: nhanDong("mfi", caiDat, "MFI 14"), lineWidth: kF.day, visible: kF.hien, ...khoang0_100 });
+      ghiCua("mfi", sr);
       vach(sr, tF.mua, "rgba(239,68,68,0.6)");
       vach(sr, tF.ban, "rgba(34,197,94,0.6)");
     }
@@ -2018,6 +2060,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       };
       const dinhDang = { priceFormat: { type: "custom", minMove: 1, formatter: gonSo } }; // truc / nhan gia gon: k = nghin, tr = trieu, ty = ty (co phieu / hop dong)
       const sr = dong(kC.mau, cp.cvd, o, { title: tieuDeCvd, lineWidth: kC.day, visible: kC.hien, ...dinhDang });
+      ghiCua("cvd", sr);
       dong(kT.mau, cp.cvdTB, o, { lineWidth: kT.day, visible: kT.hien, ...dinhDang });
       vach(sr, 0, "rgba(148,163,184,0.5)");
     }
@@ -2026,6 +2069,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const o = cuaSo++;
       const kA = kieuNet(caiDat, "adx", "adx"), kP = kieuNet(caiDat, "adx", "pdi"), kN = kieuNet(caiDat, "adx", "mdi"), tA = thamSo(caiDat, "adx");
       const sr = dong(kA.mau, cp.adx, o, { title: nhanDong("adx", caiDat, "ADX 14"), lineWidth: kA.day, visible: kA.hien });
+      ghiCua("adx", sr);
       dong(kP.mau, cp.pdi, o, { title: "DI+", lineWidth: kP.day, visible: kP.hien });
       dong(kN.mau, cp.mdi, o, { title: "DI−", lineWidth: kN.day, visible: kN.hien });
       vach(sr, tA.nguong1, "rgba(148,163,184,0.6)");
@@ -2045,6 +2089,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       cot("rgba(34,197,94,0.75)", xanh, { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 20 } }) });
       cot("rgba(250,204,21,0.95)", cp.mcdxH);
       const sr = cot("rgba(239,68,68,0.95)", cp.mcdxB, { title: "MCDX", lastValueVisible: true });
+      ghiCua("mcdx", sr);
       for (const [g, n] of [[5, "25%"], [10, "50%"], [15, "75%"]]) sr.createPriceLine({ price: g, color: "rgba(148,163,184,0.55)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: n });
     }
     if (bat.bkr) {
@@ -2063,6 +2108,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       dong(kCau.mau, cp.bkrCauTren.map(mauCau), o, { lineWidth: kCau.day, visible: kCau.hien });
       dong(kCau.mau, cp.bkrCauDuoi.map(mauCau), o, { lineWidth: kCau.day, visible: kCau.hien });
       const sr = dong(kRau.mau, cp.bkrTren, o, { title: "Banker Rhythm", lineWidth: kRau.day, visible: kRau.hien });
+      ghiCua("bkr", sr);
       dong(kRau.mau, cp.bkrDuoi, o, { lineWidth: kRau.day, visible: kRau.hien });
       vach(sr, 0, "rgba(148,163,184,0.5)");
       createSeriesMarkers(sr, cp.bkrB);
@@ -2072,6 +2118,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const o = cuaSo++;
       const kUp = kieuNet(caiDat, "hmDE", "len"), kDown = kieuNet(caiDat, "hmDE", "xuong");
       const sr = s.chart.addSeries(CandlestickSeries, { upColor: kUp.mau, downColor: kDown.mau, borderVisible: false, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, title: "DE (đỏ = tiền vào)" }, o);
+      ghiCua("hmDE", sr);
       sr.setData(cp.hmDE.map((d) => { const m = d.color === HM_DO ? kUp.mau : kDown.mau; return { ...d, color: m, borderColor: m, wickColor: m }; }));
       s.phu.push(sr);
       sr.createPriceLine({ price: 0, color: "rgba(148,163,184,0.7)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: "" });
@@ -2081,6 +2128,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const o = cuaSo++;
       const kJ = kieuNet(caiDat, "hmKDJ", "j"), kKk = kieuNet(caiDat, "hmKDJ", "k"), kDd = kieuNet(caiDat, "hmKDJ", "d");
       const sr = dong(kJ.mau, cp.hmJ, o, { title: `J (KDJ ${thamSo(caiDat, "hmKDJ").n}·3·3)`, lineWidth: kJ.day, visible: kJ.hien });
+      ghiCua("hmKDJ", sr);
       dong(kKk.mau, cp.hmK, o, { title: "K", lineWidth: kKk.day, visible: kKk.hien });
       dong(kDd.mau, cp.hmD, o, { title: "D", lineWidth: kDd.day, visible: kDd.hien });
       vach(sr, 50, "rgba(148,163,184,0.7)");
@@ -2110,6 +2158,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       nenThan.setData(cp.bankerNen);
       s.phu.push(nenThan);
       const sr = dong("#22C55E", cp.bankerDuong, o, { title: "Dòng tiền", lineWidth: 2, autoscaleInfoProvider: () => ({ priceRange: { minValue: -5, maxValue: 105 } }) });
+      ghiCua("dongTien", sr);
       const vachCham = (gia, mau) => sr.createPriceLine({ price: gia, color: mau, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
       vachCham(80, "rgba(239,68,68,0.8)");
       vachCham(20, "rgba(250,204,21,0.8)");
@@ -2132,6 +2181,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     // cua so gia lon hon cac cua so chi bao
     const panes = s.chart.panes();
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3.2 : 1));
+    s.lopVe?.datCuaSo(cuaSoVe);
   }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.hmDE, bat.hmKDJ, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, nen, caiDat]);
 
   // 4. Vung lenh + diem MUA.
@@ -2499,6 +2549,34 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     .filter(Boolean)
     .map((x) => ({ ...x, nhan: nhanDong(x.khoa, caiDat, x.nhan), bat: !!batGoc[x.khoa], an: !!an[x.khoa] }));
   const dsDangBat = dsMenu.filter((x) => x.bat && x.khoa !== "chiaNgay");
+  // CHU GIAI TREN BIEU DO (kieu TradingView): lop ve tren cua so gia + chi bao dang tat tam nam o danh sach chinh; chi bao co cua so rieng dang hien thi co chu thich ngay tren cua so do.
+  const dsChuGiaiChinh = dsDangBat.filter((x) => !viTriO.some((v) => v.khoa === x.khoa));
+  const anHetChiBao = dsDangBat.length > 0 && dsDangBat.every((x) => x.an);
+  const caoChuGiai = viTriO.length ? Math.max(48, Math.min(...viTriO.map((v) => v.tren)) - 64) : undefined;
+  const nutCG = "items-center justify-center w-6 h-6 rounded shrink-0 cursor-pointer hover:bg-[color:var(--hover-nhe)] hover:text-[color:var(--chu)]";
+  const nutPhuCG = `hidden group-hover:inline-flex group-focus-within:inline-flex [@media(hover:none)]:inline-flex ${nutCG}`;
+  const dongChuGiai = (x) => (
+    <span key={x.khoa} data-chu-giai={x.khoa} className={`group inline-flex items-center gap-1 rounded pl-1.5 h-6 whitespace-nowrap ${congCu ? "pointer-events-none" : "pointer-events-auto"}`} style={{ color: MUTED, background: `color-mix(in srgb, ${NEN_CARD} 80%, transparent)` }}>
+      <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: x.mau, opacity: x.an ? 0.4 : 1 }} />
+      <span style={{ opacity: x.an ? 0.5 : 1 }}>{x.nhan}</span>
+      {x.khoa === "mlst" && !x.an && chiBaoPhu?.mlstTT && (
+        <b style={{ color: chiBaoPhu.mlstTT.huong === 1 ? MLST_LEN : MLST_XUONG }}>
+          {chiBaoPhu.mlstTT.huong === 1 ? "Tăng" : "Giảm"} · biến động {chiBaoPhu.mlstTT.so} ({["", "thấp", "vừa", "cao"][chiBaoPhu.mlstTT.so]})
+        </b>
+      )}
+      <button type="button" onClick={() => doiAn(x.khoa)} aria-pressed={!x.an} aria-label={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan}`} title={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan} (vẫn giữ trong danh sách)`} className={`inline-flex ${nutCG}`} style={{ color: x.an ? "#F59E0B" : TEXT }}>
+        {x.an ? <EyeOff size={14} strokeWidth={2} /> : <Eye size={14} strokeWidth={2} />}
+      </button>
+      {CO_CAI_DAT(x.khoa) && (
+        <button type="button" onClick={() => setMoCaiDat(x.khoa)} aria-label={`Cài đặt ${x.nhan}`} title={`Cài đặt thông số ${x.nhan}`} className={nutPhuCG}>
+          <Settings size={13} strokeWidth={2} />
+        </button>
+      )}
+      <button type="button" onClick={x.bam} aria-label={`Gỡ ${x.nhan}`} title={`Gỡ ${x.nhan} khỏi biểu đồ`} className={nutPhuCG}>
+        <X size={13} strokeWidth={2} />
+      </button>
+    </span>
+  );
   const moMenuChiBao = () => {
     const r = nutCBRef.current?.getBoundingClientRect();
     if (r) setViTriCB({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - 336)) });
@@ -3045,29 +3123,37 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           </div>
         )}
         {dsDangBat.length > 0 && (
-          <div className="hidden sm:flex absolute left-3 top-[34px] z-10 flex-col items-start gap-0.5 text-[11px]" style={{ fontFamily: "'Open Sans', sans-serif" }} aria-label="Chỉ báo đang bật">
-            {dsDangBat.map((x) => (
-              <span key={x.khoa} className="group inline-flex items-center gap-1.5 rounded px-1.5 h-5" style={{ color: MUTED, background: `color-mix(in srgb, ${NEN_CARD} 78%, transparent)`, opacity: x.an ? 0.55 : 1 }}>
-                <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: x.mau }} />
-                {x.nhan}
-                {x.khoa === "mlst" && chiBaoPhu?.mlstTT && (
-                  <b style={{ color: chiBaoPhu.mlstTT.huong === 1 ? MLST_LEN : MLST_XUONG }}>
-                    {chiBaoPhu.mlstTT.huong === 1 ? "Tăng" : "Giảm"} · biến động {chiBaoPhu.mlstTT.so} ({["", "thấp", "vừa", "cao"][chiBaoPhu.mlstTT.so]})
-                  </b>
-                )}
-                <button type="button" onClick={() => doiAn(x.khoa)} aria-label={x.an ? `Hiện ${x.nhan}` : `Ẩn ${x.nhan}`} title={x.an ? `Hiện ${x.nhan}` : `Ẩn ${x.nhan} (vẫn giữ trong danh sách)`} className={`${x.an ? "inline-flex" : "hidden group-hover:inline-flex"} items-center justify-center w-3.5 h-3.5 rounded cursor-pointer hover:text-[color:var(--chu)]`}>
-                  {x.an ? <EyeOff size={12} strokeWidth={2} /> : <Eye size={12} strokeWidth={2} />}
+          <div className="absolute left-3 top-[52px] sm:top-[34px] z-10 flex flex-col items-start gap-0.5 text-[11px] pointer-events-none" style={{ fontFamily: "'Open Sans', sans-serif" }} aria-label="Chỉ báo đang bật">
+            {moCG && dsChuGiaiChinh.length > 0 && (
+              <div className="flex flex-col flex-wrap content-start items-start gap-x-1.5 gap-y-0.5" style={{ maxHeight: caoChuGiai }}>
+                {dsChuGiaiChinh.map(dongChuGiai)}
+              </div>
+            )}
+            <div className={`flex items-center gap-1 ${congCu ? "pointer-events-none" : "pointer-events-auto"}`}>
+              <button type="button" onClick={doiMoCG} aria-expanded={moCG} data-may="chu-giai-gon" title={moCG ? "Thu gọn danh sách chỉ báo" : "Mở danh sách chỉ báo để bật / tắt"} className="inline-flex items-center gap-1 h-6 px-1.5 rounded border cursor-pointer hover:text-[color:var(--chu)]" style={{ color: MUTED, borderColor: VIEN, background: `color-mix(in srgb, ${NEN_CARD} 85%, transparent)` }}>
+                {moCG ? <ChevronUp size={13} strokeWidth={2} /> : <ChevronDown size={13} strokeWidth={2} />}
+                {!moCG && <span>{dsDangBat.length} chỉ báo</span>}
+              </button>
+              {moCG && (
+                <button type="button" onClick={() => datAnNhieu(dsDangBat.map((x) => x.khoa), !anHetChiBao)} title={anHetChiBao ? "Bật lại tất cả chỉ báo trong danh sách" : "Tắt tạm tất cả để xem nến trơn"} className="inline-flex items-center gap-1 h-6 px-1.5 rounded border cursor-pointer hover:text-[color:var(--chu)]" style={{ color: MUTED, borderColor: VIEN, background: `color-mix(in srgb, ${NEN_CARD} 85%, transparent)` }}>
+                  {anHetChiBao ? <Eye size={13} strokeWidth={2} /> : <EyeOff size={13} strokeWidth={2} />}
+                  {anHetChiBao ? "Bật hết" : "Tắt hết"}
                 </button>
-                {CO_CAI_DAT(x.khoa) && (
-                  <button type="button" onClick={() => setMoCaiDat(x.khoa)} aria-label={`Cài đặt ${x.nhan}`} title={`Cài đặt ${x.nhan}`} className="hidden group-hover:inline-flex items-center justify-center w-3.5 h-3.5 rounded cursor-pointer hover:text-[color:var(--chu)]">
-                    <Settings size={12} strokeWidth={2} />
-                  </button>
-                )}
-                <button type="button" onClick={x.bam} aria-label={`Tắt ${x.nhan}`} title={`Tắt ${x.nhan}`} className="hidden group-hover:inline-flex items-center justify-center w-3.5 h-3.5 rounded cursor-pointer hover:text-[color:var(--chu)]">
-                  ×
-                </button>
-              </span>
-            ))}
+              )}
+            </div>
+          </div>
+        )}
+        {viTriO.map((v) => {
+          const x = dsDangBat.find((i) => i.khoa === v.khoa);
+          return x ? (
+            <div key={v.khoa} className="absolute left-3 z-10 flex text-[11px] pointer-events-none" style={{ top: v.tren + 3, fontFamily: "'Open Sans', sans-serif" }}>
+              {dongChuGiai(x)}
+            </div>
+          ) : null;
+        })}
+        {nhacVe && (
+          <div role="status" className="absolute left-1/2 -translate-x-1/2 top-10 z-20 max-w-[calc(100%-24px)] text-[12px] rounded-md px-3 py-1.5 pointer-events-none shadow-lg" style={{ background: "#F59E0B", color: "#111", fontFamily: "'Open Sans', sans-serif", fontWeight: 600 }}>
+            {nhacVe}
           </div>
         )}
         {moCaiDat && <CaiDatChiBao key={moCaiDat} khoa={moCaiDat} cd={caiDat} nhan={dsMenu.find((x) => x.khoa === moCaiDat)?.nhan ?? moCaiDat} onLuu={luuCaiDat} onDong={() => setMoCaiDat(null)} />}

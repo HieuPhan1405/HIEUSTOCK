@@ -1,6 +1,7 @@
 // LOP VE (cong cu ke ve) tren bieu do ky thuat (2026-10-13, nang cap cung ngay): canvas phu len bieu do lightweight-charts, luu hinh theo (chi so nen logic, gia) nen khong lech khi keo / thu phong.
 // Khong phai React: BieuDoKyThuat tao 1 doi tuong LopVe sau khi tao chart, chi goi cac ham datXxx; moi thay doi (them / sua / xoa) goi onThayDoi(danhSach) de React luu localStorage.
 // Cong cu: xuHuong, tia, ngang, doc, chuNhat, fib, thuoc, mui (mui ten), chu (ghi chu), kenh (kenh song song, 3 diem), frvp (Volume Profile cua vung chon: 2 diem = 2 mep thoi gian), gapKhuc (duong dan: bam trai them tung doan, chuot phai / bam dup / Enter ket thuc).
+// Ve duoc ca tren CUA SO CHI BAO PHU (RSI, MACD...): hinh do co them truong cua = khoa chi bao, toa do tinh rieng trong cua so do (goc tren trai cua cua so), nen phan hinh hoc dung chung voi cua so gia.
 // Cach ve: bam 2 lan, HOAC bam - keo - tha (nhu TradingView). Giu Space (hoac chuot giua) de keo bieu do khi dang chon cong cu. Esc thoat.
 // Chinh sua: bam vao hinh de chon, keo than / dau mut; thanh nho hien canh hinh (do day / nhan ban / xoa); Delete xoa; chuot phai chon; Ctrl+Z hoan tac, Ctrl+Y / Ctrl+Shift+Z lam lai.
 import { soVN, pctVN } from "@/lib/soVN";
@@ -15,6 +16,8 @@ const KHOANG_CHON = 10; // px (chuot); cam ung dung 18
 const KHOANG_HIT_GIA = 14; // px: hit nam cham gia O/H/L/C
 const NGUONG_KEO = 6; // px: keo xa hon muc nay thi tinh la "bam - keo - tha"
 const TOI_DA_LICH_SU = 100;
+// Cong cu can du lieu nen (gia / khoi luong) hoac la lenh mua ban: chi co nghia tren cua so gia
+export const CHI_VE_TREN_GIA = new Set(["frvp", "hoiQuy", "vwapNeo", "mauThanhNen", "viTheMua", "viTheBan"]);
 
 let boDem = 0;
 const taoId = () => `v${Date.now().toString(36)}${(boDem++).toString(36)}`;
@@ -30,7 +33,7 @@ function khoangCachDoan(px, py, x1, y1, x2, y2, keoDai = false) {
 }
 
 export class LopVe {
-  constructor({ khung, goc, chart, series, onThayDoi, onCongCu, onChon, onLichSu }) {
+  constructor({ khung, goc, chart, series, onThayDoi, onCongCu, onChon, onLichSu, onNhac, onViTriCuaSo }) {
     this.khung = khung; // div chua bieu do (position: relative)
     this.goc = goc || khung; // phan tu goc cua ca khoi bieu do: bam trong do thi phim tat (Ctrl+Z, Delete...) moi co hieu luc
     this.chart = chart;
@@ -39,6 +42,13 @@ export class LopVe {
     this.onCongCu = onCongCu || (() => {}); // goi khi ve xong -> React doi ve con tro
     this.onChon = onChon || (() => {});
     this.onLichSu = onLichSu || (() => {});
+    this.onNhac = onNhac || (() => {}); // dong chu nhac ngan (vd cong cu khong dung duoc o cua so phu)
+    this.onViTriCuaSo = onViTriCuaSo || (() => {}); // [{ khoa, tren, cao }] moi khi cua so phu doi vi tri / chieu cao
+    this.cacO = []; // cua so chi bao phu ve duoc: [{ khoa, series }] - React dua vao moi khi dung lai cac cua so
+    this.o = null; // cua so phu dang tinh toa do (null = cua so gia)
+    this.cuaVe = null; // khoa cua so cua hinh dang ve do (null = cua so gia)
+    this.sigViTri = "";
+    this.nhip = 0;
     this.hinh = [];
     this.an = false; // an tat ca hinh ve
     this.khoaHet = false; // khoa: khong chon / keo hinh
@@ -96,12 +106,18 @@ export class LopVe {
     const vong = () => {
       if (this.huy) return;
       this._ve(false);
+      if (this.nhip++ % 5 === 0) this._baoViTri();
       this.raf = requestAnimationFrame(vong);
     };
     this.raf = requestAnimationFrame(vong);
   }
 
   // ---------- API cho React ----------
+  datCuaSo(ds) {
+    this.cacO = Array.isArray(ds) ? ds : [];
+    this._ve(true);
+    this._baoViTri();
+  }
   // Hinh VE NGOAI chi doc (khong chon / keo / luu duoc), vd Auto Fib Extension cua chi bao: ds = [{ id, loai, p1, p2, p3, mau, keoDai }]
   datHinhNgoai(ds) {
     this.hinhNgoai = ds || [];
@@ -294,9 +310,67 @@ export class LopVe {
     const a = ts.logicalToCoordinate(k), b = ts.logicalToCoordinate(k + 1);
     return a == null || b == null ? null : a + (b - a) * (i - k);
   }
+  // series quyet dinh truc doc cua cua so dang tinh toa do
+  _truc() {
+    return this.o ? this.o.series : this.series;
+  }
   _y(p) {
-    const y = this.series.priceToCoordinate(p);
+    const y = this._truc().priceToCoordinate(p);
     return y == null ? null : y;
+  }
+
+  // ---------- cua so chi bao phu ----------
+  // vi tri (px, tinh trong this.khung) cua 1 cua so phu; null = dang khong hien
+  _khungO(khoa) {
+    const c = this.cacO.find((v) => v.khoa === khoa);
+    if (!c) return null;
+    try {
+      const el = c.series.getPane().getHTMLElement();
+      if (!el) return null;
+      const r = el.getBoundingClientRect(), k = this.khung.getBoundingClientRect();
+      return r.height > 0 ? { khoa, series: c.series, tren: r.top - k.top, cao: r.height } : null;
+    } catch {
+      return null; // series vua bi go
+    }
+  }
+  // chay fn trong he toa do cua cua so o (null = cua so gia)
+  _trong(o, fn) {
+    const cu = this.o;
+    this.o = o;
+    try {
+      return fn();
+    } finally {
+      this.o = cu;
+    }
+  }
+  // cua so nam tai diem y (px trong this.khung): null = cua so gia, undefined = vach ngan / truc thoi gian
+  _oTai(y) {
+    if (y <= this._chuKhungGia().H) return null;
+    for (const c of this.cacO) {
+      const o = this._khungO(c.khoa);
+      if (o && y >= o.tren && y <= o.tren + o.cao) return o;
+    }
+    return undefined;
+  }
+  // cua so theo khoa cua hinh: null = cua so gia, undefined = cua so do khong con hien
+  _oCua(khoa) {
+    return khoa ? this._khungO(khoa) ?? undefined : null;
+  }
+  // doi y trong this.khung sang y trong cua so o; o cua so phu thi giu diem nam trong cua so
+  _yTrong(o, y) {
+    return o ? Math.max(0, Math.min(o.cao, y - o.tren)) : y;
+  }
+  _baoViTri() {
+    const ds = [];
+    for (const c of this.cacO) {
+      const o = this._khungO(c.khoa);
+      if (o) ds.push({ khoa: c.khoa, tren: Math.round(o.tren), cao: Math.round(o.cao) });
+    }
+    const sig = ds.map((v) => `${v.khoa}:${v.tren}:${v.cao}`).join(";");
+    if (sig !== this.sigViTri) {
+      this.sigViTri = sig;
+      this.onViTriCuaSo(ds);
+    }
   }
   _toaDo(e) {
     const r = this.khung.getBoundingClientRect();
@@ -304,9 +378,9 @@ export class LopVe {
   }
   _chiDiem(x, y, hit = true) {
     const l = this.chart.timeScale().coordinateToLogical(x);
-    const p = this.series.coordinateToPrice(y);
+    const p = this._truc().coordinateToPrice(y);
     if (l == null || p == null) return null;
-    if (hit && this.hitGia) {
+    if (hit && this.hitGia && !this.o) {
       const idx = Math.round(l);
       const b = this.nen[idx];
       if (b) {
@@ -329,9 +403,14 @@ export class LopVe {
     const y = this._y(pt.p);
     return x == null || y == null ? null : { x, y };
   }
-  _chuKhungVe() {
+  _chuKhungGia() {
     const k = this.chart.paneSize ? this.chart.paneSize(0) : null;
     return { W: k?.width ?? this.rong, H: k?.height ?? this.cao };
+  }
+  // kich thuoc cua so dang tinh toa do
+  _chuKhungVe() {
+    const g = this._chuKhungGia();
+    return this.o ? { W: g.W, H: this.o.cao } : g;
   }
   _rongChu(h) {
     const ctx = this.canvas.getContext("2d");
@@ -429,7 +508,8 @@ export class LopVe {
   _timHinh(x, y) {
     if (this.an || this.khoaHet) return null;
     // uu tien hinh dang chon, roi tu tren xuong (hinh moi nhat truoc)
-    const ds = [...this.hinh].reverse();
+    const khoaO = this.o?.khoa ?? null;
+    const ds = this.hinh.filter((h) => (h.cua ?? null) === khoaO).reverse();
     if (this.chon) ds.sort((a, b) => (a.id === this.chon ? -1 : b.id === this.chon ? 1 : 0));
     for (const h of ds) {
       const k = this._hit(h, x, y);
@@ -443,6 +523,8 @@ export class LopVe {
     this._capNhatCon();
   }
   _hoanTat(h) {
+    if (this.cuaVe) h.cua = this.cuaVe;
+    this.cuaVe = null;
     this.hinh.push(h);
     this.dangVe = null;
     this._chonHinh(h.id);
@@ -463,12 +545,37 @@ export class LopVe {
   _xuong(e) {
     if (this.huy || e.button !== 0) return;
     if (this.thanh.contains(e.target)) return; // bam vao thanh nho: de nut xu ly
-    const { x, y } = this._toaDo(e);
-    const { W, H } = this._chuKhungVe();
-    if (x > W + 2) return; // vung truc gia: de bieu do xu ly
+    const g = this._toaDo(e);
+    const { W, H } = this._chuKhungGia();
+    if (g.x > W + 2) return; // vung truc gia: de bieu do xu ly
     this.tol = e.pointerType === "touch" ? 18 : KHOANG_CHON;
+    let o;
+    if (this.congCu && this.dangVe) {
+      // dang ve do: cac diem sau phai nam trong dung cua so da bat dau
+      o = this._oCua(this.cuaVe);
+      if (o === undefined) return;
+      if (o ? g.y < o.tren || g.y > o.tren + o.cao : g.y > H) return;
+    } else o = this._oTai(g.y);
+    if (o === undefined) {
+      // vach ngan giua cac cua so / truc thoi gian: de bieu do xu ly
+      if (!this.congCu && this.chon) {
+        this._chonHinh(null);
+        this._ve(true);
+      }
+      return;
+    }
+    this._trong(o, () => this._xuongTrong(e, g.x, o ? g.y - o.tren : g.y));
+  }
+  _xuongTrong(e, x, y) {
     if (this.congCu) {
-      if (this.space || y > H) return; // giu Space: keo bieu do; o cua so chi bao phu: khong ve
+      if (this.space) return; // giu Space: keo bieu do
+      if (this.o && CHI_VE_TREN_GIA.has(this.congCu)) {
+        e.stopPropagation();
+        e.preventDefault();
+        this.onNhac("Công cụ này cần dữ liệu nến nên chỉ dùng trên khung giá.");
+        return;
+      }
+      if (!this.dangVe) this.cuaVe = this.o?.khoa ?? null;
       e.stopPropagation();
       e.preventDefault();
       const pt = this._chiDiem(x, y);
@@ -522,13 +629,14 @@ export class LopVe {
       return;
     }
     // khong co cong cu: chon / keo hinh co san
-    const k = y <= H ? this._timHinh(x, y) : null;
+    const k = this._timHinh(x, y);
     if (k) {
       e.stopPropagation();
       e.preventDefault();
       this._chonHinh(k.h.id);
-      if (k.cham === "p1" || k.cham === "p2" || k.cham === "p3" || /^d\d+$/.test(k.cham)) this.keo = { id: k.h.id, diem: k.cham, loai: "diem" };
-      else this.keo = { id: k.h.id, diem: "than", loai: "than", x0: x, y0: y, goc: sao(k.h) };
+      const cua = this.o?.khoa ?? null;
+      if (k.cham === "p1" || k.cham === "p2" || k.cham === "p3" || /^d\d+$/.test(k.cham)) this.keo = { id: k.h.id, diem: k.cham, loai: "diem", cua };
+      else this.keo = { id: k.h.id, diem: "than", loai: "than", x0: x, y0: y, goc: sao(k.h), cua };
       this._ve(true);
     } else if (this.chon) {
       this._chonHinh(null);
@@ -636,8 +744,21 @@ export class LopVe {
   }
   _diChuyen(e) {
     if (this.huy) return;
-    const { x, y } = this._toaDo(e);
+    const g = this._toaDo(e);
     this.tol = e.pointerType === "touch" ? 18 : KHOANG_CHON;
+    // toa do tinh theo cua so cua hinh dang ve / dang keo; chi re chuot thi theo cua so duoi con tro
+    let o;
+    if (this.congCu && this.dangVe) o = this._oCua(this.cuaVe);
+    else if (this.keo) o = this._oCua(this.keo.cua);
+    else if (this.congCu) return;
+    else o = this._oTai(g.y);
+    if (o === undefined) {
+      if (!this.keo && !this.dangVe) this.khung.style.cursor = "";
+      return;
+    }
+    this._trong(o, () => this._diChuyenTrong(e, g.x, this._yTrong(o, g.y)));
+  }
+  _diChuyenTrong(e, x, y) {
     if (this.congCu && this.dangVe) {
       const pt = this._chiDiem(x, y);
       const dv = this.dangVe;
@@ -686,8 +807,8 @@ export class LopVe {
       } else {
         const l0 = this.chart.timeScale().coordinateToLogical(this.keo.x0);
         const l1 = this.chart.timeScale().coordinateToLogical(x);
-        const p0 = this.series.coordinateToPrice(this.keo.y0);
-        const p1 = this.series.coordinateToPrice(y);
+        const p0 = this._truc().coordinateToPrice(this.keo.y0);
+        const p1 = this._truc().coordinateToPrice(y);
         if (l0 != null && l1 != null && p0 != null && p1 != null) {
           const di = l1 - l0;
           const dp = p1 - p0;
@@ -725,29 +846,35 @@ export class LopVe {
     }
     // bam - keo - tha: tha chuot xa diem bam dau thi chot diem 2
     if (this.xuongTai && this.dangVe && this.dangVe.buoc === 1 && this.congCu) {
-      const { x, y } = this._toaDo(e);
-      if (Math.hypot(x - this.xuongTai.x, y - this.xuongTai.y) > NGUONG_KEO) {
-        const pt = this._chiDiem(x, y);
-        if (pt) this._datDiem2(pt);
-      }
+      const g = this._toaDo(e);
+      const o = this._oCua(this.cuaVe);
+      if (o !== undefined)
+        this._trong(o, () => {
+          const x = g.x, y = this._yTrong(o, g.y);
+          if (Math.hypot(x - this.xuongTai.x, y - this.xuongTai.y) > NGUONG_KEO) {
+            const pt = this._chiDiem(x, y);
+            if (pt) this._datDiem2(pt);
+          }
+        });
     }
     this.xuongTai = null;
   }
   _menu(e) {
     // chuot phai len hinh: chon hinh + hien thanh nho, khong mo menu cua trinh duyet
-    const { x, y } = this._toaDo(e);
-    const { W, H } = this._chuKhungVe();
+    const g = this._toaDo(e);
+    const { W } = this._chuKhungGia();
+    const o = this._oTai(g.y);
     if (this.congCu) {
       // dang ve: chuot phai khong mo menu trinh duyet; voi duong dan thi la lenh KET THUC
-      if (x <= W && y <= H) {
+      if (g.x <= W && o !== undefined) {
         e.preventDefault();
         e.stopPropagation();
         if (this._esNhieu()) this._ketThucGapKhuc();
       }
       return;
     }
-    if (x > W || y > H) return;
-    const k = this._timHinh(x, y);
+    if (g.x > W || o === undefined) return;
+    const k = this._trong(o, () => this._timHinh(g.x, o ? g.y - o.tren : g.y));
     if (k) {
       e.preventDefault();
       e.stopPropagation();
@@ -818,7 +945,7 @@ export class LopVe {
   // thanh nho canh hinh dang chon
   _taoThanh() {
     const t = document.createElement("div");
-    Object.assign(t.style, { position: "absolute", zIndex: "6", display: "none", gap: "2px", padding: "3px", borderRadius: "8px", font: "600 11px 'Open Sans', sans-serif", userSelect: "none", boxShadow: "0 4px 14px rgba(0,0,0,0.35)" });
+    Object.assign(t.style, { position: "absolute", zIndex: "11", display: "none", gap: "2px", padding: "3px", borderRadius: "8px", font: "600 11px 'Open Sans', sans-serif", userSelect: "none", boxShadow: "0 4px 14px rgba(0,0,0,0.35)" });
     const nut = (nhan, tieuDe, fn, doNguyHiem) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -844,8 +971,16 @@ export class LopVe {
   }
   _datThanh(W, H, ds) {
     const h = this.chon && !this.keo && !this.dangVe ? ds.find((v) => v.id === this.chon) : null;
+    const o = h ? this._oCua(h.cua) : null;
+    if (o === undefined) {
+      this.thanh.style.display = "none";
+      return;
+    }
+    this._trong(o, () => this._datThanhTrong(h, W, o ? o.cao : H, o ? o.tren : 0, ds));
+  }
+  _datThanhTrong(h, W, H, tren, ds) {
     const a = h ? this._diemPx(h.p1) : null;
-    if (!h || !a) {
+    if (!h || !a || !ds) {
       this.thanh.style.display = "none";
       return;
     }
@@ -872,7 +1007,7 @@ export class LopVe {
     const left = Math.max(4, Math.min(ax - w / 2, W - w - 4));
     const top = ay - 40 < 4 ? ay + 14 : ay - 40;
     this.thanh.style.left = `${left}px`;
-    this.thanh.style.top = `${Math.max(4, Math.min(top, H - 34))}px`;
+    this.thanh.style.top = `${tren + Math.max(4, Math.min(top, H - 34))}px`;
   }
 
   // ---------- volume profile ----------
@@ -956,8 +1091,16 @@ export class LopVe {
   // ---------- ve ----------
   _ve(ep) {
     if (this.huy || !this.rong) return;
+    this._trong(null, () => this._veTatCa(ep)); // co the duoc goi khi dang tinh toa do o cua so phu
+  }
+  _veTatCa(ep) {
+    // cac cua so phu can ve: co hinh, hoac dang ve do
+    const khoaCan = new Set(this.an ? [] : this.hinh.filter((h) => h.cua).map((h) => h.cua));
+    if (this.dangVe && this.cuaVe) khoaCan.add(this.cuaVe);
+    const oCoHinh = [...khoaCan].map((k) => this._khungO(k)).filter(Boolean);
+    const sigO = oCoHinh.map((o) => `${o.khoa}:${o.tren}:${o.cao}:${o.series.priceToCoordinate(0)}:${o.series.priceToCoordinate(100)}`).join(";");
     // Chi ve lai khi co thay doi (hinh / truc toa do): chu ky = vi tri 2 diem tham chieu + so hinh.
-    const sig = `${this.hinh.length}|${this.an}|${this.khoaHet}|${this.chon}|${!!this.dangVe}|${this._x(0)}|${this._x(100)}|${this.series.priceToCoordinate(1)}|${this.series.priceToCoordinate(100)}|${this.rong}|${this.cao}`;
+    const sig = `${this.hinh.length}|${this.an}|${this.khoaHet}|${this.chon}|${!!this.dangVe}|${this._x(0)}|${this._x(100)}|${this.series.priceToCoordinate(1)}|${this.series.priceToCoordinate(100)}|${this.rong}|${this.cao}|${sigO}`;
     if (!ep && sig === this.sig) return;
     this.sig = sig;
     const ctx = this.canvas.getContext("2d");
@@ -986,12 +1129,28 @@ export class LopVe {
     }
     const hinhHien = this.an ? [] : this.hinh;
     const goc = this.hinhNgoai?.length ? [...hinhHien, ...this.hinhNgoai] : hinhHien;
-    const ds = this.dangVe ? [...goc, { id: "_tam", ...this.dangVe, mau: this.mau, tam: true }] : goc;
-    for (const h of ds) this._veHinh(ctx, h, W, H);
+    const ds = this.dangVe ? [...goc, { id: "_tam", ...this.dangVe, cua: this.cuaVe ?? undefined, mau: this.mau, tam: true }] : goc;
+    for (const h of ds) if (!h.cua) this._veHinh(ctx, h, W, H);
     ctx.restore();
     if (this.hoSo) this._nhanGia(ctx, { p1: { p: this.hoSo.poc }, mau: "#F6C544" }, W);
     // nhan gia o truc phai cho duong ngang
-    for (const h of ds) if (h.loai === "ngang") this._nhanGia(ctx, h, W);
+    for (const h of ds) if (h.loai === "ngang" && !h.cua) this._nhanGia(ctx, h, W);
+    // hinh o cac cua so phu: doi goc toa do ve goc tren trai cua cua so, cat theo khung cua so
+    for (const o of oCoHinh) {
+      const cuaNay = ds.filter((h) => h.cua === o.khoa);
+      ctx.save();
+      ctx.translate(0, o.tren);
+      this._trong(o, () => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, o.cao);
+        ctx.clip();
+        for (const h of cuaNay) this._veHinh(ctx, h, W, o.cao);
+        ctx.restore();
+        for (const h of cuaNay) if (h.loai === "ngang") this._nhanGia(ctx, h, W);
+      });
+      ctx.restore();
+    }
     this._datThanh(W, H, ds);
   }
   _nhanGia(ctx, h, W) {
@@ -1206,7 +1365,9 @@ export class LopVe {
     // nhan 3 dong: chenh gia (% va so buoc gia) · so nen, thoi gian · khoi luong
     const tk = this._thongKeThuoc(h);
     const buoc = Math.round(dp / 0.01);
-    const dong = [`${dp > 0 ? "+" : ""}${soVN(dp, 2, true)} (${pctVN(pc, 2)}) ${buoc > 0 ? "+" : ""}${soVN(buoc, 0)}`, `${tk.soNen} nến${tk.thoiGian ? `, ${tk.thoiGian}` : ""}`, `KL ${tk.kl}`];
+    const dongNen = `${tk.soNen} nến${tk.thoiGian ? `, ${tk.thoiGian}` : ""}`;
+    // cua so chi bao: gia tri khong phai gia -> chi ghi chenh lech diem, khong ghi %, buoc gia, khoi luong
+    const dong = this.o ? [`${dp > 0 ? "+" : ""}${soVN(dp, 2, true)} điểm`, dongNen] : [`${dp > 0 ? "+" : ""}${soVN(dp, 2, true)} (${pctVN(pc, 2)}) ${buoc > 0 ? "+" : ""}${soVN(buoc, 0)}`, dongNen, `KL ${tk.kl}`];
     ctx.font = "600 12px 'Open Sans', sans-serif";
     const rong = Math.max(...dong.map((s) => ctx.measureText(s).width)) + 20, cao = dong.length * 17 + 10;
     let bx = xm - rong / 2, by = tang ? y1 - cao - 8 : y2 + 8;
