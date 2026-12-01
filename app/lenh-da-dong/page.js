@@ -44,7 +44,7 @@ export default async function TrangLenhDaDong() {
   return (
     <>
       <LenhDaDongView ds={ds} loi={loi} />
-      <div className="max-w-6xl mx-auto px-6 pb-12" style={{ color: "var(--chu)" }}>
+      <div className="cs-rong px-6 pb-12" style={{ color: "var(--chu)" }}>
         <ChatLuongTinHieu rows={xuatHien} ngayHomNay={ngayGiaoDichVN()} loi={loiXuatHien} />
       </div>
     </>

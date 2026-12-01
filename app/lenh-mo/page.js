@@ -55,7 +55,7 @@ export default async function TrangLenhMo({ searchParams }) {
   const soMa = new Set(lenhMo.map((r) => r.ma)).size;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: TEXT }}>
+    <div className="cs-rong px-4 sm:px-6 py-8" style={{ color: TEXT }}>
       <NhanMucXuHuong />
       <h1 className="text-2xl mb-1" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
         Lệnh đang mở

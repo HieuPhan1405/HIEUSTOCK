@@ -95,7 +95,7 @@ export default async function TrangBatDay() {
     : 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: TEXT }}>
+    <div className="cs-rong px-4 sm:px-6 py-8" style={{ color: TEXT }}>
       <NhanMuc chu="Bắt đáy" />
       <h1 className="text-2xl mb-1" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
         Checklist dò bắt đáy

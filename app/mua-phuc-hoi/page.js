@@ -41,7 +41,7 @@ export default async function TrangMuaPhucHoi() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: TEXT }}>
+    <div className="cs-rong px-4 sm:px-6 py-8" style={{ color: TEXT }}>
       <NhanMuc chu="Bắt đáy" />
       <h1 className="text-2xl mb-1" style={{ ...sans, fontWeight: 700 }}>Điểm mua phục hồi (điểm B)</h1>
       <p className="text-sm mb-1" style={{ color: MUTED }}>

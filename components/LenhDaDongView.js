@@ -99,7 +99,7 @@ export default function LenhDaDongView({ ds, loi, tieuDe = "Lệnh đã đóng",
   const TieuDeTag = nhung ? "h2" : "h1";
 
   return (
-    <div className={nhung ? "" : "max-w-6xl mx-auto px-4 sm:px-6 py-8"} style={{ color: TEXT }}>
+    <div className={nhung ? "" : "cs-rong px-4 sm:px-6 py-8"} style={{ color: TEXT }}>
       {!nhung && <NhanMucXuHuong />}
       <TieuDeTag className={nhung ? "text-lg mb-1" : "text-2xl mb-1"} style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
         {tieuDe}

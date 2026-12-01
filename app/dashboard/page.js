@@ -106,7 +106,7 @@ export default async function TrangDashboard() {
   }
 
   return (
-    <div id="chup-dashboard" className="max-w-7xl mx-auto px-4 sm:px-6 py-6" style={{ color: TEXT }}>
+    <div id="chup-dashboard" className="cs-rong px-4 sm:px-6 py-6" style={{ color: TEXT }}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
         <div>
           <h1 className="text-2xl" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>

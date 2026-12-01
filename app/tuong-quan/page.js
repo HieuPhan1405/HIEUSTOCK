@@ -45,7 +45,7 @@ export default async function TrangTuongQuan() {
     { id: "tq-ma", nhan: "Tương quan giữa các mã" },
   ];
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: "var(--chu)" }}>
+    <div className="cs-rong px-4 sm:px-6 py-8" style={{ color: "var(--chu)" }}>
       <h1 className="text-2xl mb-1" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
         Tương quan và Beta
       </h1>

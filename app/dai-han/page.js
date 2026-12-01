@@ -22,7 +22,7 @@ export default async function TrangDaiHan() {
     loi = thongBaoLoi(e);
   }
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10" style={{ color: "var(--chu)" }}>
+    <div className="cs-rong px-4 sm:px-6 py-10" style={{ color: "var(--chu)" }}>
       <h1 className="text-2xl sm:text-3xl mb-2" style={{ fontFamily: "var(--font-chu)", fontWeight: 800 }}>
         Đầu tư dài hạn
       </h1>

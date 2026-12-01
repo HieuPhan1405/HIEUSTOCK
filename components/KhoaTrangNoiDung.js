@@ -14,7 +14,7 @@ const VANG = "var(--vang)";
 //    truong hop tren, KHONG hien nut dang ky nua (da co tai khoan roi), chi bao dang cho duyet.
 export default function KhoaTrangNoiDung({ tieuDe, moTa, choDuyet = false }) {
   return (
-    <div className="max-w-6xl mx-auto px-6 py-16">
+    <div className="cs-rong px-6 py-16">
       <div className="max-w-md mx-auto rounded-2xl border p-8 text-center" style={{ borderColor: VIEN, background: NEN_CARD }}>
         <div
           className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"

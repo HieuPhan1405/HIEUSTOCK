@@ -1,7 +1,7 @@
 // KHUNG CHO hien NGAY khi chuyen trang (trong luc may chu dang tai du lieu cua trang moi) - de bam menu la thay phan hoi tuc thi, khong cam giac "treo". Ap dung cho moi trang.
 export default function Loading() {
   return (
-    <div className="max-w-6xl mx-auto px-6 py-10" aria-busy="true" aria-label="Đang tải trang">
+    <div className="cs-rong px-6 py-10" aria-busy="true" aria-label="Đang tải trang">
       <div className="h-7 w-56 rounded-lg mb-3 cs-khung" style={{ background: "var(--card)" }} />
       <div className="h-4 w-80 max-w-full rounded mb-8 cs-khung" style={{ background: "var(--card)" }} />
       <div className="grid gap-4 md:grid-cols-2 mb-4">

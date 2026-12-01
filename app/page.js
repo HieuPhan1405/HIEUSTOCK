@@ -356,7 +356,7 @@ export default async function TrangTongQuan() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       {/* HERO: chi cho khach chua dang nhap (gioi thieu). Thanh vien vao thang phan thi truong + tin hieu (04/11/2026: bot cuon qua phan quang cao moi ngay). */}
       {xemTinHieu ? (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 flex flex-wrap items-end justify-between gap-3">
+        <div className="cs-rong px-4 sm:px-6 pt-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
               Thị trường hôm nay
@@ -391,7 +391,7 @@ export default async function TrangTongQuan() {
             height={176}
             className="chi-sang hidden md:block absolute right-10 top-6 w-[330px] h-auto opacity-[0.09] pointer-events-none select-none"
           />
-          <div className="relative max-w-6xl mx-auto px-6 pt-14 pb-12">
+          <div className="relative cs-rong px-6 pt-14 pb-12">
             <div className="mb-5">
               <span className="cs-nhan-hero" style={{ fontFamily: "var(--font-chu)" }}>
                 <span className="cs-nhip" aria-hidden="true" />
@@ -434,7 +434,7 @@ export default async function TrangTongQuan() {
 
       )}
 
-      <div id="chup-thi-truong" className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div id="chup-thi-truong" className="cs-rong px-4 sm:px-6 py-8">
         {loi && (
           <p className="text-sm mb-6" style={{ color: DO }}>
             Lỗi tải dữ liệu: {loi}

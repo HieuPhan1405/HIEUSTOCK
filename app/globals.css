@@ -1081,3 +1081,27 @@ html.cs-dang-chup .cs-cung {
     transition: none;
   }
 }
+
+/* ===== BE RONG TRANG SO LIEU (02/12/2026): dung gan het man hinh nhu cac web chung khoan, thay vi khung 1152px (man 1920 bi bo trong gan 290px moi ben).
+   Trang doc chu (huong dan, bai bao cao, gioi thieu, dieu khoan) giu khung hep cho de doc. ===== */
+.cs-rong { width: 100%; max-width: 1800px; margin-left: auto; margin-right: auto; }
+
+/* ===== BO LOC TOAN MAN HINH (02/12/2026, bo cuc theo FireAnt) =====
+   >= 1280px: cot trai + ket qua, cao vua khit man hinh (--cao-loc do BangBoLoc do), moi phan tu cuon ben trong.
+   Hep hon: cot trai la ngan keo (class "mo"), ket qua cuon theo trang. */
+.cs-loc { display: flex; flex-direction: column; min-width: 0; }
+.cs-loc-chinh { display: flex; flex-direction: column; min-width: 0; }
+.cs-loc-trai { display: none; flex-direction: column; background: var(--nen); border-right: 1px solid var(--vien); }
+.cs-loc-trai.mo { display: flex; position: fixed; top: 0; bottom: 0; left: 0; z-index: 300; width: min(360px, 92vw); padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (min-width: 640px) and (max-width: 1279px) {
+  .cs-loc-bang { overflow: auto; max-height: calc(100vh - 140px); }
+}
+@media (min-width: 1280px) {
+  .cs-loc { flex-direction: row; height: var(--cao-loc, calc(100dvh - 101px)); min-height: 560px; overflow: hidden; border-bottom: 1px solid var(--vien); }
+  .cs-loc-trai, .cs-loc-trai.mo { display: flex; position: static; width: 292px; flex: none; min-height: 0; z-index: auto; padding-bottom: 0; }
+  .cs-loc-chinh { flex: 1; min-height: 0; }
+  .cs-loc-bang { flex: 1; min-height: 0; overflow: auto; }
+}
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .cs-loc-trai, .cs-loc-trai.mo { width: 252px; }
+}

@@ -93,7 +93,7 @@ export default async function TrangThiTruong() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-10" style={{ color: TEXT }}>
+    <div className="cs-rong px-6 py-10" style={{ color: TEXT }}>
       <h1 className="text-2xl mb-1" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
         Thông tin thị trường
       </h1>

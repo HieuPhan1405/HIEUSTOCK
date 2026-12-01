@@ -16,7 +16,7 @@ export default function ThanhTabNhom() {
   if (!nhom) return null;
   return (
     <div className="border-b" style={{ borderColor: VIEN, background: "var(--nen)" }}>
-      <nav className="max-w-6xl mx-auto px-6 flex gap-1 overflow-x-auto" aria-label="Các trang cùng nhóm">
+      <nav className="cs-rong px-6 flex gap-1 overflow-x-auto" aria-label="Các trang cùng nhóm">
         {nhom.tab.map((t) => {
           const chon = t.href === nhom.dangChon;
           return (

@@ -56,7 +56,7 @@ export default async function TrangDanhGiaDanhMuc() {
   );
   const luc = capNhatMoiNhat(tatCa);
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: "var(--chu)" }}>
+    <div className="cs-rong px-4 sm:px-6 py-8" style={{ color: "var(--chu)" }}>
       <h1 className="text-2xl sm:text-3xl mb-2" style={{ fontFamily: "var(--font-chu)", fontWeight: 800 }}>
         Đánh giá danh mục
       </h1>

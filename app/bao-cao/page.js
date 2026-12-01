@@ -17,7 +17,7 @@ const fmtGia = (n) => n.toLocaleString("vi-VN");
 // Trang danh sach bao cao phan tich: moi bao cao 1 the (xem tren web hoac tai PDF). Du lieu: lib/baoCao.js.
 export default function TrangBaoCao() {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10" style={{ color: "var(--chu)" }}>
+    <div className="cs-rong px-4 sm:px-6 py-10" style={{ color: "var(--chu)" }}>
       <h1 className="text-2xl sm:text-3xl mb-2" style={{ fontFamily: "var(--font-chu)", fontWeight: 800 }}>
         Báo cáo phân tích
       </h1>
