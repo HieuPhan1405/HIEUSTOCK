@@ -97,6 +97,11 @@ export function useNenGon(dsKhung, dsMa) {
       ver,
       tienDo,
       lay: (kt, ma) => KHO[kt]?.nen.get(ma) ?? null,
+      // khung kt da tai xong cho moi ma trong dsMa chua (ke ca ma tai loi)
+      daTai: (kt, dsMa) => {
+        const k = KHO[kt];
+        return !!k && dsMa.every((m) => k.nen.has(m) || k.loi.has(m));
+      },
       thuLai: () => khoaKhung && khoaKhung.split(",").forEach((kt) => yeuCau(kt, khoaMa.split(","), { thuLaiLoi: true })),
     };
   }, [ver, khoaKhung, khoaMa]);

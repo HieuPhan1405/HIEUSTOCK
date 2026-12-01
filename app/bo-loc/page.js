@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { layTatCaTinHieu } from "@/lib/tinHieu";
 import { layChiBaoKyThuat } from "@/lib/chiBaoLocDb";
+import { layBangCoBan } from "@/lib/phanTichCoBanDb";
+import { gopCoBan } from "@/lib/locKyThuat";
 import { gopChiBao } from "@/lib/boLocLuuDb";
 import BangBoLoc from "@/components/BangBoLoc";
 import NhanCapNhat from "@/components/NhanCapNhat";
@@ -23,11 +25,12 @@ export default async function TrangBoLoc() {
   let tatCa = [];
   let loi = null;
   let chiBaoLuc = null;
-  // Tin hieu, nguoi dung va chi bao ky thuat doc SONG SONG (truoc day lan luot 3 lan di-ve toi DB).
-  const [kqTinHieu, nguoiDung, kqChiBao] = await Promise.all([
+  // Tin hieu, nguoi dung, chi bao ky thuat va so lieu co ban doc SONG SONG (truoc day lan luot nhieu lan di-ve toi DB).
+  const [kqTinHieu, nguoiDung, kqChiBao, kqCoBan] = await Promise.all([
     layTatCaTinHieu().then((v) => ({ v }), (e) => ({ e })),
     layNguoiDungHienTai().catch(() => null),
     layChiBaoKyThuat().then((v) => ({ v }), () => null),
+    layBangCoBan().catch(() => null),
   ]);
   if (kqTinHieu.e) loi = thongBaoLoi(kqTinHieu.e);
   else tatCa = kqTinHieu.v;
@@ -42,13 +45,16 @@ export default async function TrangBoLoc() {
     } catch {}
   }
 
+  // So lieu co ban (du lieu cong khai, nhu trang /co-ban) cho cac dieu kien co ban; loi thi chi mat nhom dieu kien do.
+  if (!loi && kqCoBan) tatCa = gopCoBan(tatCa, kqCoBan.hang);
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8" style={{ color: "var(--chu)" }}>
       <h1 className="text-2xl mb-1" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
         Bộ lọc cổ phiếu
       </h1>
       <p className="text-sm mb-3" style={{ color: "var(--mo)" }}>
-        Chọn một bộ lọc nhanh hoặc tự lọc theo sàn, ngành, vốn hoá — bấm tiêu đề cột để sắp xếp, bấm mã để xem chi tiết.
+        Chọn một mẫu nổi bật hoặc tự ghép điều kiện kỹ thuật, cơ bản, thanh khoản, khối ngoại. Bấm tiêu đề cột để sắp xếp, bấm mã để xem chi tiết.
       </p>
       <NhanCapNhat luc={capNhatMoiNhat(tatCa)} className="mb-1" />
       <Suspense fallback={null}>

@@ -263,7 +263,7 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, d
             </form>
           ) : (
             <>
-              <button type="button" onClick={doiChuong} disabled={dangLam || (khongBaoDuoc && !hienTai.baoVeMay)} title={khongBaoDuoc ? "Chưa báo về máy được cho bộ lọc có điều kiện theo khung và thông số tự chỉnh" : undefined} className={`${nut} disabled:opacity-50`} style={hienTai.baoVeMay ? { background: PRIMARY, borderColor: PRIMARY, color: "#fff", fontFamily: "var(--font-chu)" } : { borderColor: PRIMARY, color: PRIMARY, fontFamily: "var(--font-chu)" }} aria-pressed={hienTai.baoVeMay}>
+              <button type="button" onClick={doiChuong} disabled={dangLam || (khongBaoDuoc && !hienTai.baoVeMay)} title={khongBaoDuoc ? "Chưa báo về máy được cho bộ lọc có điều kiện nâng cao" : undefined} className={`${nut} disabled:opacity-50`} style={hienTai.baoVeMay ? { background: PRIMARY, borderColor: PRIMARY, color: "#fff", fontFamily: "var(--font-chu)" } : { borderColor: PRIMARY, color: PRIMARY, fontFamily: "var(--font-chu)" }} aria-pressed={hienTai.baoVeMay}>
                 {hienTai.baoVeMay ? <BellRing size={13} aria-hidden="true" /> : <Bell size={13} aria-hidden="true" />}
                 {hienTai.baoVeMay ? "Đang báo về máy" : "Báo về máy khi có mã mới"}
               </button>
@@ -293,7 +293,7 @@ export default function KhungBoLocCuaToi({ loc, locChiBao, locKyThuat, sapXep, d
           )}
           {khongBaoDuoc && !doiTen && (
             <span className="text-[11px] w-full" style={{ color: MUTED }}>
-              Bộ lọc này có điều kiện theo khung và thông số tự chỉnh nên chưa gửi thông báo về máy được. Bấm vào tên để xem danh sách mã mới nhất.
+              Bộ lọc này có điều kiện nâng cao (mục “Lọc theo điều kiện”) nên chưa gửi thông báo về máy được. Bấm vào tên để xem danh sách mã mới nhất.
             </span>
           )}
           {hienTai.baoVeMay && !day.dangBat && !doiTen && (

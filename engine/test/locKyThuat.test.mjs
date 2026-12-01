@@ -1,7 +1,8 @@
 // node --test engine/test/locKyThuat.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { danhGia, taoDKKyThuat, chuanHoaDKKyThuat, ghepGiaHienTai, dsDieuKien, hienKetQua, KICH_BAN, LOAI } from "../../lib/locKyThuat.js";
+import { danhGia, danhGiaBang, taoDKKyThuat, chuanHoaDKKyThuat, ghepGiaHienTai, dsDieuKien, hienKetQua, tenCot, gopCoBan, taoTuMau, trungMau, laBang, MAU_NOI_BAT, NHOM_MAU, NHOM_LOAI, TAB_LOAI, SO_DIEU_KIEN_TOI_DA, LOAI } from "../../lib/locKyThuat.js";
+import { gomKhoiNgoai } from "../../lib/khoiNgoaiMa.js";
 import { tinhCanBang } from "../../lib/chiBaoKyThuat.js";
 import { rsi } from "../../lib/chiBaoPhu.js";
 
@@ -85,7 +86,7 @@ test("khoi luong, bien dong gia, dinh day", () => {
 
 test("moi loai x moi dieu kien chay duoc, khong loi", () => {
   const b = tuDong(dai(300, (i) => 50 + Math.sin(i / 9) * 8 + Math.sin(i / 31) * 5));
-  for (const loai of Object.keys(LOAI)) {
+  for (const loai of Object.keys(LOAI).filter((k) => LOAI[k].nguon !== "bang")) {
     for (const c of dsDieuKien(loai)) {
       const d = taoDKKyThuat(loai, { dk: c.k });
       const kq = danhGia(b, d);
@@ -95,7 +96,6 @@ test("moi loai x moi dieu kien chay duoc, khong loi", () => {
       assert.notEqual(hienKetQua(d, kq).chinh, "—");
     }
   }
-  for (const k of KICH_BAN) assert.ok(taoDKKyThuat(k.dk.loai, k.dk), k.k);
 });
 
 test("chuan hoa: loai la bi loai bo, thong so bi kep trong gioi han", () => {
@@ -134,4 +134,105 @@ test("ma khong khop lenh (gia y nguyen) thi khong them nen gia o ky moi", () => 
   const nen = { cuoi: "2026-11-30", bars: [{ t: "2026-10-01", h: 12, l: 9, c: 11, v: 5 }, { t: "2026-11-02", h: 11, l: 8.5, c: 8.99, v: 3 }] };
   assert.equal(ghepGiaHienTai(nen, 8.99, "2026-12-01T08:30:00Z", "MO"), nen.bars);
   assert.equal(ghepGiaHienTai(nen, 9.1, "2026-12-01T08:30:00Z", "MO").length, 3, "co giao dich thi them nen thang moi");
+});
+
+test("vuot dinh N nen truoc: so voi dinh KHONG tinh nen hien tai", () => {
+  const nen = (cuoi) => tuDong(dai(30, () => 10), { 29: cuoi });
+  const d = taoDKKyThuat("dinh_day", { ts: { n: 20 }, dk: "vuot_dinh" });
+  assert.equal(danhGia(nen({ c: 10.8, h: 11 }), d).khop, true, "dinh truoc = 10.5");
+  assert.equal(danhGia(nen({ c: 10.4, h: 12 }), d).khop, false, "chi bong nen vuot, dong cua chua vuot");
+  assert.equal(danhGia(tuDong(dai(20, () => 10)), d).thieu, true);
+});
+
+test("dieu kien tren bang: tren / duoi / khoang, P/E lo khong khop, thieu bao cao la thieu", () => {
+  const r = { ma: "AAA", cb_co: 1, cb_pe: 8.5, cb_pb: 1.2, cb_roe: 15, cb_ln_quy: -20, von_hoa_ty: 1200, gtgd_tb20: 3 };
+  const kq = (loai, o) => danhGiaBang(r, taoDKKyThuat(loai, o));
+  assert.equal(kq("pe", { dk: "duoi", x: 10 }).khop, true);
+  assert.equal(kq("pe", { dk: "duoi", x: 8 }).khop, false);
+  assert.equal(kq("pe", { dk: "khoang", x: 15, y: 5 }).khop, true, "nhap nguoc tu / den van dung");
+  assert.equal(kq("roe", { dk: "tren", x: 15 }).khop, true, "bang muc la khop");
+  assert.equal(kq("ln_quy", { dk: "duoi", x: -10 }).khop, true, "nguong am");
+  assert.equal(kq("von_hoa", { dk: "tren", x: 500 }).khop, true);
+  assert.equal(kq("gtgd", { dk: "tren", x: 5 }).khop, false);
+  const lo = danhGiaBang({ ma: "LO", cb_co: 1 }, taoDKKyThuat("pe", { dk: "duoi", x: 10 }));
+  assert.deepEqual([lo.khop, lo.thieu], [false, false], "co bao cao, khong co P/E = lo");
+  assert.equal(danhGiaBang({ ma: "AM", cb_co: 1, cb_pe: -3 }, taoDKKyThuat("pe", { dk: "duoi", x: 10 })).khop, false);
+  assert.equal(danhGiaBang({ ma: "KHONG" }, taoDKKyThuat("pe")).thieu, true);
+  assert.equal(danhGiaBang({ ma: "KHONG", cb_roe: null }, taoDKKyThuat("roe")).thieu, true);
+});
+
+test("khoi ngoai: cong don N phien, ban rong, mua lien tiep", () => {
+  const nn = { AAA: [12, 8, 5, -3, 4, 1, 1, 1, 1, 1], BBB: [-30, -5, 2, 0, 0], CCC: [0, 9] };
+  const kq = (ma, o) => danhGiaBang({ ma }, taoDKKyThuat("nn_rong", o), nn);
+  assert.equal(kq("AAA", { dk: "mua", x: 20, ts: { n: "5" } }).giaTri, 26);
+  assert.equal(kq("AAA", { dk: "mua", x: 20, ts: { n: "5" } }).khop, true);
+  assert.equal(kq("AAA", { dk: "mua", x: 20, ts: { n: "1" } }).khop, false);
+  assert.equal(kq("BBB", { dk: "ban", x: 30, ts: { n: "5" } }).khop, true);
+  assert.equal(kq("BBB", { dk: "mua", x: 0, ts: { n: "5" } }).khop, false, "ban rong khong phai mua rong du muc 0");
+  assert.equal(kq("AAA", { dk: "mua_lien", x: 3 }).giaTri, 3);
+  assert.equal(kq("AAA", { dk: "mua_lien", x: 4 }).khop, false);
+  assert.equal(kq("CCC", { dk: "mua_lien", x: 1 }).khop, false, "phien moi nhat khong mua rong");
+  assert.equal(kq("BBB", { dk: "mua", ts: { n: "10" } }).thieu, true);
+  assert.equal(kq("ZZZ", { dk: "mua" }).thieu, true);
+});
+
+test("gom khoi ngoai: xep phien moi truoc, don vi ty, bo chung quyen, phien trong = 0", () => {
+  const rows = [
+    { code: "SSI", tradingDate: "2026-11-30", netVal: 2_500_000_000 },
+    { code: "SSI", tradingDate: "2026-12-01", netVal: -10_532_810_000 },
+    { code: "FPT", tradingDate: "2026-12-01", netVal: 1_000_000_000 },
+    { code: "CMSN2635", tradingDate: "2026-12-01", netVal: 9e9 },
+  ];
+  const kq = gomKhoiNgoai(rows);
+  assert.deepEqual(kq.ngay, ["2026-12-01", "2026-11-30"]);
+  assert.deepEqual(kq.ma.SSI, [-10.53, 2.5]);
+  assert.deepEqual(kq.ma.FPT, [1, 0]);
+  assert.equal(kq.ma.CMSN2635, undefined);
+  assert.equal(gomKhoiNgoai(rows, 1).ngay.length, 1);
+  assert.deepEqual(gomKhoiNgoai([]), { ngay: [], ma: {} });
+});
+
+test("gan so lieu co ban vao dung ma, khong sua mang goc", () => {
+  const ds = [{ ma: "AAA" }, { ma: "BBB" }];
+  const kq = gopCoBan(ds, [{ ma: "AAA", quy: "2026-09-30", pe: 8, pb: 1, roe: 14, coTuc: 5, lnQuyYoY: 30, lnYoY: 20, dtYoY: 10, f: 7, d360: 6.6 }]);
+  assert.deepEqual([kq[0].cb_co, kq[0].cb_pe, kq[0].cb_ln_quy, kq[0].cb_360], [1, 8, 30, 6.6]);
+  assert.equal(kq[1].cb_co, undefined);
+  assert.equal(ds[0].cb_pe, undefined);
+});
+
+test("mau noi bat: dung duoc het, thuoc nhom co that, trung mau nhan dung", () => {
+  const khoa = new Set();
+  for (const m of MAU_NOI_BAT) {
+    assert.ok(!khoa.has(m.k), "trung khoa " + m.k);
+    khoa.add(m.k);
+    assert.ok(NHOM_MAU.some((n) => n.k === m.nhom), m.k);
+    const ds = taoTuMau(m);
+    assert.equal(ds.length, m.dks.length, m.k);
+    assert.ok(ds.length <= SO_DIEU_KIEN_TOI_DA);
+    m.dks.forEach((goc, i) => assert.equal(ds[i].dk, goc.dk, m.k + " dieu kien bi doi sang mac dinh"));
+    assert.equal(trungMau(ds, m), true, m.k);
+    assert.equal(trungMau([...ds].reverse(), m), true, "khong tinh thu tu");
+    assert.equal(MAU_NOI_BAT.filter((x) => trungMau(ds, x)).length, 1, "mau khong duoc giong nhau: " + m.k);
+  }
+  const re = MAU_NOI_BAT.find((m) => m.k === "re_hieu_qua");
+  const sua = taoTuMau(re);
+  sua[0] = { ...sua[0], x: 12 };
+  assert.equal(trungMau(sua, re), false, "doi nguong thi khong con la mau");
+  assert.equal(trungMau([...taoTuMau(re), { ...taoDKKyThuat("rsi"), tat: true }], re), true, "dieu kien tat khong tinh");
+});
+
+test("moi loai deu co nhom trong bang chon va co cau giai thich; ten cot gon", () => {
+  for (const [k, v] of Object.entries(LOAI)) {
+    const nhom = NHOM_LOAI.find((n) => n.k === v.nhom);
+    assert.ok(nhom && TAB_LOAI.some((t) => t.k === nhom.tab), k);
+    assert.ok(v.moTa && v.moTa.length > 10, k + " thieu mo ta");
+    for (const c of dsDieuKien(k)) {
+      const d = taoDKKyThuat(k, { dk: c.k });
+      assert.equal(d.dk, c.k);
+      if (laBang(d)) assert.ok(tenCot(d) && !tenCot(d).includes("·"), k);
+    }
+  }
+  assert.equal(tenCot(taoDKKyThuat("nn_rong", { dk: "mua", ts: { n: "10" } })), "Khối ngoại 10 phiên");
+  assert.equal(hienKetQua(taoDKKyThuat("roe"), { thieu: false, giaTri: 15.234 }).chinh, "15,2%");
+  assert.equal(hienKetQua(taoDKKyThuat("nn_rong"), { thieu: false, giaTri: -3.5 }).chinh, "−3,5 tỷ");
 });
