@@ -18,6 +18,7 @@ import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
 import { vungCungCau, chonVungDeVe } from "@/lib/vungCungCau";
 import { duongXuHuong, giaDuong, vachDoiVai, fiboHaiChieu, laCoPhieu, thanhKhoanTB20, NEN_TOI_THIEU, GTGD_TOI_THIEU } from "@/lib/tuVe3TrongMot";
 import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
+import { suKienCanhBaoDinh } from "@/lib/canhBaoDinh";
 import BangTuVe, { chuXacSuat } from "@/components/BangTuVe";
 import { adaptiveSuperTrend } from "@/lib/adaptiveSuperTrend";
 import { tinhBankerHienThi, MAU_BANKER } from "@/lib/dongTienBanker";
@@ -47,7 +48,7 @@ const DO = "var(--do)";
 function mauTheoGiaoDien() {
   const cs = getComputedStyle(document.documentElement);
   const l = (ten) => cs.getPropertyValue(`--${ten}`).trim();
-  return { nen: l("card"), chu: l("chu"), mo: l("mo"), vien: l("vien"), luoi: l("vien-nhe"), xanh: l("xanh"), do: l("do"), ma200: l("chu-2"), diemB: l("diem-b") || "#A78BFA", diemDay: l("diem-day") || "#E8DCC4" };
+  return { nen: l("card"), chu: l("chu"), mo: l("mo"), vien: l("vien"), luoi: l("vien-nhe"), xanh: l("xanh"), do: l("do"), ma200: l("chu-2"), diemB: l("diem-b") || "#A78BFA", diemDay: l("diem-day") || "#E8DCC4", diemDinh: l("diem-dinh") || "#FB7185" };
 }
 // Doi mau bieu do ngay khi nguoi dung doi che do sang/toi (khong can tai lai trang).
 function apDungMau(s) {
@@ -771,7 +772,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const boQuaDenRef = useRef(0); // ms: den luc nay khong phat zoom (vua nhan tu o khac)
   const veRef = useRef(null);
   const [khungTG, setKhungTG] = useState(khungMacDinh);
-  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, autoFibHoi: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
+  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, autoFibHoi: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, canhBaoDinh: true, ...(batMacDinh || {}) }));
   // AN / HIEN chi bao (con mat trong chu thich, kieu TradingView): chi bao bi an van con trong danh sach nhung khong ve; `bat` = bat va khong bi an
   const [an, setAn] = useState({});
   const bat = useMemo(() => {
@@ -834,7 +835,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   };
   const khoaThamSo = useMemo(() => JSON.stringify(caiDat.thamSo), [caiDat.thamSo]);
   // DIEM B (mua phuc hoi) + DIEM BAT DAY cua ma nay (chi thanh vien da duyet - xem /api/diem-bieu-do), ve thanh mui ten tren nen gia (khung Ngay / Tuan).
-  const [diemSK, setDiemSK] = useState({ ma: "", b: [], batDay: [] });
+  const [diemSK, setDiemSK] = useState({ ma: "", b: [], batDay: [], khoa: true });
   const [congCu, setCongCuState] = useState(null); // cong cu ke ve dang chon (null = con tro)
   const [mauVe, setMauVe] = useState(MAU_VE[0]);
   const [hitGia, setHitGia] = useState(false);
@@ -1467,10 +1468,10 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     fetch(`/api/diem-bieu-do?ma=${encodeURIComponent(ma)}`)
       .then((r) => r.json())
       .then((j) => {
-        if (!huy) setDiemSK({ ma, b: Array.isArray(j.b) ? j.b : [], batDay: Array.isArray(j.batDay) ? j.batDay : [] });
+        if (!huy) setDiemSK({ ma, b: Array.isArray(j.b) ? j.b : [], batDay: Array.isArray(j.batDay) ? j.batDay : [], khoa: !!j.khoa });
       })
       .catch(() => {
-        if (!huy) setDiemSK({ ma, b: [], batDay: [] });
+        if (!huy) setDiemSK({ ma, b: [], batDay: [], khoa: true });
       });
     return () => {
       huy = true;
@@ -2203,6 +2204,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
 
   // 4a. Diem B (mui ten tim "B") + diem bat day (cham be "Đáy") tren nen gia: moi su kien dat vao nen cung ngay (hoac nen tuan chua ngay do); chi khung Ngay / Tuan.
   const sk = diemSK.ma === ma ? diemSK : null;
+  // Canh bao dinh (lib/canhBaoDinh.js): tinh thang tu cac nen dang hien, chi khung Ngay va chi thanh vien da duyet (cung cach khoa voi diem B / bat day: /api/diem-bieu-do tra khoa = true cho khach).
+  const dsCanhBaoDinh = useMemo(() => (nen && sk && !sk.khoa && !noiNgay && khungTG === "D" ? suKienCanhBaoDinh(nen) : []), [nen, sk, noiNgay, khungTG]);
   useEffect(() => {
     const s = veRef.current;
     if (!s || !s.markersSK) return;
@@ -2217,6 +2220,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     };
     if (bat.diemB) for (const x of sk.b) them(x.ngay, "B");
     if (bat.batDay) for (const x of sk.batDay) them(x.ngay, "day");
+    if (bat.canhBaoDinh) for (const x of dsCanhBaoDinh) ds.push({ time: x.t, kieu: "dinh" });
     const thuTu = (t) => (typeof t === "number" ? t : Date.parse(`${t}T00:00:00Z`));
     ds.sort((a, c) => thuTu(a.time) - thuTu(c.time) || (a.kieu < c.kieu ? -1 : 1));
     const daCo = new Set();
@@ -2225,10 +2229,16 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const k = `${d.time}|${d.kieu}`;
       if (daCo.has(k)) continue;
       daCo.add(k);
-      nhan.push(d.kieu === "B" ? { time: d.time, position: "belowBar", color: m.diemB, shape: "arrowUp", text: "B" } : { time: d.time, position: "belowBar", color: m.diemDay, shape: "circle", text: "Đáy" });
+      nhan.push(
+        d.kieu === "B"
+          ? { time: d.time, position: "belowBar", color: m.diemB, shape: "arrowUp", text: "B" }
+          : d.kieu === "dinh"
+            ? { time: d.time, position: "aboveBar", color: m.diemDinh, shape: "arrowDown", text: "Đỉnh" }
+            : { time: d.time, position: "belowBar", color: m.diemDay, shape: "circle", text: "Đáy" }
+      );
     }
     s.markersSK.setMarkers(nhan);
-  }, [sk, nen, bat.diemB, bat.batDay, noiNgay, kieuMau, ma, catTua]);
+  }, [sk, nen, bat.diemB, bat.batDay, bat.canhBaoDinh, dsCanhBaoDinh, noiNgay, kieuMau, ma, catTua]);
 
   // An / khoa tat ca hinh ve (nut mat / o khoa o thanh ben trai)
   useEffect(() => {
@@ -2545,6 +2555,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     conVung && { khoa: "vung", nhan: "Vùng lệnh", mau: XANH, nhom: "Tín hiệu hệ thống", may: "chip-vung", bam: bamBat("vung") },
     !noiNgay && sk && sk.b.length > 0 && { khoa: "diemB", nhan: `Điểm B (${sk.b.length})`, mau: "var(--diem-b)", nhom: "Tín hiệu hệ thống", may: "chip-diemB", bam: bamBat("diemB") },
     !noiNgay && sk && sk.batDay.length > 0 && { khoa: "batDay", nhan: `Bắt đáy (${sk.batDay.length})`, mau: "var(--diem-day)", nhom: "Tín hiệu hệ thống", may: "chip-batDay", bam: bamBat("batDay") },
+    dsCanhBaoDinh.length > 0 && { khoa: "canhBaoDinh", nhan: `Cảnh báo đỉnh (${dsCanhBaoDinh.length})`, mau: "var(--diem-dinh)", nhom: "Tín hiệu hệ thống", may: "chip-canhBaoDinh", bam: bamBat("canhBaoDinh") },
     ...TU_VE.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TU_VE, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...CHI_BAO_PHU.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Chỉ báo phụ (cửa sổ riêng)", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...[...HOMILY_PHU, ...HOMILY_GIA].map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_HOMILY, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
