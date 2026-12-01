@@ -86,6 +86,8 @@ const MAU = {
   ma200: "#E5E7EB", // chi la gia tri du phong - mau that cua duong MA200 lay theo che do sang/toi (mauTheoGiaoDien().ma200)
 };
 
+const SO_NEN_DIEN_THOAI = 55;
+const O_TRONG_DIEN_THOAI = 12;
 const KHOANG = [
   { nhan: "3T", nen: 63 },
   { nhan: "6T", nen: 126 },
@@ -1523,7 +1525,12 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       // dang phat: nen moi vuot 3/4 khung nhin thi truot theo 1 nen
       const r = ts.getVisibleLogicalRange();
       if (r && chiBao.n - 1 > r.from + 0.75 * (r.to - r.from)) ts.setVisibleLogicalRange({ from: r.from + 1, to: r.to + 1 });
-    } else ts.setVisibleLogicalRange({ from: Math.max(-2, chiBao.n - 150), to: chiBao.n + (chiBao.dich ?? THAM_SO_MAC_DINH.dichMay) + SO_BUOC_TUONG_LAI.spanB + 2 });
+    } else {
+      // Khung nhin luc mo. Dien thoai hien it nen hon: ~180 o tren ~300px thi moi nen chua toi 2px, mau xanh / do nhoe thanh xam. Keo / thu phong de xem them.
+      const hep = window.innerWidth < 640;
+      const oTrong = (chiBao.dich ?? THAM_SO_MAC_DINH.dichMay) + SO_BUOC_TUONG_LAI.spanB + 2; // cho trong ben phai cho may Ichimoku
+      ts.setVisibleLogicalRange({ from: Math.max(-2, chiBao.n - (hep ? SO_NEN_DIEN_THOAI : 150)), to: chiBao.n + (hep ? Math.min(oTrong, O_TRONG_DIEN_THOAI) : oTrong) });
+    }
   }, [chiBao, nen, catTua]);
 
   // 3a'. TUA LAI: bam chon nen bat dau (che do chonTua) + tu phat theo toc do.
