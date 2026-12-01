@@ -270,7 +270,9 @@ export function ChonCotHienThi({ cot, dsKhoa, dangChon, onBat, onHienTatCa, onMa
         style={{ background: NEN_CARD, border: `1px solid ${mo ? PRIMARY : VIEN}`, color: TEXT, fontFamily: "var(--font-chu)" }}
       >
         <Columns3 size={14} />
-        Cột<span className="max-[1499px]:hidden">&nbsp;hiển thị</span> ({dsKhoa.filter((k) => dangChon.has(k)).length}/{dsKhoa.length})
+        <span>
+          Cột<span className="max-[1499px]:hidden"> hiển thị</span> ({dsKhoa.filter((k) => dangChon.has(k)).length}/{dsKhoa.length})
+        </span>
       </button>
       {mo && (
         <div

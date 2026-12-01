@@ -80,7 +80,7 @@ const COT_RIENG = {
               </span>
             )}
           </span>
-          <span className={ctx.gon ? "inline-flex w-[46px] shrink-0" : "inline-flex"}>
+          <span className={ctx.gon ? "inline-flex w-[46px] shrink-0 [&>button]:w-11 [&>button]:justify-center" : "inline-flex"}>
             <NutThamGia
               ma={row.ma}
               soNguoiThamGia={ctx.banDoThamGia[row.ma]?.soNguoiThamGia ?? 0}
