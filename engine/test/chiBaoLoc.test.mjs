@@ -131,5 +131,44 @@ import { tinhRsiH1ChoMa, xayDungCsvRsiH1 } from "../loi/rsiH1.js";
   const csv = xayDungCsvRsiH1([{ ma: "AAA", rsi_h1: 55.5, rsi_h1_pk_cach: -3 }, { ma: "BBB", rsi_h1: 20, rsi_h1_pk_cach: null }]).split("\n");
   ok("RSI 1H: CSV rieng chi 3 cot", csv[0] === "ma,rsi_h1,rsi_h1_pk_cach" && csv[1] === "AAA,55.5,-3" && csv[2] === "BBB,20,");
 }
+// RSI phan ky 3 loai (03/12/2026): cot = so nen tu DAY / DINH MOI (i2) cua su kien co i2 lon nhat, giong mui ten tren bieu do; tang = +cach, giam = -(cach + 1)
+import { maHoaPhanKy3Loai } from "../loi/chiBaoLoc.js";
+import { phanKyRSI, phanKyRSISom, phanKyRSIXa } from "../../lib/phanKyRSI.js";
+import { rsi as rsiLib } from "../../lib/chiBaoPhu.js";
+{
+  let hat = 7;
+  const ngauNhien = () => (hat = (hat * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const mong = (ev, n, toiDa) => {
+    let g = null;
+    for (const e of ev) if (!g || e.i2 >= g.i2) g = e;
+    if (!g || n - 1 - g.i2 >= toiDa) return null;
+    return g.loai === "tang" ? n - 1 - g.i2 : -(n - 1 - g.i2 + 1);
+  };
+  let sai = 0, coChat = 0, coSom = 0, coXa = 0, xaDuoi2 = 0;
+  for (let lan = 0; lan < 150; lan++) {
+    let c = 20;
+    const nen = Array.from({ length: 160 }, (_, i) => {
+      c = Math.max(1, c * (1 + (ngauNhien() - 0.5) * 0.06));
+      const h = c * (1 + ngauNhien() * 0.015), l = c * (1 - ngauNhien() * 0.015);
+      return { t: 1700000000 + i * 86400, o: c, h, l, c, v: 1000 };
+    });
+    const r = rsiLib(nen.map((x) => x.c), 14);
+    const kq = maHoaPhanKy3Loai(nen, 60);
+    const ky = { chat: mong(phanKyRSI(nen, r, { k: 2 }), nen.length, 60), som: mong(phanKyRSISom(nen, r, { k: 2 }), nen.length, 60), xa: mong(phanKyRSIXa(nen, r, { k: 2 }), nen.length, 60) };
+    if (kq.chat !== ky.chat || kq.som !== ky.som || kq.xa !== ky.xa) sai++;
+    if (kq.chat != null) coChat++;
+    if (kq.som != null) coSom++;
+    if (kq.xa != null) {
+      coXa++;
+      if ((kq.xa >= 0 ? kq.xa : -kq.xa - 1) < 2) xaDuoi2++;
+    }
+  }
+  ok("PK 3 loai: ma hoa = su kien co day / dinh moi nhat (150 chuoi ngau nhien)", sai === 0, `sai ${sai}`);
+  ok("PK 3 loai: test co du ca 3 loai (khong rong)", coChat > 0 && coSom > 0 && coXa > 0, `chat ${coChat} som ${coSom} xa ${coXa}`);
+  ok("PK xa: can 2 nen xac nhan nen cach >= 2", xaDuoi2 === 0, `${xaDuoi2}`);
+  ok("PK 3 loai: thieu nen -> ca 3 null", JSON.stringify(maHoaPhanKy3Loai([], 60)) === JSON.stringify({ chat: null, som: null, xa: null }));
+  const dong = tinhChiBaoLocChoMa(nenTuGia(Array.from({ length: 300 }, (_, i) => 20 + Math.sin(i / 5)), 100000));
+  ok("tinhChiBaoLocChoMa co cot phan ky xa ngay / tuan", dong && "rsi_pkx_cach" in dong && "rsi_pkx_tuan_cach" in dong);
+}
 console.log(loi === 0 ? "\nTAT CA DAT" : `\n${loi} LOI`);
 process.exit(loi === 0 ? 0 : 1);

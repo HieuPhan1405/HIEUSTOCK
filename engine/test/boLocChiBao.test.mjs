@@ -20,11 +20,18 @@ const ok = (ten, dk, them = "") => {
   ok("PK tang 3 phien: cach 2 khop, cach 3 khong", khopChiBao({ rsi_pk_cach: 2 }, bo2("tang_3")) && !khopChiBao({ rsi_pk_cach: 3 }, bo2("tang_3")));
   ok("PK GIAM khong bi tinh la PK tang", !khopChiBao({ rsi_pk_cach: -1 }, bo2("tang_10")) && khopChiBao({ rsi_pk_cach: -3 }, bo2("giam_5")));
   ok("khong co phan ky (null): khong khop", !khopChiBao({ rsi_pk_cach: null }, bo2("tang_10")));
-  ok("khung tuan giu nguyen: tang trong 4 tuan", khopChiBao({ rsi_pk_tuan_cach: 3 }, bo2("tang_tuan_4")) && !khopChiBao({ rsi_pk_tuan_cach: 4 }, bo2("tang_tuan_4")));
-  // GOP: dieu kien khop phan ky da hinh thanh HOAC som (rsi_pks_cach, tinh tu day / dinh moi)
+  ok("khung tuan: tang trong 4 tuan", khopChiBao({ rsi_pk_tuan_cach: 3 }, bo2("tang_tuan_4")) && !khopChiBao({ rsi_pk_tuan_cach: 4 }, bo2("tang_tuan_4")));
+  // GOP: dieu kien chung khop phan ky thuong HOAC som (rsi_pks_cach) HOAC xa (rsi_pkx_cach), tat ca dem tu day / dinh moi
   ok("gop: PK som tang (rsi_pks_cach) cung khop dieu kien tang", khopChiBao({ rsi_pks_cach: 0 }, bo2("tang_1")) && khopChiBao({ rsi_pks_cach: 2 }, bo2("tang_3")) && !khopChiBao({ rsi_pks_cach: 3 }, bo2("tang_3")));
   ok("gop: PK som giam khong bi tinh la tang, khop dieu kien giam", !khopChiBao({ rsi_pks_cach: -1 }, bo2("tang_10")) && khopChiBao({ rsi_pks_cach: -3 }, bo2("giam_5")));
   ok("gop: da hinh thanh hoac som deu khop, khong co thi khong", khopChiBao({ rsi_pk_cach: 1, rsi_pks_cach: null }, bo2("tang_3")) && !khopChiBao({ rsi_pk_cach: null, rsi_pks_cach: null }, bo2("tang_3")));
+  // 03/12/2026: phan ky XA (rsi_pkx_cach / rsi_pkx_tuan_cach)
+  ok("xa: PK xa tang khop dieu kien chung", khopChiBao({ rsi_pkx_cach: 4 }, bo2("tang_5")) && !khopChiBao({ rsi_pkx_cach: 5 }, bo2("tang_5")));
+  ok("xa: chi phan ky xa - xa khop, thuong / som khong", khopChiBao({ rsi_pkx_cach: 12 }, bo2("tang_xa_20")) && !khopChiBao({ rsi_pkx_cach: 12 }, bo2("tang_xa_10")) && !khopChiBao({ rsi_pk_cach: 2, rsi_pks_cach: 0 }, bo2("tang_xa_10")));
+  ok("xa giam: -(cach+1)", khopChiBao({ rsi_pkx_cach: -4 }, bo2("giam_xa_10")) && !khopChiBao({ rsi_pkx_cach: 3 }, bo2("giam_xa_10")) && khopChiBao({ rsi_pkx_cach: -2 }, bo2("giam_5")));
+  ok("da xac nhan: bo som, giu thuong + xa", khopChiBao({ rsi_pk_cach: 6 }, bo2("tang_xn_10")) && khopChiBao({ rsi_pkx_cach: 9 }, bo2("tang_xn_10")) && !khopChiBao({ rsi_pks_cach: 1 }, bo2("tang_xn_10")));
+  ok("tuan gop: som / xa tuan khop dieu kien tuan", khopChiBao({ rsi_pks_tuan_cach: 0 }, bo2("tang_tuan_1")) && khopChiBao({ rsi_pkx_tuan_cach: 7 }, bo2("tang_tuan_8")) && khopChiBao({ rsi_pkx_tuan_cach: 7 }, bo2("tang_tuan_xa_8")) && !khopChiBao({ rsi_pk_tuan_cach: 3 }, bo2("tang_tuan_xa_8")) && khopChiBao({ rsi_pkx_tuan_cach: -3 }, bo2("giam_tuan_4")));
+  ok("ngay khong lan sang tuan", !khopChiBao({ rsi_pkx_cach: 2 }, bo2("tang_tuan_4")) && !khopChiBao({ rsi_pkx_tuan_cach: 2 }, bo2("tang_5")));
 }
 
 // ---- Diem mua phuc hoi (pb_cach = so phien tu diem B, 0 = hom nay) ----

@@ -55,37 +55,21 @@ function cotCat(khoa, nhan, moTa) {
   };
 }
 
-const K_XAC_NHAN_PK = 2; // = k cua phanKyRSI o bieu do va engine
+// RSI PHAN KY (03/12/2026): 3 loai giong bieu do - chat (xanh / do "PK tăng" / "PK giảm"), som (vang "PK sớm?"), xa (xanh da troi "PK xa").
+// Moi cot dem tu DAY / DINH MOI (nen co mui ten tren bieu do): "3 phiên" = mui ten cach nen cuoi 3 nen. Chat / xa can 2 nen xac nhan nen som nhat la "2 phiên".
+const MAU_PK_XA = "#0EA5E9"; // xanh da troi (bieu do ve #38BDF8, o bang dung sac dam hon cho de doc tren nen sang)
+const NHAN_PK = {
+  chat: { tang: "↑ PK tăng", giam: "↓ PK giảm", ten: "phân kỳ thường (đã xác nhận sau 2 nến)" },
+  xa: { tang: "↑ PK xa", giam: "↓ PK xa", ten: "phân kỳ XA (so với đáy / đỉnh cách 15–60 nến, đã xác nhận sau 2 nến)" },
+  som: { tang: "↑ PK sớm?", giam: "↓ PK sớm?", ten: "phân kỳ SỚM (ít điều kiện, có thể chưa đủ nến xác nhận, dễ báo sai hơn)" },
+};
+const mauPK = (loai, huong) => (loai === "som" ? VANG : loai === "xa" ? MAU_PK_XA : huong > 0 ? XANH : DO);
+const khiPK = (cach, donVi) => (cach === 0 ? (donVi === "tuần" ? "tuần này" : donVi.startsWith("nến") ? "nến này" : "hôm nay") : `${cach} ${donVi}`);
+const moTaPK = (loai, c, donVi) =>
+  `${NHAN_PK[loai].ten}: ${c.huong > 0 ? "TĂNG — đáy mới thấp hơn nhưng RSI cao hơn" : "GIẢM — đỉnh mới cao hơn nhưng RSI thấp hơn"}, ${c.huong > 0 ? "đáy" : "đỉnh"} mới ${c.cach === 0 ? `là ${khiPK(0, donVi)}` : `cách đây ${c.cach} ${donVi}`}`;
 
-// Cot gop phan ky ngay: chon ban ghi co day / dinh moi hon (hoa -> da hinh thanh) de hien; sap xep theo do moi cua day / dinh.
-function cotPhanKyGop() {
-  const chat = cotPhanKy("rsi_pk_cach", "", "phiên", "Khung ngày, 3 tháng gần nhất");
-  const som = cotPhanKy("rsi_pks_cach", "", "phiên", "Khung ngày, 3 tháng gần nhất", true);
-  const chon = (r) => {
-    const a = giaiMaCat(r.rsi_pk_cach);
-    const b = giaiMaCat(r.rsi_pks_cach);
-    if (!a && !b) return null;
-    if (a && (!b || a.cach + K_XAC_NHAN_PK <= b.cach)) return { c: a, kieu: chat, tuoi: a.cach + K_XAC_NHAN_PK };
-    return { c: b, kieu: som, tuoi: b.cach };
-  };
-  return {
-    nhan: "RSI phân kỳ (ngày)",
-    nhom: NHOM,
-    canPhai: true,
-    lay: (r) => {
-      const x = chon(r);
-      return x ? x.c.huong * (1000 - x.tuoi) : null;
-    },
-    hien: (r, ctx) => {
-      const x = chon(r);
-      return x ? x.kieu.hien(r, ctx) : Trong;
-    },
-  };
-}
-
-// Cot RSI phan ky (khung ngay / tuan): "↑ hom nay" = phan ky TANG vua xac nhan (canh dao chieu), "↓ ..." = phan ky GIAM. donVi: "phiên" hoặc "tuần".
-// som = true: phan ky SOM (mau VANG, lib/phanKyRSI.js phanKyRSISom) - "cach" tinh tu day / dinh MOI, co the chua du nen xac nhan.
-function cotPhanKy(khoa, nhan, donVi, moTa, som = false) {
+// Cot phan ky 1 loai (dung cho 1H: chi co phan ky thuong).
+function cotPhanKy(khoa, nhan, donVi, moTa, loai = "chat") {
   return {
     nhan,
     nhom: NHOM,
@@ -97,17 +81,43 @@ function cotPhanKy(khoa, nhan, donVi, moTa, som = false) {
     hien: (r) => {
       const c = giaiMaCat(r[khoa]);
       if (!c) return Trong;
-      const khi = c.cach === 0 ? (donVi === "tuần" ? "tuần này" : donVi.startsWith("nến") ? "nến này" : "hôm nay") : `${c.cach} ${donVi}`;
+      return (
+        <span style={{ color: mauPK(loai, c.huong) }} title={`${moTa}. ${moTaPK(loai, c, donVi)}. Chỉ là điều kiện tham khảo.`}>
+          {NHAN_PK[loai][c.huong > 0 ? "tang" : "giam"]} · {khiPK(c.cach, donVi)}
+        </span>
+      );
+    },
+  };
+}
+
+// Cot GOP 3 loai (ngay hoac tuan): hien loai co day / dinh MOI NHAT (trung nen thi uu tien chat > xa > som), cac loai con lai liet ke trong title.
+// khoa = { chat, som, xa } ten cot DB; sap xep theo huong + do moi (tang moi nhat len dau khi sap giam dan).
+function cotPhanKyGop(khoa, nhan, donVi, moTa) {
+  const ds = (r) =>
+    ["chat", "xa", "som"]
+      .map((loai) => ({ loai, c: giaiMaCat(r[khoa[loai]]) }))
+      .filter((x) => x.c)
+      .sort((x, y) => x.c.cach - y.c.cach);
+  return {
+    nhan,
+    nhom: NHOM,
+    canPhai: true,
+    lay: (r) => {
+      const x = ds(r)[0];
+      return x ? x.c.huong * (1000 - x.c.cach) : null;
+    },
+    hien: (r) => {
+      const tat = ds(r);
+      if (!tat.length) return Trong;
+      const { loai, c } = tat[0];
+      const them = tat.slice(1).map((x) => `${NHAN_PK[x.loai][x.c.huong > 0 ? "tang" : "giam"]} · ${khiPK(x.c.cach, donVi)}`);
       return (
         <span
-          style={{ color: som ? VANG : c.huong > 0 ? XANH : DO }}
-          title={
-            som
-              ? `${moTa}: phân kỳ SỚM (ít điều kiện, đáy / đỉnh mới có thể chưa đủ nến xác nhận) ${c.huong > 0 ? "tăng: đáy mới thấp hơn nhưng RSI cao hơn" : "giảm: đỉnh mới cao hơn nhưng RSI thấp hơn"}; đáy / đỉnh mới cách đây ${khi === "hôm nay" || khi === "tuần này" ? "0 nến (chính nến cuối)" : khi}. Dễ báo sai hơn, chỉ để tham khảo.`
-              : `${moTa}: phân kỳ ${c.huong > 0 ? "tăng (đáy sau thấp hơn, RSI cao hơn)" : "giảm (đỉnh sau cao hơn, RSI thấp hơn)"} xác nhận ${khi === "hôm nay" || khi === "tuần này" ? khi : khi + " trước"}. Chỉ là điều kiện tham khảo.`
-          }
+          style={{ color: mauPK(loai, c.huong) }}
+          title={`${moTa}. Gần nhất: ${moTaPK(loai, c, donVi)}.${them.length ? ` Còn có: ${them.join("; ")}.` : ""} Chỉ là điều kiện tham khảo, không phải tín hiệu mua bán.`}
         >
-          {som ? (c.huong > 0 ? "↑ PK sớm?" : "↓ PK sớm?") : c.huong > 0 ? "↑ PK tăng" : "↓ PK giảm"} · {khi}
+          {NHAN_PK[loai][c.huong > 0 ? "tang" : "giam"]} · {khiPK(c.cach, donVi)}
+          {them.length ? <span style={{ color: MUTED }}> +{them.length}</span> : null}
         </span>
       );
     },
@@ -213,9 +223,9 @@ export const COT_CHI_BAO_HIEN = {
   rsi14: cotSo("rsi14", "RSI (14)", so1So, (v) => (v < 30 ? XANH : v > 70 ? DO : undefined), "Dưới 30: quá bán (xanh) · trên 70: quá mua (đỏ)"),
   rsi_h1: cotSo("rsi_h1", "RSI 1H (14)", so1So, (v) => (v < 30 ? XANH : v > 70 ? DO : undefined), "RSI 14 trên nến 1 giờ - dưới 30: quá bán (xanh) · trên 70: quá mua (đỏ); cập nhật ~10 phút/lần trong phiên"),
   rsi_h1_pk_cach: cotPhanKy("rsi_h1_pk_cach", "RSI phân kỳ (1H)", "nến 1H", "Khung 1 giờ, ~12 phiên gần nhất"),
-  // 1 cot gop: phan ky ngay MOI HON giua "da hinh thanh" (rsi_pk_cach, xanh / do) va "som" (rsi_pks_cach, vang, "PK som?"). So sanh theo do moi cua DAY / DINH: da hinh thanh = cach + 2 nen (cho xac nhan k = 2).
-  rsi_pk_gop: cotPhanKyGop(),
-  rsi_pk_tuan_cach: cotPhanKy("rsi_pk_tuan_cach", "RSI phân kỳ (tuần)", "tuần", "Khung tuần, 6 tháng gần nhất"),
+  // 2 cot gop 3 loai chat / som / xa (khung ngay, khung tuan). Giu khoa "rsi_pk_tuan_cach" cho cot tuan vi lua chon cot hien thi da luu trong trinh duyet (cs_cot_boloc_v1).
+  rsi_pk_gop: cotPhanKyGop({ chat: "rsi_pk_cach", som: "rsi_pks_cach", xa: "rsi_pkx_cach" }, "RSI phân kỳ (ngày)", "phiên", "Khung ngày, 3 tháng gần nhất"),
+  rsi_pk_tuan_cach: cotPhanKyGop({ chat: "rsi_pk_tuan_cach", som: "rsi_pks_tuan_cach", xa: "rsi_pkx_tuan_cach" }, "RSI phân kỳ (tuần)", "tuần", "Khung tuần, 6 tháng gần nhất"),
   macd: cotSo("macd", "MACD", (v) => soAn(v, 3), mauDau, "Đường MACD (12, 26)"),
   macd_hist: cotSo("macd_hist", "MACD Hist", (v) => soAn(v, 3), mauDau, "MACD trừ Signal (9): dương = MACD trên Signal"),
   macd_cat_cach: cotCat("macd_cat_cach", "MACD cắt Signal", "MACD và Signal"),

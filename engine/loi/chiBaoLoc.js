@@ -7,7 +7,7 @@ import { hhv, llv, sma } from "./mang.js";
 import { tinhIchimoku } from "./ichimoku.js";
 import { COT_CHI_BAO, COT_CHI_BAO_H1 } from "../../lib/cotChiBaoKyThuat.js";
 import { rsi as rsiLib } from "../../lib/chiBaoPhu.js";
-import { phanKyRSI, phanKyRSISom, gopNenTuan } from "../../lib/phanKyRSI.js";
+import { phanKyRSI, phanKyRSISom, phanKyRSIXa, gopNenTuan } from "../../lib/phanKyRSI.js";
 import { tinhChecklistHienTai } from "./checklistBatDay.js";
 import { tinhDiemMuaPhucHoi } from "./diemMuaPhucHoi.js";
 import { tinhDongTienBanker } from "../../lib/dongTienBanker.js";
@@ -76,28 +76,33 @@ const cuoi = (m) => {
 };
 const lam = (v, chuSo = 4) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** chuSo) / 10 ** chuSo);
 const pctCach = (a, b) => (a != null && b != null && b !== 0 ? (a / b - 1) * 100 : null);
-// RSI phan ky gan nhat (lib/phanKyRSI.js) -> ma hoa nhu _cat_cach: TANG xac nhan k nen truoc = +k, GIAM = -(k + 1); null neu khong co trong `toiDa` nen cuoi.
-export function maHoaPhanKy(nen, toiDa) {
-  if (!Array.isArray(nen) || nen.length < 40) return null;
-  const ev = phanKyRSI(nen, rsiLib(nen.map((x) => x.c), 14), { k: 2 });
-  const cuoiCung = ev[ev.length - 1];
-  if (!cuoiCung) return null;
-  const cach = nen.length - 1 - cuoiCung.xacNhan;
-  if (cach < 0 || cach >= toiDa) return null;
-  return cuoiCung.loai === "tang" ? cach : -(cach + 1);
-}
-// RSI phan ky SOM gan nhat (phanKyRSISom): khac maHoaPhanKy o cho tinh tu DAY / DINH MOI (i2), khong phai tu nen xac nhan (co the chua xac nhan): 0 = day / dinh la nen cuoi, TANG = +cach, GIAM = -(cach + 1).
-export function maHoaPhanKySom(nen, toiDa) {
-  if (!Array.isArray(nen) || nen.length < 40) return null;
-  const ev = phanKyRSISom(nen, rsiLib(nen.map((x) => x.c), 14), { k: 2 });
+// RSI PHAN KY gan nhat -> ma hoa nhu _cat_cach. 03/12/2026: ca 3 loai deu dem TU DAY / DINH MOI (i2 = nen co mui ten tren bieu do), 0 = day / dinh la nen cuoi:
+// TANG = +cach, GIAM = -(cach + 1); null neu khong co trong `toiDa` nen cuoi. Chat / xa chi co sau khi du k = 2 nen xac nhan nen cach >= 2; som co the 0-1 (chua xac nhan).
+// Truoc 03/12 loai chat dem tu nen xac nhan (i2 + 2) con som dem tu i2 -> cung 1 cot "1 phien" ma mui ten tren bieu do lech nhau 2 nen.
+export const K_PHAN_KY = 2; // = k cua phanKyRSI tren bieu do (components/BieuDoKyThuat.js)
+export function maHoaSuKienPK(ev, soNen, toiDa) {
   let cuoiCung = null;
   for (const e of ev) if (!cuoiCung || e.i2 >= cuoiCung.i2) cuoiCung = e;
   if (!cuoiCung) return null;
-  const cach = nen.length - 1 - cuoiCung.i2;
+  const cach = soNen - 1 - cuoiCung.i2;
   if (cach < 0 || cach >= toiDa) return null;
   return cuoiCung.loai === "tang" ? cach : -(cach + 1);
 }
-const COT_NGUYEN = new Set(["pb_cat", ...COT_MAU_HINH_NEN, "hg_giam_dai", "hg_gtgd_ok", "hg_day_cao", "hg_tren_tk_kj", "hg_cach", "hg_ban", "pb_cach", "pb_dong_tien", "rsi_h1_pk_cach", ...COT_MAU_HINH_NGAY, ...COT_MAU_HINH_TUAN, "rsi_pk_cach", "rsi_pk_tuan_cach", "rsi_pks_cach", "rsi_pks_tuan_cach", "macd_cat_cach", "stoch_cat_cach", "ma20_50_cat_cach", "ma50_200_cat_cach", "gia_so_may", "tenkan_tren_kijun"]);
+// Ba loai, 1 lan tinh RSI: { chat, som, xa } (lib/phanKyRSI.js - phanKyRSI / phanKyRSISom / phanKyRSIXa, giong het bieu do).
+export function maHoaPhanKy3Loai(nen, toiDa) {
+  if (!Array.isArray(nen) || nen.length < 40) return { chat: null, som: null, xa: null };
+  const r = rsiLib(nen.map((x) => x.c), 14);
+  const n = nen.length;
+  return {
+    chat: maHoaSuKienPK(phanKyRSI(nen, r, { k: K_PHAN_KY }), n, toiDa),
+    som: maHoaSuKienPK(phanKyRSISom(nen, r, { k: K_PHAN_KY }), n, toiDa),
+    xa: maHoaSuKienPK(phanKyRSIXa(nen, r, { k: K_PHAN_KY }), n, toiDa),
+  };
+}
+export const maHoaPhanKy = (nen, toiDa) => maHoaPhanKy3Loai(nen, toiDa).chat;
+export const maHoaPhanKySom = (nen, toiDa) => maHoaPhanKy3Loai(nen, toiDa).som;
+export const maHoaPhanKyXa = (nen, toiDa) => maHoaPhanKy3Loai(nen, toiDa).xa;
+const COT_NGUYEN = new Set(["pb_cat", ...COT_MAU_HINH_NEN, "hg_giam_dai", "hg_gtgd_ok", "hg_day_cao", "hg_tren_tk_kj", "hg_cach", "hg_ban", "pb_cach", "pb_dong_tien", "rsi_h1_pk_cach", ...COT_MAU_HINH_NGAY, ...COT_MAU_HINH_TUAN, "rsi_pk_cach", "rsi_pk_tuan_cach", "rsi_pks_cach", "rsi_pks_tuan_cach", "rsi_pkx_cach", "rsi_pkx_tuan_cach", "macd_cat_cach", "stoch_cat_cach", "ma20_50_cat_cach", "ma50_200_cat_cach", "gia_so_may", "tenkan_tren_kijun"]);
 
 // Tra ve object { ngay_nen, ...COT_CHI_BAO } cho 1 ma, hoac null neu chua du du lieu.
 // ma (tuy chon): neu co, cot DIEM B (pb_*) chi tinh cho ma thuoc nganh trong tam (bo 10 nganh nho + ma chua gan nganh); khong truyen ma = tinh nhu cu.
@@ -106,6 +111,8 @@ export function tinhChiBaoLocChoMa(nen, ma = null) {
   const bd = tinhChecklistHienTai(nen);
   if (!Array.isArray(nen) || nen.length < SO_NEN_TOI_THIEU) return null;
   const b = nen.slice(-SO_NEN_TINH);
+  const pkNgay = maHoaPhanKy3Loai(b, SO_NEN_PK_NGAY);
+  const pkTuan = maHoaPhanKy3Loai(gopNenTuan(b), SO_NEN_PK_TUAN);
   const n = b.length;
   const high = b.map((x) => x.h);
   const low = b.map((x) => x.l);
@@ -196,10 +203,12 @@ export function tinhChiBaoLocChoMa(nen, ma = null) {
     macd_signal: cuoi(macdSignal),
     macd_hist: cuoi(macdHist),
     macd_cat_cach: nenTuLanCat(macdLine, macdSignal),
-    rsi_pk_cach: maHoaPhanKy(b, SO_NEN_PK_NGAY),
-    rsi_pk_tuan_cach: maHoaPhanKy(gopNenTuan(b), SO_NEN_PK_TUAN),
-    rsi_pks_cach: maHoaPhanKySom(b, SO_NEN_PK_NGAY),
-    rsi_pks_tuan_cach: maHoaPhanKySom(gopNenTuan(b), SO_NEN_PK_TUAN),
+    rsi_pk_cach: pkNgay.chat,
+    rsi_pk_tuan_cach: pkTuan.chat,
+    rsi_pks_cach: pkNgay.som,
+    rsi_pks_tuan_cach: pkTuan.som,
+    rsi_pkx_cach: pkNgay.xa,
+    rsi_pkx_tuan_cach: pkTuan.xa,
     stoch_k: cuoi(stochK),
     stoch_d: cuoi(stochD),
     stoch_cat_cach: nenTuLanCat(stochK, stochD),

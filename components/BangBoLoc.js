@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpDown, ArrowUp, ArrowDown, Lock, Search, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown, Lock, Search, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import NutXuatBang from "@/components/NutXuatBang";
 import SignalPill from "@/components/SignalPill";
 import ModalTaiKhoan from "@/components/ModalTaiKhoan";
@@ -614,7 +614,14 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
   // cot nhan phan be rong du: cot Nganh neu co, khong thi cot Ma
   const cotGian = dsCot.includes("nganh") ? "nganh" : "ma";
   const chuDangTai = dangTai.length > 0 || (canNN && !khoiNgoai.ma && !khoiNgoai.loi);
-  const chuRong = chuDangTai ? "Đang tải số liệu, kết quả sẽ hiện dần…" : "Không tìm thấy mã nào khớp bộ lọc hiện tại.";
+  // tim ma nhung ma do co trong du lieu ma khong khop dieu kien dang bat -> noi ro thay vi "khong tim thay"
+  const tuKhoaTim = (loc.timKiem || "").trim().toUpperCase();
+  const timCoNhungLech = !!tuKhoaTim && daLoc.length === 0 && duLieu.some((r) => r.ma.includes(tuKhoaTim));
+  const chuRong = chuDangTai
+    ? "Đang tải số liệu, kết quả sẽ hiện dần…"
+    : timCoNhungLech
+      ? `Có mã “${tuKhoaTim}” nhưng không khớp các điều kiện đang bật. Bấm “Xoá hết” để xem mã này.`
+      : "Không tìm thấy mã nào khớp bộ lọc hiện tại.";
 
   function chonXem(k, khungBang) {
     setXem(k);
@@ -816,6 +823,16 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
               </button>
             ))}
           </div>
+          {/* 03/12/2026: o tim ma luon hien tren thanh xem (truoc chi nam trong tab Tuy chinh ben trai nen kho thay); dung chung loc.timKiem */}
+          <label className="shrink-0 flex items-center gap-1.5 h-7 w-[140px] sm:w-[160px] px-2 rounded-md border" style={{ borderColor: loc.timKiem ? PRIMARY : VIEN, background: NEN_CARD }} data-may="tim-ma-bo-loc">
+            <Search size={13} color={MUTED} aria-hidden="true" />
+            <input value={loc.timKiem} onChange={(e) => datPhamVi("timKiem", e.target.value)} maxLength={10} placeholder="Tìm mã…" aria-label="Tìm mã cổ phiếu trong bảng" className="flex-1 min-w-0 bg-transparent outline-none text-[12px]" style={{ color: "var(--chu)", fontFamily: "var(--font-chu)" }} />
+            {loc.timKiem && (
+              <button type="button" onClick={() => datPhamVi("timKiem", "")} aria-label="Xoá ô tìm mã" title="Xoá ô tìm mã" className="shrink-0 cursor-pointer" style={{ color: MUTED }}>
+                <X size={13} />
+              </button>
+            )}
+          </label>
           {xem === "ketqua" && (
             <>
               <span className="hidden sm:block shrink-0 w-px h-5" style={{ background: VIEN }} aria-hidden="true" />
