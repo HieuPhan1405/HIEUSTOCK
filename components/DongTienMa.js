@@ -65,33 +65,51 @@ function BieuDoDelta({ phut }) {
   );
 }
 
-function VolumeProfile({ profile, gia }) {
+// gon = ban hep cho cot ben phai bieu do (components/DongTienPhienGon.js): viewBox ~ do rong that (chu khong bi be di), gop cac muc gia ke nhau cho toi da MUC_TOI_DA_GON dong, khong ghi KL ATO/ATC tung dong.
+const MUC_TOI_DA_GON = 28;
+function gopMuc(rows, toiDa) {
+  const n = Math.ceil(rows.length / toiDa);
+  if (n <= 1) return rows;
+  const kq = [];
+  for (let i = 0; i < rows.length; i += n) {
+    const nhom = rows.slice(i, i + n);
+    const t = nhom.reduce((s, r) => s + r.t, 0);
+    const g = t > 0 ? nhom.reduce((s, r) => s + r.g * r.t, 0) / t : nhom[0].g;
+    kq.push({ g: Math.round(g * 100) / 100, m: nhom.reduce((s, r) => s + r.m, 0), b: nhom.reduce((s, r) => s + r.b, 0), k: nhom.reduce((s, r) => s + r.k, 0), t });
+  }
+  return kq;
+}
+
+export function VolumeProfile({ profile, gia, gon = false }) {
   // t = KL khop lien tuc (mua + ban chu dong): ATO / ATC (k) thuong don ve 1 muc gia rat lon nen KHONG dung de chia ti le thanh, chi ghi chu ben phai
-  const rows = useMemo(() => profile.map(([g, m, b, k]) => ({ g, m, b, k, t: m + b })).sort((a, b) => a.g - b.g), [profile]);
+  const rows = useMemo(() => {
+    const dayDu = profile.map(([g, m, b, k]) => ({ g, m, b, k, t: m + b })).sort((a, b) => a.g - b.g);
+    return gon ? gopMuc(dayDu, MUC_TOI_DA_GON) : dayDu;
+  }, [profile, gon]);
   const va = useMemo(() => vungGiaTri(rows), [rows]);
   if (!rows.length) return <p className="text-xs" style={{ color: MUTED }}>Chưa có dữ liệu khớp.</p>;
   const maxT = Math.max(...rows.map((r) => r.t)) || 1;
   const gioiHan = [...rows].reverse(); // gia cao o tren
   const idxCuaGia = (r) => rows.indexOf(r);
   const gan = gia != null ? rows.reduce((p, r) => (Math.abs(r.g - gia) < Math.abs(p.g - gia) ? r : p), rows[0]) : null;
-  const RH = 14, LBL = 46, W = 460;
+  const RH = gon ? 13 : 14, LBL = gon ? 40 : 46, W = gon ? 288 : 460;
   return (
     <svg viewBox={`0 0 ${W} ${gioiHan.length * RH + 4}`} className="w-full h-auto" role="img" aria-label="Volume profile trong ngày">
       {gioiHan.map((r, vi) => {
         const i = idxCuaGia(r);
         const trongVA = va && i >= va.lo && i <= va.hi;
         const y0 = vi * RH + 2;
-        const dai = (v) => (v / maxT) * (W - LBL - 6);
+        const dai = (v) => (v / maxT) * (W - LBL - (gon ? 46 : 6));
         const xm = LBL;
         return (
           <g key={r.g}>
             {trongVA && <rect x={0} y={y0 - 1} width={W} height={RH} fill={VANG} opacity="0.08" />}
-            <text x={LBL - 4} y={y0 + 10} fontSize="11" textAnchor="end" fill={r === gan ? TEXT : MUTED} fontWeight={r === gan ? 700 : 400}>{soVN(r.g, 2)}</text>
+            <text x={LBL - 4} y={y0 + (gon ? 9.5 : 10)} fontSize="11" textAnchor="end" fill={r === gan ? TEXT : MUTED} fontWeight={r === gan ? 700 : 400}>{soVN(r.g, 2)}</text>
             <rect x={xm} y={y0} width={dai(r.m)} height={RH - 3} fill={XANH} opacity="0.85" />
             <rect x={xm + dai(r.m)} y={y0} width={dai(r.b)} height={RH - 3} fill={DO} opacity="0.85" />
-            {va && i === va.poc && <text x={xm + dai(r.t) + 4} y={y0 + 10} fontSize="11" fill={VANG} fontWeight="700">POC</text>}
-            {r.k > 0 && <text x={W - 2} y={y0 + 10} fontSize="11" textAnchor="end" fill={MUTED}>ATO/ATC {soVN(r.k, 0)}</text>}
-            {r === gan && <text x={xm + dai(r.t) + (va && i === va.poc ? 30 : 4)} y={y0 + 10} fontSize="11" fill={TEXT}>◀ giá hiện tại</text>}
+            {va && i === va.poc && <text x={xm + dai(r.t) + 4} y={y0 + (gon ? 9.5 : 10)} fontSize="11" fill={VANG} fontWeight="700">POC</text>}
+            {!gon && r.k > 0 && <text x={W - 2} y={y0 + 10} fontSize="11" textAnchor="end" fill={MUTED}>ATO/ATC {soVN(r.k, 0)}</text>}
+            {r === gan && <text x={xm + dai(r.t) + (va && i === va.poc ? 30 : 4)} y={y0 + (gon ? 9.5 : 10)} fontSize="11" fill={TEXT}>{gon ? "◀ giá" : "◀ giá hiện tại"}</text>}
           </g>
         );
       })}

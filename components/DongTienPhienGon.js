@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { soVN } from "@/lib/soVN";
 import { ThanhMuaBan, ty } from "@/components/DongTienThiTruong";
+import { VolumeProfile } from "@/components/DongTienMa";
 
 // KHOI "DONG TIEN TRONG PHIEN" GON cho cot ben phai trang Bieu do (ca xem thuong lan phong to; Hieu 02/12/2026). Cung nguon voi khoi day du o trang tung ma (components/DongTienMa.js):
 // /api/dong-tien?ma= (DNSE, chi thanh vien da duyet), lam moi 20 giay khi tab dang hien. Gom: rong chu dong, thanh mua / ban, rong theo co lenh, khoi ngoai, duong delta tich luy theo phut.
@@ -147,6 +148,19 @@ export default function DongTienPhienGon({ ma }) {
               <p className="text-[11px]" style={{ color: MUTED }}>
                 Delta tích lũy theo phút (mua − bán chủ động)
               </p>
+            </div>
+          )}
+          {du.chiTiet?.profile?.length > 0 && (
+            <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--vien)" }} data-may="volume-profile-phien">
+              <p className="text-[11px] mb-1.5" style={{ color: MUTED, ...sans, fontWeight: 600 }}>
+                Volume profile hôm nay <span style={{ fontWeight: 400 }}>(xanh mua · đỏ bán chủ động; nền vàng = vùng 70% KL)</span>
+              </p>
+              <VolumeProfile profile={du.chiTiet.profile} gia={t.gia} gon />
+              {(t.ato ?? 0) + (t.atc ?? 0) > 0 && (
+                <p className="mt-1 text-[11px]" style={{ color: MUTED }}>
+                  Khớp ATO/ATC (không tính chiều): {soVN((t.ato ?? 0) + (t.atc ?? 0), 0)} cp
+                </p>
+              )}
             </div>
           )}
           <p className="mt-1.5 text-[11px] leading-snug" style={{ color: MUTED }}>
