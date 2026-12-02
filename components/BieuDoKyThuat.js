@@ -2022,37 +2022,37 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         const nhan = [];
         for (const e of gan) {
           const mau = e.loai === "tang" ? mauTang : mauGiam;
-          const doan = (o2, y1, y2) => {
+          const doan = (o2, a, b, y1, y2) => {
             const dg = s.chart.addSeries(LineSeries, { color: mau, lineWidth: 2, lineStyle: LineStyle.Solid, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }, o2);
-            dg.setData([{ time: nen[e.i1].t, value: y1 }, { time: nen[e.i2].t, value: y2 }]);
+            dg.setData([{ time: nen[a].t, value: y1 }, { time: nen[b].t, value: y2 }]);
             s.phu.push(dg);
           };
-          doan(0, e.gia1, e.gia2);
-          doan(o, e.rsi1, e.rsi2);
+          doan(0, e.i1, e.i2, e.gia1, e.gia2);
+          doan(o, e.j1 ?? e.i1, e.j2 ?? e.i2, e.rsi1, e.rsi2); // 03/12: khung RSI noi DUNG day / dinh RSI (j), co the lech 1-2 nen so voi day / dinh gia (i)
           nhan.push({ time: nen[e.i2].t, position: e.loai === "tang" ? "belowBar" : "aboveBar", color: mau, shape: e.loai === "tang" ? "arrowUp" : "arrowDown", text: e.loai === "tang" ? "PK↑" : "PK↓" });
         }
         // PK SOM (vang, net dut): it dieu kien hon, co the chua xac nhan
         const somGan = [...phanKySom.filter((e) => e.loai === "tang").slice(-SO_PK_SOM_HIEN), ...phanKySom.filter((e) => e.loai === "giam").slice(-SO_PK_SOM_HIEN)];
         for (const e of somGan) {
-          const doanSom = (o2, y1, y2) => {
+          const doanSom = (o2, a, b, y1, y2) => {
             const dg = s.chart.addSeries(LineSeries, { color: MAU_PK_SOM, lineWidth: 2, lineStyle: LineStyle.Dashed, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }, o2);
-            dg.setData([{ time: nen[e.i1].t, value: y1 }, { time: nen[e.i2].t, value: y2 }]);
+            dg.setData([{ time: nen[a].t, value: y1 }, { time: nen[b].t, value: y2 }]);
             s.phu.push(dg);
           };
-          doanSom(0, e.gia1, e.gia2);
-          doanSom(o, e.rsi1, e.rsi2);
+          doanSom(0, e.i1, e.i2, e.gia1, e.gia2);
+          doanSom(o, e.j1 ?? e.i1, e.j2 ?? e.i2, e.rsi1, e.rsi2);
           if (!nhan.some((m) => m.time === nen[e.i2].t)) nhan.push({ time: nen[e.i2].t, position: e.loai === "tang" ? "belowBar" : "aboveBar", color: MAU_PK_SOM, shape: e.loai === "tang" ? "arrowUp" : "arrowDown", text: e.loai === "tang" ? "PK↑?" : "PK↓?" });
         }
         // PK XA (xanh da troi, net dut dai): 2 day / dinh khong lien ke, co day / dinh nho nam giua lam dut chuoi "so voi cai sat truoc"
         const xaGan = [...phanKyXa.filter((e) => e.loai === "tang").slice(-SO_PK_XA_HIEN), ...phanKyXa.filter((e) => e.loai === "giam").slice(-SO_PK_XA_HIEN)];
         for (const e of xaGan) {
-          const doanXa = (o2, y1, y2) => {
+          const doanXa = (o2, a, b, y1, y2) => {
             const dg = s.chart.addSeries(LineSeries, { color: MAU_PK_XA, lineWidth: 2, lineStyle: LineStyle.LargeDashed, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }, o2);
-            dg.setData([{ time: nen[e.i1].t, value: y1 }, { time: nen[e.i2].t, value: y2 }]);
+            dg.setData([{ time: nen[a].t, value: y1 }, { time: nen[b].t, value: y2 }]);
             s.phu.push(dg);
           };
-          doanXa(0, e.gia1, e.gia2);
-          doanXa(o, e.rsi1, e.rsi2);
+          doanXa(0, e.i1, e.i2, e.gia1, e.gia2);
+          doanXa(o, e.j1 ?? e.i1, e.j2 ?? e.i2, e.rsi1, e.rsi2);
           if (!nhan.some((m) => m.time === nen[e.i2].t)) nhan.push({ time: nen[e.i2].t, position: e.loai === "tang" ? "belowBar" : "aboveBar", color: MAU_PK_XA, shape: e.loai === "tang" ? "arrowUp" : "arrowDown", text: e.loai === "tang" ? "PK↑ xa" : "PK↓ xa" });
         }
         nhan.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));

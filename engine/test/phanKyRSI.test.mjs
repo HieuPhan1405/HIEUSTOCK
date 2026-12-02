@@ -96,6 +96,27 @@ for (let i = 0; i < 60; i++) {
 const xaG = phanKyRSIXa(nenDinh, rsiDinh, { k: 2 }).filter((e) => e.loai === "giam");
 ok("phan ky xa GIAM: dinh 10 -> dinh 45", xaG.length === 1 && xaG[0].i1 === 10 && xaG[0].i2 === 45, JSON.stringify(xaG));
 
+// 03/12/2026 - ca STB 20/11 -> 01/12: day gia o NEN BUA (bong duoi dai, dong cua cao) nen RSI dung nen day gia CAO, day RSI that o nen TRUOC.
+// Day 1: nen 9 RSI 50 (day RSI), nen 10 (day gia, l 68,2) RSI 55,8. Day 2: nen 19 RSI 47,9 (day RSI), nen 20 (day gia, l 67,6) RSI 57,7.
+// Cu: so RSI dung nen day gia (55,8 -> 57,7) => bao phan ky tang SAI. Moi: so day RSI quanh day gia (50 -> 47,9, RSI cung thap hon) => khong phan ky.
+{
+  const nenB = [], rsiB = [];
+  for (let i = 0; i < 26; i++) {
+    let l = 69.5, rs = 52;
+    if (i === 9) { l = 69; rs = 50; }
+    else if (i === 10) { l = 68.2; rs = 55.8; }
+    else if (i === 19) { l = 68.5; rs = 47.9; }
+    else if (i === 20) { l = 67.6; rs = 57.7; }
+    nenB.push({ h: l + 1.5, l, c: l + 1 });
+    rsiB.push(rs);
+  }
+  ok("nen bua: KHONG bao phan ky som tang (day RSI that thap hon)", phanKyRSISom(nenB, rsiB, { k: 2 }).filter((e) => e.loai === "tang").length === 0, JSON.stringify(phanKyRSISom(nenB, rsiB, { k: 2 })));
+  // Doi lai: day RSI thu 2 cao hon (52,5) -> co phan ky, va duong RSI noi dung 2 day RSI (nen 9 -> nen 19), duong gia noi 2 day gia (10 -> 20)
+  const rsiB2 = rsiB.map((v, i) => (i === 19 ? 51 : v));
+  const sB = phanKyRSISom(nenB, rsiB2, { k: 2 }).filter((e) => e.loai === "tang");
+  ok("... day RSI 2 cao hon -> co phan ky, gia noi 10 -> 20, RSI noi 9 -> 19 (50 -> 51)", sB.length === 1 && sB[0].i1 === 10 && sB[0].i2 === 20 && sB[0].j1 === 9 && sB[0].j2 === 19 && sB[0].rsi1 === 50 && sB[0].rsi2 === 51, JSON.stringify(sB));
+}
+
 // Gop tuan: 2026-10-12 (thu hai) .. 2026-10-16 (thu sau) la 1 tuan; 2026-10-19 la tuan sau
 const w = gopNenTuan([
   { t: "2026-10-12", o: 1, h: 3, l: 1, c: 2, v: 10 },
