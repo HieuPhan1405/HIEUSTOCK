@@ -47,7 +47,6 @@ html[data-theme="dark"] {
   --bd-2: #C4842A;
   --diem-b: #A78BFA;
   --diem-day: #FBBF24;
-  --diem-dinh: #FB7185;
   --xanh: #22C55E;
   --xanh-nhat: #4ADE80;
   --xanh-dam: #16A34A;
@@ -98,7 +97,6 @@ html[data-theme="light"] {
   --bd-2: #B7791F;
   --diem-b: #7C3AED;
   --diem-day: #B45309;
-  --diem-dinh: #BE123C;
   --xanh: #16A34A;
   --xanh-nhat: #1FAF55;
   --xanh-dam: #15803D;

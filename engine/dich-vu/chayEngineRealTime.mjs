@@ -31,6 +31,7 @@ import { tinhLichSuDiemBToanBo, xayDungCsvDiemB } from "../loi/lichSuDiemB.js";
 import { tinhChiBaoLocToanBo, xayDungCsvChiBao } from "../loi/chiBaoLoc.js";
 import { dangTrongPhienDinhKyMoCua } from "../../lib/khungGioVaoLenh.js";
 import { khoiDongDongTien } from "./dongTienRealTime.mjs";
+import { taoMarketData } from "../dnse/marketDataRest.js";
 
 const apiKey = process.env.DNSE_API_KEY;
 const apiSecret = process.env.DNSE_API_SECRET;
@@ -331,7 +332,8 @@ async function main() {
   let dongTien = null;
   if (!process.argv.includes("--khong-dong-tien") && !process.argv.includes("--mot-lan")) {
     try {
-      dongTien = khoiDongDongTien({ apiKey, apiSecret, dsMa, upload: uploadDuocPhep ? { goc: process.env.CS_GOC_WEB || "https://www.cloudstock.id.vn", key: uploadKey } : null });
+      // rest: bu lai dong tien tu REST khi engine khoi dong lai giua phien / ket noi tick bi rot (02/12/2026), khong thi web chi con so tu luc khoi dong
+      dongTien = khoiDongDongTien({ apiKey, apiSecret, dsMa, upload: uploadDuocPhep ? { goc: process.env.CS_GOC_WEB || "https://www.cloudstock.id.vn", key: uploadKey } : null, rest: taoMarketData({ apiKey, apiSecret }) });
     } catch (loiDt) {
       console.log(`[dong-tien] KHONG khoi dong duoc: ${loiDt.message}`);
     }

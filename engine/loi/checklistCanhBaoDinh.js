@@ -1,5 +1,5 @@
 // CANH BAO DINH: ban DOI XUNG cua engine/loi/checklistBatDay.js (checklist bat day). Cung 8 dieu kien, cung thang diem (toi da 9, bao khi vuot 5), nhung lat nguoc: tang nong thay vi chiet khau, qua mua thay vi qua ban, dinh sau thap hon thay vi day sau cao hon...
-// KHONG DUNG TREN WEB: kiem chung 02/12/2026 (engine/dich-vu/nghienCuuCanhBaoDinh.mjs) cho thay diem cao KHONG bao truoc nhip giam (diem >= 5 -> 20 phien sau +3,2% so voi nen +1,2%). Chi giu lam cong cu nghien cuu; nhan "Dinh" tren bieu do dung lib/canhBaoDinh.js (chi phien climax).
+// KHONG DUNG TREN WEB: kiem chung 02/12/2026 (engine/dich-vu/nghienCuuCanhBaoDinh.mjs) cho thay diem cao KHONG bao truoc nhip giam (diem >= 5 -> 20 phien sau +3,2% so voi nen +1,2%). Chi giu lam cong cu nghien cuu. Nhan "Dinh" (climax) da thu tren bieu do roi BO ngay 02/12/2026 vi bao khong chinh xac.
 // KHAC voi checklist bat day: KHONG co AFL tuong ung - day la bo dieu kien moi.
 // Nhat ky SU KIEN nhu tinhChecklistBatDay: 1 ma tra ve NHIEU dong (moi dong = 1 lan tong diem vuot nguong trong QUA KHU). Chi so "pct_sau_*" la % GIA THAY DOI sau 5 / 10 / 20 phien; canh bao dung khi gia GIAM (am).
 import { hhv, llv, sma, ref, valueWhen } from "./mang.js";

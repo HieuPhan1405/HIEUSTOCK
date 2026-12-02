@@ -18,7 +18,6 @@ import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
 import { vungCungCau, chonVungDeVe } from "@/lib/vungCungCau";
 import { duongXuHuong, giaDuong, vachDoiVai, fiboHaiChieu, laCoPhieu, thanhKhoanTB20, NEN_TOI_THIEU, GTGD_TOI_THIEU } from "@/lib/tuVe3TrongMot";
 import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
-import { suKienCanhBaoDinh } from "@/lib/canhBaoDinh";
 import BangTuVe, { chuXacSuat } from "@/components/BangTuVe";
 import { adaptiveSuperTrend } from "@/lib/adaptiveSuperTrend";
 import { tinhBankerHienThi, MAU_BANKER } from "@/lib/dongTienBanker";
@@ -31,6 +30,8 @@ import { DaiMay, DaiGia, VachNgay, NhanSo, Footprint } from "@/components/bieuDo
 import { fmt } from "@/components/dungChung";
 import BangThongTinBieuDo from "@/components/BangThongTinBieuDo";
 import ThongTinMaBieuDo from "@/components/ThongTinMaBieuDo";
+import DongTienPhienGon from "@/components/DongTienPhienGon";
+import OChonMaPhongTo, { kiemGiuPhongTo, xoaGiuPhongTo } from "@/components/OChonMaPhongTo";
 import PanelBenPhaiBieuDo from "@/components/PanelBenPhaiBieuDo";
 import { dangTrongPhienGiaoDich } from "@/lib/khungGioVaoLenh";
 import { docCanhBao, luuCanhBao, taoCanhBao, kiemTraCanhBao, hienThongBaoGia, KHOA_CANH_BAO, SU_KIEN_CANH_BAO } from "@/lib/canhBaoGia";
@@ -48,7 +49,7 @@ const DO = "var(--do)";
 function mauTheoGiaoDien() {
   const cs = getComputedStyle(document.documentElement);
   const l = (ten) => cs.getPropertyValue(`--${ten}`).trim();
-  return { nen: l("card"), chu: l("chu"), mo: l("mo"), vien: l("vien"), luoi: l("vien-nhe"), xanh: l("xanh"), do: l("do"), ma200: l("chu-2"), diemB: l("diem-b") || "#A78BFA", diemDay: l("diem-day") || "#E8DCC4", diemDinh: l("diem-dinh") || "#FB7185" };
+  return { nen: l("card"), chu: l("chu"), mo: l("mo"), vien: l("vien"), luoi: l("vien-nhe"), xanh: l("xanh"), do: l("do"), ma200: l("chu-2"), diemB: l("diem-b") || "#A78BFA", diemDay: l("diem-day") || "#E8DCC4" };
 }
 // Doi mau bieu do ngay khi nguoi dung doi che do sang/toi (khong can tai lai trang).
 function apDungMau(s) {
@@ -774,7 +775,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const boQuaDenRef = useRef(0); // ms: den luc nay khong phat zoom (vua nhan tu o khac)
   const veRef = useRef(null);
   const [khungTG, setKhungTG] = useState(khungMacDinh);
-  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, autoFibHoi: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, canhBaoDinh: true, ...(batMacDinh || {}) }));
+  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, autoFibHoi: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
   // AN / HIEN chi bao (con mat trong chu thich, kieu TradingView): chi bao bi an van con trong danh sach nhung khong ve; `bat` = bat va khong bi an
   const [an, setAn] = useState({});
   const bat = useMemo(() => {
@@ -1069,6 +1070,15 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     doi();
     window.addEventListener("resize", doi);
     return () => window.removeEventListener("resize", doi);
+  }, []);
+  // Doi ma tu o nhap / watchlist luc dang PHONG TO: trang bieu do dung lai thanh phan, co ngan han (components/OChonMaPhongTo.js) giu bieu do o che do phong to.
+  useEffect(() => {
+    if (!kiemGiuPhongTo()) return;
+    const t = setTimeout(() => {
+      setToanMH(true);
+      xoaGiuPhongTo();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
   useEffect(() => {
     if (!toanMH) return;
@@ -2223,8 +2233,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
 
   // 4a. Diem B (mui ten tim "B") + diem bat day (cham be "Đáy") tren nen gia: moi su kien dat vao nen cung ngay (hoac nen tuan chua ngay do); chi khung Ngay / Tuan.
   const sk = diemSK.ma === ma ? diemSK : null;
-  // Canh bao dinh (lib/canhBaoDinh.js): tinh thang tu cac nen dang hien, chi khung Ngay va chi thanh vien da duyet (cung cach khoa voi diem B / bat day: /api/diem-bieu-do tra khoa = true cho khach).
-  const dsCanhBaoDinh = useMemo(() => (nen && sk && !sk.khoa && !noiNgay && khungTG === "D" ? suKienCanhBaoDinh(nen) : []), [nen, sk, noiNgay, khungTG]);
   useEffect(() => {
     const s = veRef.current;
     if (!s || !s.markersSK) return;
@@ -2239,7 +2247,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     };
     if (bat.diemB) for (const x of sk.b) them(x.ngay, "B");
     if (bat.batDay) for (const x of sk.batDay) them(x.ngay, "day");
-    if (bat.canhBaoDinh) for (const x of dsCanhBaoDinh) ds.push({ time: x.t, kieu: "dinh" });
     const thuTu = (t) => (typeof t === "number" ? t : Date.parse(`${t}T00:00:00Z`));
     ds.sort((a, c) => thuTu(a.time) - thuTu(c.time) || (a.kieu < c.kieu ? -1 : 1));
     const daCo = new Set();
@@ -2251,13 +2258,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       nhan.push(
         d.kieu === "B"
           ? { time: d.time, position: "belowBar", color: m.diemB, shape: "arrowUp", text: "B" }
-          : d.kieu === "dinh"
-            ? { time: d.time, position: "aboveBar", color: m.diemDinh, shape: "arrowDown", text: "Đỉnh" }
-            : { time: d.time, position: "belowBar", color: m.diemDay, shape: "circle", text: "Đáy" }
+          : { time: d.time, position: "belowBar", color: m.diemDay, shape: "circle", text: "Đáy" }
       );
     }
     s.markersSK.setMarkers(nhan);
-  }, [sk, nen, bat.diemB, bat.batDay, bat.canhBaoDinh, dsCanhBaoDinh, noiNgay, kieuMau, ma, catTua]);
+  }, [sk, nen, bat.diemB, bat.batDay, noiNgay, kieuMau, ma, catTua]);
 
   // An / khoa tat ca hinh ve (nut mat / o khoa o thanh ben trai)
   useEffect(() => {
@@ -2549,6 +2554,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           </dl>
         </div>
       )}
+      <DongTienPhienGon ma={ma} />
       {thongTinMa && <ThongTinMaBieuDo ma={ma} du={thongTinMa} />}
       {thongTin && (
         <div className="border-t pt-3" style={{ borderColor: VIEN }}>
@@ -2574,7 +2580,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     conVung && { khoa: "vung", nhan: "Vùng lệnh", mau: XANH, nhom: "Tín hiệu hệ thống", may: "chip-vung", bam: bamBat("vung") },
     !noiNgay && sk && sk.b.length > 0 && { khoa: "diemB", nhan: `Điểm B (${sk.b.length})`, mau: "var(--diem-b)", nhom: "Tín hiệu hệ thống", may: "chip-diemB", bam: bamBat("diemB") },
     !noiNgay && sk && sk.batDay.length > 0 && { khoa: "batDay", nhan: `Bắt đáy (${sk.batDay.length})`, mau: "var(--diem-day)", nhom: "Tín hiệu hệ thống", may: "chip-batDay", bam: bamBat("batDay") },
-    dsCanhBaoDinh.length > 0 && { khoa: "canhBaoDinh", nhan: `Cảnh báo đỉnh (${dsCanhBaoDinh.length})`, mau: "var(--diem-dinh)", nhom: "Tín hiệu hệ thống", may: "chip-canhBaoDinh", bam: bamBat("canhBaoDinh") },
     ...TU_VE.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TU_VE, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...CHI_BAO_PHU.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Chỉ báo phụ (cửa sổ riêng)", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...[...HOMILY_PHU, ...HOMILY_GIA].map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_HOMILY, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
@@ -2626,6 +2631,13 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   return (
     <div ref={rootRef} className={toanMH ? "fixed inset-0 z-[300] flex flex-col overflow-hidden" : "rounded-2xl border overflow-hidden"} style={{ borderColor: VIEN, background: NEN_CARD }}>
       <div className="flex items-center gap-0.5 px-2 py-1 border-b overflow-x-auto flex-nowrap [&>*]:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ borderColor: VIEN }}>
+        {toanMH && (
+          <>
+            <OChonMaPhongTo ma={ma} />
+            <span className="text-sm font-bold px-1.5" style={{ color: TEXT, fontFamily: "var(--font-chu)" }} title={tenMa ?? undefined}>{ma}</span>
+            <span className="w-px h-5 mx-1.5" style={{ background: VIEN }} aria-hidden="true" />
+          </>
+        )}
         <div className="flex items-center" role="tablist" aria-label="Khung thời gian">
           {KHUNG_NHANH.map((k) => {
             const dang = khungTG === k.khoa;
@@ -2682,6 +2694,12 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         {!toanMH && boCucRong && (
           <button type="button" onClick={() => setMoVe((v) => !v)} aria-expanded={moVe || congCu != null} className="md:hidden h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5" style={{ background: moVe || congCu != null ? "rgba(108,92,231,0.22)" : undefined, color: moVe || congCu != null ? TEXT : "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
             <PenLine size={15} strokeWidth={2} /> Công cụ vẽ
+          </button>
+        )}
+        {/* 02/12/2026 (Hieu: "nut phong to de ra do thi cho ve"): o trang ma (khong co thanh ve ben trai) tren may tinh chi co nut phong to nam tit ben phai va hay bi khuat -> them nut "Vẽ" ngay tren thanh cong cu: bam la mo toan man hinh co du cong cu ve. */}
+        {!toanMH && !veDoc && (
+          <button type="button" onClick={() => setToanMH(true)} data-may="toan-man-hinh" title="Vẽ trên biểu đồ: mở toàn màn hình có đủ công cụ vẽ (Esc để thu nhỏ)" className="hidden md:inline-flex h-8 px-2.5 rounded-md text-[13px] cursor-pointer items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
+            <PenLine size={15} strokeWidth={2} /> Vẽ
           </button>
         )}
         {veDoc && (
@@ -3220,7 +3238,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       )}
       {toanMH && (
         <aside className="hidden md:flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto border-l p-3" style={{ borderColor: VIEN }} aria-label="Thông tin mã">
-          <PanelBenPhaiBieuDo ma={ma}>{noiDungThongTin}</PanelBenPhaiBieuDo>
+          <PanelBenPhaiBieuDo ma={ma} phongTo>{noiDungThongTin}</PanelBenPhaiBieuDo>
           <p className="text-[11px] leading-relaxed" style={{ color: MUTED }}>Esc: thu nhỏ. Chỉ để tham khảo, không phải khuyến nghị mua bán.</p>
         </aside>
       )}

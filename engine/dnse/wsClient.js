@@ -38,7 +38,7 @@ export function taoAuthMessage(apiKey, apiSecret, { now = Date.now(), nanos = pr
  * @param {(loi:Error)=>void} [tuyChon.onLoi] - loi tu server (vd auth that bai).
  * @returns {{ subscribe(kenhMoi:{name:string,symbols:string[]}[]):void, dong():void }}
  */
-export function ketNoiWebSocketDNSE({ apiKey, apiSecret }, { kenh = [], onData, onTrangThai, onLoi } = {}) {
+export function ketNoiWebSocketDNSE({ apiKey, apiSecret }, { kenh = [], onData, onTrangThai, onLoi, onKetNoiLai } = {}) {
   if (!apiKey || !apiSecret) throw new Error("Thieu apiKey/apiSecret DNSE - phai truyen tu bien moi truong, khong duoc hardcode.");
   if (typeof WebSocket === "undefined") {
     throw new Error("Moi truong Node hien tai khong co WebSocket toan cuc (can Node 22+). Chay `node -v` de kiem tra phien ban.");
@@ -49,6 +49,7 @@ export function ketNoiWebSocketDNSE({ apiKey, apiSecret }, { kenh = [], onData, 
   let dongChuDinh = false;
   let laDoPing = null;
   let doiBackoffMs = 1000;
+  let daTungXacThuc = false;
 
   const ghiLog = (chuoi) => onTrangThai?.(chuoi);
   const guiJson = (doi) => {
@@ -94,6 +95,9 @@ export function ketNoiWebSocketDNSE({ apiKey, apiSecret }, { kenh = [], onData, 
         doiBackoffMs = 1000; // ket noi + auth on -> reset backoff cho lan mat ket noi tiep theo
         batDauTuPing();
         if (dsKenhDaDangKy.length > 0) guiJson({ action: "subscribe", channels: dsKenhDaDangKy });
+        // noi lai SAU KHI DA TUNG xac thuc: trong luc rot ket noi da mat tick -> bao cho ben dung (dong tien: bu lai tu REST)
+        if (daTungXacThuc) onKetNoiLai?.();
+        daTungXacThuc = true;
         return;
       }
       if (action === "subscribed" || action === "unsubscribed") {

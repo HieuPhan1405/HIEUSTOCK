@@ -79,23 +79,34 @@ export default function DongTienThiTruong() {
   const [d, setD] = useState({ trangThai: "tai", du: null, loi: null });
   useEffect(() => {
     let dung = false;
-    const tai = async () => {
+    let henThuLai = null;
+    // Loi tam thoi (may chu 500, mang chap chon): GIU so dang hien + bao nho + thu lai sau 5 giay, khong coi la "chua co du lieu" va xoa sach so (02/12/2026).
+    const baoLoi = () => {
+      if (dung) return;
+      setD((c) => ({ ...c, trangThai: c.du ? c.trangThai : "loi", loi: c.du ? "Mất kết nối tạm thời, đang thử lại…" : "Chưa tải được dòng tiền, đang thử lại…" }));
+      clearTimeout(henThuLai);
+      henThuLai = setTimeout(tai, 5000);
+    };
+    async function tai() {
       try {
         const r = await fetch("/api/dong-tien", { cache: "no-store" });
         if (dung) return;
         if (r.status === 401) return setD({ trangThai: "khoa", du: null, loi: null });
-        const j = await r.json();
-        if (j.trangThai === "khoa") return setD({ trangThai: "khoa", du: null, loi: null });
-        setD({ trangThai: j.du ? "co" : "rong", du: j.du ?? null, loi: j.loi ?? null });
+        const j = await r.json().catch(() => null);
+        if (dung) return;
+        if (j?.trangThai === "khoa") return setD({ trangThai: "khoa", du: null, loi: null });
+        if (!r.ok || j?.trangThai !== "ok") return baoLoi();
+        setD({ trangThai: j.du ? "co" : "rong", du: j.du ?? null, loi: null });
       } catch {
-        if (!dung) setD((c) => ({ ...c, loi: "Không tải được dữ liệu dòng tiền" }));
+        baoLoi();
       }
-    };
+    }
     tai();
     const t = setInterval(() => document.visibilityState === "visible" && tai(), CHU_KY_MS);
     return () => {
       dung = true;
       clearInterval(t);
+      clearTimeout(henThuLai);
     };
   }, []);
 
@@ -117,7 +128,7 @@ export default function DongTienThiTruong() {
       {d.trangThai === "tai" && <p className="text-sm" style={{ color: MUTED }}>Đang tải…</p>}
       {d.trangThai === "khoa" && <p className="text-sm" style={{ color: MUTED }}>Đăng nhập tài khoản đã được duyệt để xem dòng tiền thời gian thực.</p>}
       {d.trangThai === "rong" && <p className="text-sm" style={{ color: MUTED }}>Chưa có dữ liệu. Dịch vụ dòng tiền chạy trong giờ giao dịch (9h–15h, thứ 2–6) cùng engine thời gian thực.</p>}
-      {d.loi && d.trangThai !== "khoa" && <p className="text-sm" style={{ color: DO }}>{d.loi}</p>}
+      {d.loi && d.trangThai !== "khoa" && <p className="text-sm" style={{ color: MUTED }}>{d.loi}</p>}
 
       {du && (
         <>

@@ -6,6 +6,7 @@ import { Plus, X } from "lucide-react";
 import { useDanhSachTheoDoi, thaoTacDanhSach } from "@/lib/danhSachTheoDoiClient";
 import { ID_CHINH } from "@/lib/danhSachTheoDoiThuan";
 import { fmt } from "@/components/dungChung";
+import { ghiGiuPhongTo } from "@/components/OChonMaPhongTo";
 
 const VIEN = "var(--vien)";
 const MUTED = "var(--mo)";
@@ -20,7 +21,8 @@ const mauDoi = (d) => (d == null ? MUTED : d > 0 ? "var(--xanh)" : d < 0 ? "var(
 
 // KHUNG BEN PHAI trang Bieu do (kieu FireAnt): 2 tab - "Thong tin ma" (noi dung truyen vao) va "Watchlist" (danh sach theo doi + gia / % doi gan thoi gian thuc, bam ma de doi bieu do).
 // Thanh vien: chon 1 trong cac danh sach theo doi cua minh, them / bo ma ngay tai day. Khach: danh sach goi y co dinh.
-export default function PanelBenPhaiBieuDo({ ma, children }) {
+// phongTo: dang xem phong to -> bam ma trong watchlist giu bieu do o che do phong to (xem components/OChonMaPhongTo.js).
+export default function PanelBenPhaiBieuDo({ ma, children, phongTo = false }) {
   const [tab, setTab] = useState("tt");
   useEffect(() => {
     const t = setTimeout(() => {
@@ -48,12 +50,12 @@ export default function PanelBenPhaiBieuDo({ ma, children }) {
         {nut("tt", "Thông tin mã")}
         {nut("wl", "Watchlist")}
       </div>
-      {tab === "tt" ? children : <Watchlist ma={ma} />}
+      {tab === "tt" ? children : <Watchlist ma={ma} phongTo={phongTo} />}
     </>
   );
 }
 
-function Watchlist({ ma }) {
+function Watchlist({ ma, phongTo }) {
   const { daTai, danhSach } = useDanhSachTheoDoi();
   const [idChon, setIdChon] = useState(null);
   const [gia, setGia] = useState({});
@@ -134,7 +136,7 @@ function Watchlist({ ma }) {
           const dangXem = m === ma;
           return (
             <div key={m} className="group relative flex items-center gap-2 px-3 py-2" style={{ borderColor: "var(--vien-nhe)", background: dangXem ? "rgba(108,92,231,0.12)" : undefined }}>
-              <Link href={`/bieu-do?ma=${m}`} className="min-w-0 flex-1" aria-current={dangXem ? "true" : undefined}>
+              <Link href={`/bieu-do?ma=${m}`} onClick={phongTo ? ghiGiuPhongTo : undefined} className="min-w-0 flex-1" aria-current={dangXem ? "true" : undefined}>
                 <span className="block text-sm font-bold" style={sans}>
                   {m}
                 </span>
@@ -142,7 +144,7 @@ function Watchlist({ ma }) {
                   {g?.ten ?? " "}
                 </span>
               </Link>
-              <Link href={`/bieu-do?ma=${m}`} className="text-right shrink-0" tabIndex={-1} aria-hidden="true">
+              <Link href={`/bieu-do?ma=${m}`} onClick={phongTo ? ghiGiuPhongTo : undefined} className="text-right shrink-0" tabIndex={-1} aria-hidden="true">
                 <span className="block text-sm font-bold tabular-nums" style={{ ...sans, color: mauDoi(tang) }}>
                   {g?.gia != null ? fmt(g.gia) : "—"}
                 </span>

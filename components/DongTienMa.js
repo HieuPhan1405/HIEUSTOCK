@@ -113,26 +113,37 @@ function CoLenh({ ten, g, mo }) {
 }
 
 export default function DongTienMa({ ma }) {
-  const [d, setD] = useState({ trangThai: "tai", du: null });
+  const [d, setD] = useState({ trangThai: "tai", du: null, loi: null });
   useEffect(() => {
     let dung = false;
-    const tai = async () => {
+    let henThuLai = null;
+    // Loi tam thoi (May chu 500, mang chap chon, DB ngu): GIU so dang hien, chi bao nho + thu lai sau 5 giay. Truoc day moi loi deu bi hieu la "chua co du lieu" va xoa sach so dang hien (02/12/2026).
+    const baoLoi = () => {
+      if (dung) return;
+      setD((c) => (c.du ? { ...c, loi: "Mất kết nối tạm thời, đang thử lại…" } : { trangThai: "loi", du: null, loi: "Chưa tải được dòng tiền, đang thử lại…" }));
+      clearTimeout(henThuLai);
+      henThuLai = setTimeout(tai, 5000);
+    };
+    async function tai() {
       try {
         const r = await fetch(`/api/dong-tien?ma=${encodeURIComponent(ma)}`, { cache: "no-store" });
         if (dung) return;
-        if (r.status === 401) return setD({ trangThai: "khoa", du: null });
-        const j = await r.json();
-        if (j.trangThai === "khoa") return setD({ trangThai: "khoa", du: null });
-        setD({ trangThai: j.du ? "co" : "rong", du: j.du ?? null });
+        if (r.status === 401) return setD({ trangThai: "khoa", du: null, loi: null });
+        const j = await r.json().catch(() => null);
+        if (dung) return;
+        if (j?.trangThai === "khoa") return setD({ trangThai: "khoa", du: null, loi: null });
+        if (!r.ok || j?.trangThai !== "ok") return baoLoi();
+        setD({ trangThai: j.du ? "co" : "rong", du: j.du ?? null, loi: null });
       } catch {
-        /* giu du lieu cu */
+        baoLoi();
       }
-    };
+    }
     tai();
     const t = setInterval(() => document.visibilityState === "visible" && tai(), CHU_KY_MS);
     return () => {
       dung = true;
       clearInterval(t);
+      clearTimeout(henThuLai);
     };
   }, [ma]);
 
@@ -148,6 +159,7 @@ export default function DongTienMa({ ma }) {
       </div>
       {d.trangThai === "khoa" && <p className="text-sm" style={{ color: MUTED }}>Đăng nhập tài khoản đã được duyệt để xem dòng tiền thời gian thực của mã này.</p>}
       {d.trangThai === "rong" && <p className="text-sm" style={{ color: MUTED }}>Chưa có dữ liệu dòng tiền cho {ma} (dịch vụ chạy trong giờ giao dịch, thứ 2–6).</p>}
+      {d.loi && d.trangThai !== "khoa" && <p className="text-sm" style={{ color: MUTED }}>{d.loi}</p>}
       {du && t && (
         <>
           <p className="text-xs mb-3" style={{ color: MUTED }}>
