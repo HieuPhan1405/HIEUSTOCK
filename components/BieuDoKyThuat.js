@@ -13,7 +13,7 @@ import { thamSo, kieuNet, hexRgba, nhanDong, docLuuTru, ghiLuuTru, CO_CAI_DAT } 
 import CaiDatChiBao from "@/components/CaiDatChiBao";
 import { liquidityTrap } from "@/lib/liquidityTrap";
 import { avpt } from "@/lib/avpt";
-import { phanKyRSI, phanKyRSISom } from "@/lib/phanKyRSI";
+import { phanKyRSI, phanKyRSISom, phanKyRSIXa } from "@/lib/phanKyRSI";
 import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
 import { vungCungCau, chonVungDeVe } from "@/lib/vungCungCau";
 import { duongXuHuong, giaDuong, vachDoiVai, fiboHaiChieu, laCoPhieu, thanhKhoanTB20, NEN_TOI_THIEU, GTGD_TOI_THIEU } from "@/lib/tuVe3TrongMot";
@@ -227,6 +227,8 @@ const CHI_BAO_PK = { khoa: "phanKy", nhan: "RSI phân kỳ", mau: "#34D399" };
 const SO_PK_HIEN = 8; // chi ve SO_PK_HIEN phan ky gan nhat moi loai (tranh roi bieu do)
 const SO_PK_SOM_HIEN = 3; // phan ky SOM (mau vang): chi ve 3 cai gan nhat moi loai
 const MAU_PK_SOM = "#FBBF24";
+const SO_PK_XA_HIEN = 3; // phan ky XA (xanh da troi, net dut dai): 2 day / dinh KHONG lien ke, chi ve 3 cai gan nhat moi loai
+const MAU_PK_XA = "#38BDF8";
 const CHIEU_CAO_PHU = 140;
 
 // Bieu tuong Fibonacci thoai lui (4 vach ngang + duong cheo net dut) - lucide khong co
@@ -1001,6 +1003,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const phanKySom = useMemo(() => {
     if (!nen || nen.length < 60) return [];
     return phanKyRSISom(nen.map((b) => ({ h: b.h, l: b.l, c: b.c })), rsi(nen.map((b) => b.c), 14), { k: 2 });
+  }, [nen]);
+  // Phan ky XA (02/12/2026): so day / dinh moi voi MOI day / dinh truoc trong 15-60 nen (khong chi cai sat truoc), ve xanh da troi net dut dai, nhan "PK↑ xa" / "PK↓ xa" (xem lib/phanKyRSI.js phanKyRSIXa)
+  const phanKyXa = useMemo(() => {
+    if (!nen || nen.length < 60) return [];
+    return phanKyRSIXa(nen.map((b) => ({ h: b.h, l: b.l, c: b.c })), rsi(nen.map((b) => b.c), 14), { k: 2 });
   }, [nen]);
   // MAU HINH GIA (lib/mauHinh.js): nhan dien tren nen dang hien (ngay / tuan); bam chip "Mẫu hình" de tu ve len bieu do, bam tung mau hinh de xem hinh khac.
   const dsMauHinh = useMemo(() => {
@@ -2019,6 +2026,18 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           doanSom(o, e.rsi1, e.rsi2);
           if (!nhan.some((m) => m.time === nen[e.i2].t)) nhan.push({ time: nen[e.i2].t, position: e.loai === "tang" ? "belowBar" : "aboveBar", color: MAU_PK_SOM, shape: e.loai === "tang" ? "arrowUp" : "arrowDown", text: e.loai === "tang" ? "PK↑?" : "PK↓?" });
         }
+        // PK XA (xanh da troi, net dut dai): 2 day / dinh khong lien ke, co day / dinh nho nam giua lam dut chuoi "so voi cai sat truoc"
+        const xaGan = [...phanKyXa.filter((e) => e.loai === "tang").slice(-SO_PK_XA_HIEN), ...phanKyXa.filter((e) => e.loai === "giam").slice(-SO_PK_XA_HIEN)];
+        for (const e of xaGan) {
+          const doanXa = (o2, y1, y2) => {
+            const dg = s.chart.addSeries(LineSeries, { color: MAU_PK_XA, lineWidth: 2, lineStyle: LineStyle.LargeDashed, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }, o2);
+            dg.setData([{ time: nen[e.i1].t, value: y1 }, { time: nen[e.i2].t, value: y2 }]);
+            s.phu.push(dg);
+          };
+          doanXa(0, e.gia1, e.gia2);
+          doanXa(o, e.rsi1, e.rsi2);
+          if (!nhan.some((m) => m.time === nen[e.i2].t)) nhan.push({ time: nen[e.i2].t, position: e.loai === "tang" ? "belowBar" : "aboveBar", color: MAU_PK_XA, shape: e.loai === "tang" ? "arrowUp" : "arrowDown", text: e.loai === "tang" ? "PK↑ xa" : "PK↓ xa" });
+        }
         nhan.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
         s.markersPK.setMarkers(nhan);
       } else {
@@ -2190,7 +2209,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     const panes = s.chart.panes();
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3.2 : 1));
     s.lopVe?.datCuaSo(cuaSoVe);
-  }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.hmDE, bat.hmKDJ, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, nen, caiDat]);
+  }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.hmDE, bat.hmKDJ, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, phanKyXa, nen, caiDat]);
 
   // 4. Vung lenh + diem MUA.
   useEffect(() => {
@@ -3225,7 +3244,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       <GiaiThichThem nhanMo="Ghi chú dữ liệu và chỉ báo">
         <p style={{ color: MUTED }}>
         Giá đã điều chỉnh cổ tức/thưởng cổ phiếu (giống dữ liệu AmiBroker), khối lượng khớp lệnh; chỉ báo tính giống hệ thống tín hiệu (Ichimoku 9-17-33, mây dịch 26
-        phiên, đường cân bằng dài hạn 65/129); EMA, Bollinger, RSI, MACD, Stochastic là chỉ báo tham khảo thông dụng. RSI phân kỳ (PK↑ đáy sau thấp hơn nhưng RSI cao hơn; PK↓ đỉnh sau cao hơn nhưng RSI thấp hơn) chỉ xác nhận sau 2 nến (màu xanh / đỏ); nét đứt MÀU VÀNG PK↑? / PK↓? là phân kỳ SỚM: ít điều kiện hơn (RSI chỉ cần cao hơn đáy trước, không cần ≤ 40) hoặc đáy / đỉnh mới chưa đủ 2 nến xác nhận, dễ báo sai hơn. Cả hai chỉ là điều kiện tham khảo, không phải tín hiệu mua bán: thống kê 390 mã cho thấy không có lợi thế riêng lẻ. Volume Profile là ước lượng: khối lượng mỗi nến chia đều theo khoảng giá của nến đó (dùng nến 1 giờ khi có, từ khoảng 10/2023; trước đó dùng nến của biểu đồ), không phải dữ liệu khớp lệnh theo từng mức giá. Hỗ trợ / Kháng cự (KL) là các vùng giá có khối lượng giao dịch lớn trong khoảng 6 tháng gần nhất (nét đậm = vùng lớn), chỉ để tham khảo: kiểm tra lịch sử cho thấy giá giữ được ở các mức này khoảng một nửa số lần. Hình vẽ lưu trên trình duyệt này theo từng mã và khung thời gian. Trong phiên, nến hôm nay cập nhật theo giá khớp thực tế, web tự làm mới mỗi 30 giây, không dùng để đặt lệnh khớp từng giây.
+        phiên, đường cân bằng dài hạn 65/129); EMA, Bollinger, RSI, MACD, Stochastic là chỉ báo tham khảo thông dụng. RSI phân kỳ (PK↑ đáy sau thấp hơn nhưng RSI cao hơn; PK↓ đỉnh sau cao hơn nhưng RSI thấp hơn) chỉ xác nhận sau 2 nến (màu xanh / đỏ); nét đứt MÀU VÀNG PK↑? / PK↓? là phân kỳ SỚM: ít điều kiện hơn (RSI chỉ cần cao hơn đáy trước, không cần ≤ 40) hoặc đáy / đỉnh mới chưa đủ 2 nến xác nhận, dễ báo sai hơn. Nét đứt dài MÀU XANH DA TRỜI PK↑ xa / PK↓ xa là phân kỳ XA: so với đáy / đỉnh cách 15–60 nến chứ không chỉ cái sát trước, nên bắt được ca có một đáy / đỉnh nhỏ nằm giữa (cần giá chênh ≥ 2% và RSI chênh ≥ 3 điểm). Cả ba chỉ là điều kiện tham khảo, không phải tín hiệu mua bán: thống kê 390 mã cho thấy không có lợi thế riêng lẻ rõ rệt (phân kỳ xa nghiêng nhẹ đúng chiều nhưng chưa đủ ý nghĩa thống kê). Volume Profile là ước lượng: khối lượng mỗi nến chia đều theo khoảng giá của nến đó (dùng nến 1 giờ khi có, từ khoảng 10/2023; trước đó dùng nến của biểu đồ), không phải dữ liệu khớp lệnh theo từng mức giá. Hỗ trợ / Kháng cự (KL) là các vùng giá có khối lượng giao dịch lớn trong khoảng 6 tháng gần nhất (nét đậm = vùng lớn), chỉ để tham khảo: kiểm tra lịch sử cho thấy giá giữ được ở các mức này khoảng một nửa số lần. Hình vẽ lưu trên trình duyệt này theo từng mã và khung thời gian. Trong phiên, nến hôm nay cập nhật theo giá khớp thực tế, web tự làm mới mỗi 30 giây, không dùng để đặt lệnh khớp từng giây.
         </p>
       </GiaiThichThem>
       </div>

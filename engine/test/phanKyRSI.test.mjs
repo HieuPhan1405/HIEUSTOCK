@@ -1,5 +1,5 @@
 // Test tay cho lib/phanKyRSI.js. Chay: node engine/test/phanKyRSI.test.mjs
-import { phanKyRSI, phanKyRSISom, gopNenTuan } from "../../lib/phanKyRSI.js";
+import { phanKyRSI, phanKyRSISom, phanKyRSIXa, gopNenTuan } from "../../lib/phanKyRSI.js";
 
 let loi = 0;
 const ok = (ten, dk, them = "") => {
@@ -44,6 +44,57 @@ const rsiCho = rsiArr.slice(0, 18);
 ok("day moi nhat chua du k nen -> khong phan ky chat", phanKyRSI(nenCho, rsiCho, { k: 3 }).filter((e) => e.loai === "tang").length === 0);
 const somCho = phanKyRSISom(nenCho, rsiCho, { k: 3 }).filter((e) => e.loai === "tang");
 ok("... nhung co phan ky SOM dang cho xac nhan", somCho.length === 1 && somCho[0].i2 === 15 && somCho[0].choXacNhan === true, JSON.stringify(somCho));
+
+
+// PHAN KY XA (02/12/2026): ca ACB — day 1 (i=10, gia 20,15, RSI 26) -> day nho giua (i=30, gia 20,05, RSI 37) -> day 2 (i=45, gia 19,35, RSI 32).
+// So voi day SAT TRUOC (i=30) thi RSI thap hon -> chat / som khong bat; so voi day 1 (cach 35 nen) la phan ky xa.
+const nenXa = [], rsiXa = [];
+for (let i = 0; i < 60; i++) {
+  let l = 21, rs = 50;
+  if (i === 10) { l = 20.15; rs = 26; }
+  else if (i === 30) { l = 20.05; rs = 37; }
+  else if (i === 45) { l = 19.35; rs = 32; }
+  nenXa.push({ h: l + 0.4, l, c: l + 0.2 });
+  rsiXa.push(rs);
+}
+const xa = phanKyRSIXa(nenXa, rsiXa, { k: 2 }).filter((e) => e.loai === "tang");
+ok("phan ky xa: bat duoc cap day 10 -> day 45 (cach 35 nen)", xa.length === 1 && xa[0].i1 === 10 && xa[0].i2 === 45 && xa[0].xacNhan === 47, JSON.stringify(xa));
+ok("... trong khi phan ky chat khong bat (day sat truoc co RSI cao hon)", phanKyRSI(nenXa, rsiXa, { k: 2 }).filter((e) => e.loai === "tang").length === 0);
+ok("... va phan ky som cung khong bat", phanKyRSISom(nenXa, rsiXa, { k: 2 }).filter((e) => e.loai === "tang" && e.i2 === 45).length === 0);
+// co nen o giua thung xuong duoi day 2 -> day 2 khong con la day thap nhat tu day 1 -> khong tinh
+const nenThung = nenXa.map((b, i) => (i === 38 ? { h: 19.5, l: 19.0, c: 19.2 } : b));
+const rsiThung = rsiXa.map((v, i) => (i === 38 ? 20 : v));
+ok("nen giua thung xuong duoi day 2 -> khong phan ky xa 10 -> 45", phanKyRSIXa(nenThung, rsiThung, { k: 2 }).filter((e) => e.loai === "tang" && e.i1 === 10 && e.i2 === 45).length === 0);
+// gia chenh qua it (< 2%) -> khong tinh
+const nenIt = nenXa.map((b, i) => (i === 45 ? { h: 20.4, l: 20.0, c: 20.2 } : b));
+ok("gia chenh < 2% -> khong phan ky xa", phanKyRSIXa(nenIt, rsiXa, { k: 2 }).filter((e) => e.loai === "tang").length === 0);
+// RSI chenh < 3 diem -> khong tinh
+const rsiIt = rsiXa.map((v, i) => (i === 45 ? 28 : v));
+ok("RSI chenh < 3 diem -> khong phan ky xa", phanKyRSIXa(nenXa, rsiIt, { k: 2 }).filter((e) => e.loai === "tang").length === 0);
+// cach nhau < 15 nen -> khong tinh (2 day cach 10 nen)
+const nenGan = [], rsiGan = [];
+for (let i = 0; i < 40; i++) {
+  let l = 21, rs = 50;
+  if (i === 10) { l = 20.15; rs = 26; }
+  else if (i === 20) { l = 19.35; rs = 32; }
+  nenGan.push({ h: l + 0.4, l, c: l + 0.2 });
+  rsiGan.push(rs);
+}
+ok("hai day cach 10 nen (< 15) -> khong phan ky xa", phanKyRSIXa(nenGan, rsiGan, { k: 2 }).filter((e) => e.loai === "tang").length === 0);
+// day 2 da la phan ky chat (hai day lien ke) -> khong lap lai o loai xa
+ok("cap lien ke da la phan ky chat -> khong lap o loai xa", phanKyRSIXa(nen, rsiArr, { k: 3 }).filter((e) => e.loai === "tang").length === 0);
+// Doi xung: phan ky GIAM xa — dinh 1 (i=10, 22, RSI 78) -> dinh nho giua (i=30, 21.5, RSI 65) -> dinh 2 (i=45, 23, RSI 70)
+const nenDinh = [], rsiDinh = [];
+for (let i = 0; i < 60; i++) {
+  let h = 20, rs = 50;
+  if (i === 10) { h = 22; rs = 78; }
+  else if (i === 30) { h = 21.9; rs = 65; }
+  else if (i === 45) { h = 23; rs = 70; }
+  nenDinh.push({ h, l: h - 0.4, c: h - 0.2 });
+  rsiDinh.push(rs);
+}
+const xaG = phanKyRSIXa(nenDinh, rsiDinh, { k: 2 }).filter((e) => e.loai === "giam");
+ok("phan ky xa GIAM: dinh 10 -> dinh 45", xaG.length === 1 && xaG[0].i1 === 10 && xaG[0].i2 === 45, JSON.stringify(xaG));
 
 // Gop tuan: 2026-10-12 (thu hai) .. 2026-10-16 (thu sau) la 1 tuan; 2026-10-19 la tuan sau
 const w = gopNenTuan([
