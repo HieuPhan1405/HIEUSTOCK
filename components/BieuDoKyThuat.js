@@ -6,7 +6,7 @@ import GiaiThichThem from "@/components/GiaiThichThem";
 import { createChart, createTextWatermark, createSeriesMarkers, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, PriceScaleMode } from "lightweight-charts";
 import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings } from "lucide-react";
 import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuongLai, tinhCanBang, trungBinhDon, THAM_SO_MAC_DINH } from "@/lib/chiBaoKyThuat";
-import { ema, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
+import { ema, emaChuoi, wma, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
 import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
 import { bankerRhythm } from "@/lib/bankerRhythm";
 import { thamSo, kieuNet, hexRgba, nhanDong, docLuuTru, ghiLuuTru, CO_CAI_DAT } from "@/lib/caiDatChiBao";
@@ -520,6 +520,7 @@ function tinhChiBaoPhu(nen, cd, cvdThat = null) {
     return kq;
   };
   const close = nen.map((b) => b.c);
+  const rsiMang = rsi(close, tR.n);
   const bars = nen.map((b) => ({ h: b.h, l: b.l, c: b.c }));
   const bb = bollinger(close, tB.n, tB.k);
   const mc = macd(close, tM.nhanh, tM.cham, tM.tinHieu);
@@ -603,7 +604,10 @@ function tinhChiBaoPhu(nen, cd, cvdThat = null) {
     bbMid: dong(bb.mid),
     bbDuoi: dong(bb.duoi),
     bbBand: nen.map((b, i) => (bb.tren[i] == null ? null : { time: b.t, a: bb.tren[i], b: bb.duoi[i] })).filter(Boolean),
-    rsi: dong(rsi(close, tR.n)),
+    rsi: dong(rsiMang),
+    // 02/12/2026: EMA 9 va WMA 45 TINH TREN DUONG RSI (ve chung khung RSI)
+    rsiEma: dong(emaChuoi(rsiMang, tR.emaN)),
+    rsiWma: dong(wma(rsiMang, tR.wmaN)),
     macd: dong(mc.macd),
     signal: dong(mc.signal),
     hist: mc.hist.map((v, i) => (v == null ? null : { time: nen[i].t, value: v, color: v >= 0 ? "rgba(34,197,94,0.6)" : "rgba(239,68,68,0.6)" })).filter(Boolean),
@@ -2006,6 +2010,9 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const kR = kieuNet(caiDat, "rsi", "rsi"), tR = thamSo(caiDat, "rsi");
       const sr = dong(kR.mau, cp.rsi, o, { title: nhanDong("rsi", caiDat, "RSI 14"), lineWidth: kR.day, visible: kR.hien, ...khoang0_100 });
       ghiCua("rsi", sr);
+      const kRE = kieuNet(caiDat, "rsi", "ema"), kRW = kieuNet(caiDat, "rsi", "wma");
+      dong(kRW.mau, cp.rsiWma, o, { title: `WMA ${tR.wmaN}`, lineWidth: kRW.day, visible: kRW.hien, ...khoang0_100 });
+      dong(kRE.mau, cp.rsiEma, o, { title: `EMA ${tR.emaN}`, lineWidth: kRE.day, visible: kRE.hien, ...khoang0_100 });
       vach(sr, tR.mua, "rgba(239,68,68,0.6)");
       vach(sr, tR.ban, "rgba(34,197,94,0.6)");
       // RSI phan ky: noi 2 day (hoac 2 dinh) tren gia va tren RSI, danh dau nen dinh / day thu hai

@@ -99,5 +99,16 @@ ok("CVD: delta moi nen nam trong [-V, +V]", cvd(Array.from({ length: 200 }, (_, 
 const cv5 = cvd([{ h: 10, l: 8, c: 10, v: 100 }, { h: 10, l: 8, c: 10, v: 100 }, { h: 10, l: 8, c: 10, v: 100 }], { deltaGoc: [null, -30, 40] });
 ok("CVD: delta that thay cho xap xi o nen co du lieu (100, 70, 110), nen null giu xap xi", gan(cv5.delta[0], 100) && gan(cv5.delta[1], -30) && gan(cv5.delta[2], 40) && gan(cv5.cvd[2], 110), JSON.stringify(cv5.cvd));
 
+// EMA / WMA tren chuoi co null o dau (duong RSI) - 02/12/2026
+{
+  const { emaChuoi, wma } = await import("../../lib/chiBaoPhu.js");
+  const a = [null, null, 1, 2, 3, 4, 5];
+  const e = emaChuoi(a, 3);
+  ok("emaChuoi: bo qua null dau, nen dau = TB 3 gia tri dau (2), sau do EMA k=0,5", e[0] === null && e[3] === null && gan(e[4], 2) && gan(e[5], 3) && gan(e[6], 4), JSON.stringify(e));
+  const w = wma(a, 3);
+  ok("wma 3: (1*1+2*2+3*3)/6 = 2,333; null khi cua so co null", w[3] === null && gan(w[4], 14 / 6) && gan(w[6], (3 + 8 + 15) / 6), JSON.stringify(w));
+  ok("emaChuoi toan null -> toan null", emaChuoi([null, null], 3).every((v) => v === null));
+}
+
 console.log(loi === 0 ? "TAT CA DAT" : `${loi} LOI`);
 process.exit(loi === 0 ? 0 : 1);
