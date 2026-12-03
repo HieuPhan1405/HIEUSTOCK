@@ -1105,3 +1105,7 @@ html.cs-dang-chup .cs-cung {
 @media (min-width: 1280px) and (max-width: 1535px) {
   .cs-loc-trai, .cs-loc-trai.mo { width: 252px; }
 }
+
+/* Da khung (03/12/2026): vach keo doi kich co o - hien net tim khi re chuot / chon bang ban phim */
+.cs-vach-keo:hover .cs-vach-keo-net, .cs-vach-keo:focus-visible .cs-vach-keo-net { background: var(--tim-chu); }
+.cs-vach-keo:hover .cs-vach-keo-net { opacity: .75; }

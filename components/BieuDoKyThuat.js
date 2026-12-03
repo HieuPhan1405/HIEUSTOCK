@@ -808,7 +808,7 @@ function danhDauTuongTac(ref) {
 }
 
 // khungMacDinh / batMacDinh (14/11/2026, trang /phai-sinh): khung thoi gian va bo chi bao bat san khi mo (vd VN30F1M mo khung 5 phut + EMA / Bollinger / VWAP / RSI / MFI).
-export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua = null, chieuCao = 540, thongTin = null, layDayManHinh = false, truCao = 330, boCucRong = false, thongTinMa = null, khungMacDinh = "D", batMacDinh = null, dongBo = null, dongBoZoom = null, veTrai = false }) {
+export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua = null, chieuCao = 540, thongTin = null, layDayManHinh = false, truCao = 330, boCucRong = false, thongTinMa = null, khungMacDinh = "D", batMacDinh = null, dongBo = null, dongBoZoom = null, veTrai = false, caoCoDinh = null }) {
   const khungRef = useRef(null);
   const nenHienRef = useRef(null);
   const idDongBoRef = useRef(++demODongBo);
@@ -1109,7 +1109,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     lop._xong();
   };
   const caoGoc = layDayManHinh ? Math.max(chieuCao, caoManHinh - truCao) : chieuCao; // trang Bieu do: bieu do cao toi sat day man hinh thay vi co dinh (truCao = phan dau trang + thanh cong cu phia tren bieu do)
-  const chieuCaoTong = caoGoc + soPhu * CHIEU_CAO_PHU;
+  // caoCoDinh (03/12/2026, trang Da khung keo doi kich co o): TONG chieu cao vung ve co dinh, cac khung chi bao phu chia theo ti le (setStretchFactor) thay vi cong them 140px moi khung
+  const chieuCaoTong = caoCoDinh != null ? Math.max(120, caoCoDinh) : caoGoc + soPhu * CHIEU_CAO_PHU;
 
   useEffect(() => {
     const doi = () => setCaoManHinh(window.innerHeight);
