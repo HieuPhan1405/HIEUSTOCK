@@ -9,7 +9,7 @@ import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuong
 import { ema, emaChuoi, wma, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
 import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
 import { bankerRhythm } from "@/lib/bankerRhythm";
-import { thamSo, kieuNet, hexRgba, nhanDong, docLuuTru, ghiLuuTru, CO_CAI_DAT } from "@/lib/caiDatChiBao";
+import { thamSo, kieuNet, hexRgba, nhanDong, docLuuTru, ghiLuuTru, CO_CAI_DAT, datThamSo, SONG_NHO, SONG_LON } from "@/lib/caiDatChiBao";
 import CaiDatChiBao from "@/components/CaiDatChiBao";
 import { liquidityTrap } from "@/lib/liquidityTrap";
 import { avpt } from "@/lib/avpt";
@@ -881,6 +881,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
   };
   const khoaThamSo = useMemo(() => JSON.stringify(caiDat.thamSo), [caiDat.thamSo]);
+  // Auto Fib Extension: song nho (nhu TradingView, Depth 10) / song lon (zigzag loc nhip nho theo ATR) - nut chon tren chu giai + hop cai dat (04/12/2026)
+  const songLonFib = thamSo(caiDat, "autoFib").song === SONG_LON;
   // DIEM B (mua phuc hoi) + DIEM BAT DAY cua ma nay (chi thanh vien da duyet - xem /api/diem-bieu-do), ve thanh mui ten tren nen gia (khung Ngay / Tuan).
   const [diemSK, setDiemSK] = useState({ ma: "", b: [], batDay: [], khoa: true });
   const [congCu, setCongCuState] = useState(null); // cong cu ke ve dang chon (null = con tro)
@@ -2407,14 +2409,16 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           const res = goc();
           const e = giaFibRef.khoang;
           if (!res || !e) return res;
-          return { ...res, priceRange: { minValue: Math.min(res.priceRange.minValue, e[0]), maxValue: Math.max(res.priceRange.maxValue, e[1]) } };
+          // 04/12/2026: keo rong toi da 0,6 lan khoang gia dang thay moi phia - song lon (VD VHM muc 2,618 = 7,97) khong ep nen thanh vach mong; muc xa hon van ve, keo truc gia de xem
+          const lo = res.priceRange.minValue, hi = res.priceRange.maxValue, du = (hi - lo) * 0.6;
+          return { ...res, priceRange: { minValue: Math.min(lo, Math.max(e[0], lo - du)), maxValue: Math.max(hi, Math.min(e[1], hi + du)) } };
         },
       });
     };
     const ds = [];
     let khoangFib = null;
     if (nen && nen.length >= 40 && bat.autoFib) {
-      const r = autoFibExt(nen.map((b) => b.h), nen.map((b) => b.l), { depth: 10 });
+      const r = autoFibExt(nen.map((b) => b.h), nen.map((b) => b.l), { depth: 10, close: nen.map((b) => b.c), locSong: songLonFib });
       if (r && nen[r.A.i] && nen[r.B.i] && nen[r.C.i]) {
         // 29/11/2026 (Hieu: "auto fibo hien tat ca cac duong"): ve du 12 muc; bo muc co gia <= 0 (song giam dai)
         const mucHien = r.muc.filter((x) => x.gia > 0);
@@ -2500,7 +2504,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     apKhoang(khoangFib);
     s.lopVe.datHinhNgoai(ds);
-  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau]);
+  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau, songLonFib]);
 
   // 4b. Tu ve MAU HINH GIA len bieu do: duong co / canh (LineSeries), diem chinh (marker), muc tieu + cat lo (vach gia); cuon bieu do toi mau hinh.
   useEffect(() => {
@@ -2685,6 +2689,21 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         <b style={{ color: chiBaoPhu.mlstTT.huong === 1 ? MLST_LEN : MLST_XUONG }}>
           {chiBaoPhu.mlstTT.huong === 1 ? "Tăng" : "Giảm"} · biến động {chiBaoPhu.mlstTT.so} ({["", "thấp", "vừa", "cao"][chiBaoPhu.mlstTT.so]})
         </b>
+      )}
+      {x.khoa === "autoFib" && !x.an && (
+        <span className="inline-flex items-center rounded border overflow-hidden" role="group" aria-label="Auto Fib Extension chọn đỉnh / đáy theo" style={{ borderColor: VIEN }} data-may="auto-fib-song">
+          {[
+            [SONG_NHO, "Như TradingView: đỉnh / đáy cao, thấp nhất trong 5 nến mỗi bên (Depth 10), bắt cả nhịp nhỏ"],
+            [SONG_LON, "Bỏ các nhịp nhỏ hơn 3 lần biên độ trung bình (ATR 10), giống Auto Fib Retracement"],
+          ].map(([v, moTa]) => {
+            const dangChon = (v === SONG_LON) === songLonFib;
+            return (
+              <button key={v} type="button" aria-pressed={dangChon} title={`${v}: ${moTa}`} onClick={() => !dangChon && luuCaiDat(datThamSo(caiDat, "autoFib", "song", v))} className="h-5 px-1.5 text-[11px] font-semibold cursor-pointer" style={{ color: dangChon ? TEXT : MUTED, background: dangChon ? "color-mix(in srgb, #14B8A6 28%, transparent)" : "transparent" }}>
+                {v}
+              </button>
+            );
+          })}
+        </span>
       )}
       <button type="button" onClick={() => doiAn(x.khoa)} aria-pressed={!x.an} aria-label={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan}`} title={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan} (vẫn giữ trong danh sách)`} className={`inline-flex ${nutCG}`} style={{ color: x.an ? "#F59E0B" : TEXT }}>
         {x.an ? <EyeOff size={14} strokeWidth={2} /> : <Eye size={14} strokeWidth={2} />}
