@@ -21,7 +21,7 @@ import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
 import BangTuVe, { chuXacSuat } from "@/components/BangTuVe";
 import { adaptiveSuperTrend } from "@/lib/adaptiveSuperTrend";
 import { tinhBankerHienThi, MAU_BANKER } from "@/lib/dongTienBanker";
-import { nhanDienMauHinh, nhanDienDangHinhThanh, THONG_KE_MAU_HINH } from "@/lib/mauHinh";
+import { nhanDienMauHinh, nhanDienDangHinhThanh, ketQuaMauHinh, THONG_KE_MAU_HINH } from "@/lib/mauHinh";
 import { nhanDienMauHinhNen, THONG_KE_MAU_HINH_NEN } from "@/lib/mauHinhNen";
 import { LopVe } from "@/components/veBieuDoLop";
 import { CONG_CU_MOI, NHOM_CONG_CU, DS_BIEU_TUONG } from "@/components/veCongCuTV";
@@ -727,6 +727,76 @@ function docGiaTriChiBao(s, p) {
 }
 const chuoiKL = (v) => (v >= 1e6 ? `${soVN(v / 1e6, 2, true)} tr` : v >= 1e3 ? `${soVN(v / 1e3, 0)} nghìn` : soVN(v ?? 0, 0));
 
+// THE MAU HINH GIA (06/12/2026): hinh thu nho (gia dong cua quanh mau hinh + duong co), ten, huong, trang thai ket qua, thoi gian, thong ke lich su. Bam = ve len bieu do.
+const TRANG_THAI_MH = {
+  dat: { chu: "Đạt mục tiêu", mau: "#22C55E" },
+  that_bai: { chu: "Thất bại", mau: "#EF4444" },
+  het_han: { chu: "Hết hạn", mau: "#94A3B8" },
+  dang_chay: { chu: "Đang chạy", mau: PRIMARY },
+  cho_pha_vo: { chu: "Chờ phá vỡ", mau: "#F6C544" },
+};
+function HinhThuNhoMH({ nen, m }) {
+  const n = nen.length, dangHT = m.trangThai === "dang_hinh_thanh";
+  const i0 = Math.min(m.i, ...m.diem.map((d) => d.i), ...m.duong.map((d) => d.i1));
+  const iHet = m.kq?.iKQ ?? (dangHT ? n - 1 : Math.min(n - 1, m.i + 10));
+  const a = Math.max(0, i0 - 3), b = Math.min(n - 1, Math.max(iHet, m.i) + 2);
+  if (b - a < 3) return null;
+  let lo = Infinity, hi = -Infinity;
+  for (let j = a; j <= b; j++) { lo = Math.min(lo, nen[j].c); hi = Math.max(hi, nen[j].c); }
+  for (const d of m.duong) { lo = Math.min(lo, d.g1); hi = Math.max(hi, d.g1); }
+  const R = 60, C = 38, x = (j) => 2 + ((j - a) / (b - a)) * (R - 4), y = (g) => 3 + (1 - (g - lo) / (hi - lo || 1)) * (C - 6);
+  const mau = m.huong > 0 ? "#22C55E" : m.huong < 0 ? "#EF4444" : "#F6C544";
+  const duongGia = [];
+  for (let j = a; j <= b; j++) duongGia.push(`${x(j).toFixed(1)},${y(nen[j].c).toFixed(1)}`);
+  return (
+    <svg width={R} height={C} viewBox={`0 0 ${R} ${C}`} aria-hidden="true" className="shrink-0 rounded" style={{ background: "rgba(148,163,184,0.08)" }}>
+      {m.duong.filter((d) => d.loai === "co").map((d, q) => (
+        <line key={q} x1={x(Math.max(a, d.i1))} y1={y(d.g1)} x2={x(Math.min(b, d.i2))} y2={y(d.g2)} stroke="#F6C544" strokeWidth="1" strokeDasharray="3 2" />
+      ))}
+      <polyline points={duongGia.join(" ")} fill="none" stroke={mau} strokeWidth="1.5" strokeLinejoin="round" />
+      {!dangHT && <circle cx={x(m.i)} cy={y(nen[m.i].c)} r="2.2" fill={mau} />}
+    </svg>
+  );
+}
+function TheMauHinh({ nen, m, chon, onClick, donVi }) {
+  const dangHT = m.trangThai === "dang_hinh_thanh";
+  const tt = TRANG_THAI_MH[m.kq?.ketQua ?? (dangHT ? "cho_pha_vo" : "dang_chay")];
+  const tk = THONG_KE_MAU_HINH[m.khoa];
+  const huong = m.huong > 0 ? { chu: "▲", ten: "Tăng", mau: XANH } : m.huong < 0 ? { chu: "▼", ten: "Giảm", mau: DO } : { chu: "◆", ten: "Hai chiều", mau: "#F6C544" };
+  const thoiGian = dangHT ? `cách ${soVN(m.cachPhaVoPct, 1)}%` : m.cach === 0 ? "nến cuối" : `${m.cach} ${donVi} trước`;
+  const goiY = `${m.ten} (${huong.ten}) — ${dangHT ? `đang hình thành, cách mức phá vỡ ${soVN(m.cachPhaVoPct, 1)}%` : `phá vỡ ${nhanThoiGian(m.t)}`}${tk ? `. Lịch sử 390 mã, 11 năm: chạm mục tiêu trước mức vô hiệu ${String(tk.tc).replace(".", ",")}%, đường ngẫu nhiên ${String(tk.nn).replace(".", ",")}%` : ""}`;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={chon}
+      title={goiY}
+      className="flex-none w-[272px] text-left rounded-lg p-2 cursor-pointer flex gap-2 items-center transition-colors"
+      style={{ border: `1px solid ${chon ? "#F6C544" : VIEN}`, background: chon ? "rgba(246,197,68,0.08)" : NEN_CARD, fontFamily: "'Open Sans', sans-serif" }}
+    >
+      <HinhThuNhoMH nen={nen} m={m} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: TEXT }}>
+          <span className="shrink-0 text-[10px]" style={{ color: huong.mau }} aria-label={huong.ten}>{huong.chu}</span>
+          <span className="truncate">{m.ten}</span>
+        </span>
+        <span className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
+          <span className="text-[10.5px] font-semibold px-1.5 py-px rounded-full" style={{ color: tt.mau, background: `color-mix(in srgb, ${tt.mau} 15%, transparent)` }}>
+            {tt.chu}
+            {m.kq?.ketQua === "dang_chay" && m.kq.tienDo != null ? ` · ${Math.max(0, m.kq.tienDo)}%` : ""}
+          </span>
+          <span className="text-[10.5px]" style={{ color: MUTED }}>{thoiGian}</span>
+        </span>
+        {tk && (
+          <span className="block mt-0.5 text-[10.5px] whitespace-nowrap" style={{ color: MUTED }}>
+            Lịch sử {String(tk.tc).replace(".", ",")}% · ngẫu nhiên {String(tk.nn).replace(".", ",")}%
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 function Chip({ bat, onClick, children, mau, may }) {
   return (
     <button
@@ -1058,11 +1128,15 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     if (!nen || nen.length < 60) return [];
     return phanKyRSIXa(nen.map((b) => ({ h: b.h, l: b.l, c: b.c })), rsi(nen.map((b) => b.c), 14), { k: 2 });
   }, [nen]);
-  // MAU HINH GIA (lib/mauHinh.js): nhan dien tren nen dang hien (ngay / tuan); bam chip "Mẫu hình" de tu ve len bieu do, bam tung mau hinh de xem hinh khac.
+  // MAU HINH GIA (lib/mauHinh.js): nhan dien tren nen dang hien (ngay / tuan) ca ba day / ba dinh (chi ve); moi mau hinh da pha vo kem KET QUA (ketQuaMauHinh: dat muc tieu /
+  // cham muc vo hieu / het han / dang chay, cung luat backtest 60 nen; khung tuan / thang 30 nen). Bam the de ve len bieu do, nut "Ẩn khỏi chart" de bo ve.
+  const soNenKQ = khungTG === "W" || khungTG === "MO" ? 30 : 60;
+  const donViMH = khungTG === "W" ? "tuần" : khungTG === "MO" ? "tháng" : laNoiNgay(khungTG) ? "nến" : "phiên";
   const dsMauHinh = useMemo(() => {
     if (!nen || nen.length < 40) return [];
     const khungMH = khungTG === "W" || khungTG === "MO" ? "tuan" : "ngay";
-    return [...nhanDienDangHinhThanh(nen, { khung: khungMH }).slice(0, 6), ...nhanDienMauHinh(nen, { khung: khungMH }).slice(0, 12)];
+    const nKQ = khungMH === "tuan" ? 30 : 60;
+    return [...nhanDienDangHinhThanh(nen, { khung: khungMH, them: true }).slice(0, 6), ...nhanDienMauHinh(nen, { khung: khungMH, them: true }).slice(0, 12)].map((m) => ({ ...m, kq: ketQuaMauHinh(nen, m, { soNen: nKQ }) }));
   }, [nen, khungTG]);
   // MAU HINH NEN NHAT (lib/mauHinhNen.js): chip "Mẫu hình nến" danh dau cac nen tren 120 nen gan nhat (bo doji thuong cho do roi).
   const dsNenNhat = useMemo(() => (bat.nenNhat && nen && nen.length >= 25 ? nhanDienMauHinhNen(nen, { tuoiToiDa: 120 }).filter((m) => m.khoa !== "doji") : []), [bat.nenNhat, nen]);
@@ -1226,7 +1300,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.candle.attachPrimitive(vachNgay);
     s.markers = createSeriesMarkers(s.candle, []);
     s.markersPK = createSeriesMarkers(s.candle, []);
-    s.markersMH = createSeriesMarkers(s.candle, []); // diem chinh cua mau hinh gia dang ve
     s.markersNen = createSeriesMarkers(s.candle, []); // mau hinh NEN NHAT (chip "Mẫu hình nến")
     s.markersBanker = createSeriesMarkers(s.candle, []); // nhan TP / SL cua chi bao Dong tien (Banker Fund Flow) tren bieu do gia
     s.markersSK = createSeriesMarkers(s.candle, []); // diem B (mua phuc hoi) + diem bat day
@@ -1251,7 +1324,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.footprint = new Footprint();
     s.footprint.datMauChu(m.chu);
     s.candle.attachPrimitive(s.footprint);
-    s.mh = { series: [], vach: [] }; // cac duong / vach gia cua mau hinh gia dang ve (xoa khi doi mau hinh)
     // Lop ke ve (canvas phu len bieu do): hinh luu o localStorage theo ma + khung thoi gian.
     s.lopVe = new LopVe({
       khung: khungRef.current,
@@ -2407,7 +2479,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       s.candle.applyOptions({
         autoscaleInfoProvider: (goc) => {
           const res = goc();
-          const e = giaFibRef.khoang;
+          const e0 = giaFibRef.khoang, e1 = giaFibRef.khoangMH;
+          const e = e0 && e1 ? [Math.min(e0[0], e1[0]), Math.max(e0[1], e1[1])] : e0 || e1;
           if (!res || !e) return res;
           // 04/12/2026: keo rong toi da 0,6 lan khoang gia dang thay moi phia - song lon (VD VHM muc 2,618 = 7,97) khong ep nen thanh vach mong; muc xa hon van ve, keo truc gia de xem
           const lo = res.priceRange.minValue, hi = res.priceRange.maxValue, du = (hi - lo) * 0.6;
@@ -2506,54 +2579,117 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.lopVe.datHinhNgoai(ds);
   }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau, songLonFib]);
 
-  // 4b. Tu ve MAU HINH GIA len bieu do: duong co / canh (LineSeries), diem chinh (marker), muc tieu + cat lo (vach gia); cuon bieu do toi mau hinh.
+  // 4b. Tu ve MAU HINH GIA (06/12/2026 ve gon trong pham vi mau hinh, kieu the): duong gap qua cac dinh / day, duong co / bien net dut co nhan (Kháng cự / Hỗ trợ / Đường cổ),
+  // nhan Đáy 1/2/3..., "Phá vỡ lên / xuống" tai nen pha vo, doan Mục tiêu / Vô hiệu tu nen pha vo toi nen co ket qua (✓ / ✗), dong chu thich duoi mau hinh.
+  // Ve tren lop canvas (LopVe.datHinhMauHinh) - khong them series / vach gia ngang ca bieu do; truc gia keo rong de thay du muc tieu / vo hieu (dung chung provider voi Auto Fib).
   useEffect(() => {
     const s = veRef.current;
-    if (!s || !s.mh) return;
-    try {
-      for (const sr of s.mh.series) s.chart.removeSeries(sr);
-      for (const pl of s.mh.vach) s.candle.removePriceLine(pl);
-    } catch {}
-    s.mh = { series: [], vach: [] };
-    s.markersMH.setMarkers([]);
-    if (!mauHinhVe || !nen) return;
-    const m = mauHinhVe;
+    if (!s || !s.lopVe) return;
+    const giaRef = (s.giaFib = s.giaFib || { khoang: null });
+    if (!mauHinhVe || !nen) {
+      if (giaRef.khoangMH) s.chart.priceScale("right").applyOptions({ autoScale: true });
+      giaRef.khoangMH = null;
+      s.lopVe.datHinhMauHinh([]);
+      return;
+    }
+    const m = mauHinhVe, n = nen.length, kq = m.kq || {};
     const dangHT = m.trangThai === "dang_hinh_thanh";
-    const mauChinh = m.huong > 0 ? "#22C55E" : m.huong < 0 ? "#EF4444" : "#F6C544";
-    const dg = (d) => {
-      if (d.i2 <= d.i1 || !nen[d.i1] || !nen[d.i2]) return;
-      const phu = d.loai === "phu";
-      const sr = s.chart.addSeries(LineSeries, { color: d.loai === "co" ? "#F6C544" : phu ? "rgba(148,163,184,0.9)" : mauChinh, lineWidth: d.loai === "co" ? 2 : 1, lineStyle: phu || dangHT ? LineStyle.Dotted : LineStyle.Solid, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-      sr.setData([{ time: nen[d.i1].t, value: d.g1 }, { time: nen[d.i2].t, value: d.g2 }]);
-      s.mh.series.push(sr);
+    // giao dien sang: vang / xanh / do dam hon de chu tren nen trang van doc duoc
+    const sang = document.documentElement.dataset.theme === "light";
+    const VANG_MH = sang ? "#B7791F" : "#F6C544", XANH_MH = sang ? "#16A34A" : "#22C55E", DO_MH = sang ? "#DC2626" : "#EF4444", XAM_MH = "#94A3B8";
+    const mauHuong = m.huong > 0 ? XANH_MH : m.huong < 0 ? DO_MH : VANG_MH;
+    const ngay = (t) => nhanThoiGian(t).replace(/\/\d{4}/, "");
+    const ds = [];
+    let k = 0;
+    const id = () => `_mh${k++}`;
+    const doan = (i1, g1, i2, g2, mau, them = {}) => ds.push({ id: id(), loai: "tuDoan", p1: { i: i1, p: g1 }, p2: { i: i2, p: g2 }, mau, day: 1.4, ...them });
+    const chu = (i, p, noiDung, them = {}) => ds.push({ id: id(), loai: "mhChu", p1: { i, p }, chu: noiDung, ...them });
+    const diem = m.diem.filter((d) => nen[d.i]).sort((a, b) => a.i - b.i);
+    const laDay = (d) => Math.abs(d.gia - nen[d.i].l) <= Math.abs(d.gia - nen[d.i].h);
+    const iCuoiHinh = dangHT ? n - 1 : m.i;
+    const i0 = Math.min(iCuoiHinh, ...diem.map((d) => d.i), ...m.duong.map((d) => d.i1));
+    // 1. Duong gap qua cac dinh / day (mau hinh dao chieu): chen dinh (day) cao (thap) nhat giua 2 day (dinh) lien tiep, ket thuc o gia dong cua nen pha vo / nen cuoi
+    if (["day_doi", "dinh_doi", "ba_day", "ba_dinh", "vai_dau_vai", "vai_dau_vai_nguoc"].includes(m.khoa) && diem.length >= 2) {
+      const gap = [];
+      diem.forEach((d, q) => {
+        const tr = diem[q - 1];
+        if (tr && laDay(tr) === laDay(d)) {
+          let kk = tr.i;
+          for (let j = tr.i; j <= d.i; j++) if (laDay(d) ? nen[j].h > nen[kk].h : nen[j].l < nen[kk].l) kk = j;
+          gap.push({ i: kk, p: laDay(d) ? nen[kk].h : nen[kk].l });
+        }
+        gap.push({ i: d.i, p: d.gia });
+      });
+      gap.push({ i: iCuoiHinh, p: nen[iCuoiHinh].c });
+      ds.push({ id: id(), loai: "mhGap", ds: gap, mau: mauHuong, day: 1.6, alpha: 0.85, net: dangHT ? [5, 4] : [] });
+    }
+    // 2. Duong co / bien / canh: chi trong pham vi mau hinh (toi nen pha vo + 2 nen); duong ngang cua mau hinh dao chieu keo ve trai toi diem dau
+    const ngang = m.duong.filter((d) => d.loai === "co");
+    for (const d of m.duong) {
+      if (d.i2 < d.i1 || !nen[d.i1]) continue;
+      const iDau = d.loai === "co" && Math.abs(d.g1 - d.g2) < 1e-9 && diem.length ? Math.min(d.i1, diem[0].i) : d.i1;
+      const iCuoi = Math.min(d.i2, iCuoiHinh) + 2;
+      const g2 = d.g1 + ((d.g2 - d.g1) * (iCuoi - d.i1)) / Math.max(1, d.i2 - d.i1);
+      if (d.loai === "co") {
+        doan(iDau, d.g1, iCuoi, g2, VANG_MH, { net: [6, 4], day: 1.5 });
+        const tren = ngang.length > 1 ? d.g1 >= Math.max(...ngang.map((x) => x.g1)) : m.huong >= 0;
+        const ten = m.khoa.startsWith("vai_dau_vai") ? "Đường cổ" : tren ? "Kháng cự" : "Hỗ trợ";
+        chu(iDau, d.g1, ten, { viTri: tren ? "tren" : "duoi", canh: "trai", kieu: "chu", mau: VANG_MH, lech: 3 });
+      } else if (d.loai === "phu") doan(d.i1, d.g1, d.i2, d.g2, XAM_MH, { net: [2, 3], day: 1.2, alpha: 0.9 });
+      else doan(d.i1, d.g1, iCuoi, g2, m.huong === 0 ? VANG_MH : mauHuong, { day: 1.4, alpha: 0.85, net: dangHT ? [5, 4] : [] });
+    }
+    // 3. Nhan cac dinh / day chinh (Đáy 1, Đầu, Vành phải...) - dinh / day khong ten (tam giac, nem) chi cham tron
+    for (const d of diem) {
+      const day = laDay(d);
+      const ten = /giữa$/.test(d.nhan) ? "" : d.nhan; // Đỉnh giữa / Đáy giữa nam tren duong co da co nhan Kháng cự / Hỗ trợ -> chi cham
+      chu(d.i, d.gia, ten || "", { viTri: day ? "duoi" : "tren", kieu: "vien", mau: VANG_MH, lech: 7, cham: !ten });
+    }
+    // 4. Pha vo + muc tieu / vo hieu
+    const iMuc = dangHT ? n - 1 : m.i;
+    const iHet = kq.iKQ != null ? kq.iKQ : dangHT ? n - 1 + 8 : Math.max(n - 1, m.i + 3) + 5;
+    const mucDoan = (gia, len, mau, noiDung, ketThuc) => {
+      doan(iMuc, gia, iHet, gia, mau, { net: [4, 3], day: 1.3 });
+      chu(iHet, gia, noiDung, { viTri: len ? "tren" : "duoi", canh: "phai", kieu: ketThuc ? "dac" : "vien", mau, lech: 3 });
+      if (ketThuc) chu(kq.iKQ, gia, "", { cham: true, mau });
     };
-    m.duong.forEach(dg);
-    const vach = (gia, mau, tieuDe) => s.mh.vach.push(s.candle.createPriceLine({ price: gia, color: mau, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: tieuDe }));
+    const mauVoHieu = (h) => (h > 0 ? DO_MH : XANH_MH);
+    const muc = [];
     if (dangHT) {
-      for (const k of m.kichBan) {
-        vach(k.mucPhaVo, k.huong > 0 ? "#22C55E" : "#EF4444", k.huong > 0 ? "Phá vỡ lên" : "Phá vỡ xuống");
+      for (const kb of m.kichBan) {
+        doan(iMuc - 1, kb.mucPhaVo, iHet, kb.mucPhaVo, kb.huong > 0 ? XANH_MH : DO_MH, { net: [2, 3], day: 1.2 });
+        chu(iHet, kb.mucPhaVo, `Phá vỡ ${kb.huong > 0 ? "lên >" : "xuống <"} ${soVN(kb.mucPhaVo, 2, true)}`, { viTri: kb.huong > 0 ? "tren" : "duoi", canh: "phai", kieu: "vien", mau: kb.huong > 0 ? XANH_MH : DO_MH, lech: 3 });
+        muc.push(kb.mucPhaVo);
         if (m.kichBan.length === 1) {
-          vach(k.mucTieu, "#22C55E", "Mục tiêu");
-          vach(k.catLo, "#EF4444", "Cắt lỗ");
+          mucDoan(kb.mucTieu, kb.huong > 0, kb.huong > 0 ? XANH_MH : DO_MH, `Mục tiêu ${soVN(kb.mucTieu, 2, true)}`, false);
+          mucDoan(kb.catLo, kb.huong < 0, mauVoHieu(kb.huong), `Vô hiệu ${soVN(kb.catLo, 2, true)}`, false);
+          muc.push(kb.mucTieu, kb.catLo);
         }
       }
     } else {
-      vach(m.mucTieu, "#22C55E", "Mục tiêu");
-      vach(m.catLo, "#EF4444", "Cắt lỗ");
+      const b = nen[m.i];
+      chu(m.i, m.huong > 0 ? b.l : b.h, m.huong > 0 ? "▲ Phá vỡ lên" : "▼ Phá vỡ xuống", { viTri: m.huong > 0 ? "duoi" : "tren", kieu: "dac", mau: mauHuong, lech: 8 });
+      mucDoan(m.mucTieu, m.huong > 0, mauHuong, `Mục tiêu ${soVN(m.mucTieu, 2, true)}${kq.ketQua === "dat" ? " ✓" : ""}`, kq.ketQua === "dat");
+      mucDoan(m.catLo, m.huong < 0, mauVoHieu(m.huong), `Vô hiệu ${soVN(m.catLo, 2, true)}${kq.ketQua === "that_bai" ? " ✗" : ""}`, kq.ketQua === "that_bai");
+      muc.push(m.mucTieu, m.catLo);
     }
-    const nhan = m.diem
-      .filter((d) => nen[d.i])
-      .map((d) => {
-        const b = nen[d.i];
-        const day = Math.abs(d.gia - b.l) <= Math.abs(d.gia - b.h);
-        return { time: b.t, position: day ? "belowBar" : "aboveBar", color: "#F6C544", shape: "circle", text: d.nhan || "" };
-      });
-    if (!dangHT) nhan.push({ time: nen[m.i].t, position: m.huong > 0 ? "belowBar" : "aboveBar", color: mauChinh, shape: m.huong > 0 ? "arrowUp" : "arrowDown", text: m.huong > 0 ? "Phá vỡ lên" : "Phá vỡ xuống" });
-    nhan.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
-    s.markersMH.setMarkers(nhan);
-    const dau = Math.min(m.i, ...m.diem.map((d) => d.i), ...m.duong.map((d) => d.i1));
-    s.chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, dau - 12), to: Math.min(nen.length + 12, m.i + (dangHT ? 12 : 30)) });
-  }, [mauHinhVe, nen]);
+    // 5. Dong chu thich duoi mau hinh (tran ra ngoai khung duoi thi len tren dinh cao nhat)
+    let thap = Infinity, cao = 0;
+    for (let j = Math.max(0, i0); j <= Math.min(n - 1, iCuoiHinh); j++) {
+      thap = Math.min(thap, nen[j].l);
+      cao = Math.max(cao, nen[j].h);
+    }
+    const ketQuaChu = dangHT
+      ? `đang hình thành · cách mức phá vỡ ${soVN(m.cachPhaVoPct, 1)}%`
+      : `${/phá/.test(m.ten) ? "phá vỡ" : m.huong > 0 ? "phá lên" : "phá xuống"} ${ngay(m.t)}` +
+        (kq.ketQua === "dat" ? `, đạt mục tiêu ${ngay(kq.tKQ)}` : kq.ketQua === "that_bai" ? `, chạm mức vô hiệu ${ngay(kq.tKQ)}` : kq.ketQua === "het_han" ? `, hết ${kq.soNenKQ} ${donViMH} chưa tới mục tiêu` : kq.tienDo != null ? `, đang đi ${Math.max(0, kq.tienDo)}% quãng tới mục tiêu` : "");
+    const iGiua = Math.round((i0 + iCuoiHinh) / 2);
+    // dat duoi ca muc vo hieu / muc tieu nam duoi mau hinh (khong de len nhan cua chung)
+    ds.push({ id: id(), loai: "mhChu", p1: { i: iGiua, p: Math.min(thap, ...muc) }, p2: { i: iGiua, p: Math.max(cao, ...muc) }, chu: `${m.ten} · ${ketQuaChu}`, viTri: "duoi", kieu: "chu", dam: false, lech: 30 });
+    s.lopVe.datHinhMauHinh(ds);
+    giaRef.khoangMH = [Math.min(thap, ...muc), Math.max(cao, ...muc)];
+    const dauHinh = Math.min(i0, ...diem.map((d) => d.i));
+    s.chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, dauHinh - 12), to: Math.min(n + 14, Math.max(iHet, iCuoiHinh) + 12) });
+  }, [mauHinhVe, nen, donViMH, kieuMau]);
 
   // 4b'. Mau hinh NEN NHAT: mui ten tren / duoi nen cuoi cua mau hinh (tang: duoi nen, xanh; giam: tren nen, do).
   useEffect(() => {
@@ -2885,68 +3021,90 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         </div>
       )}
 
-      {bat.mauHinh && (
-        <div className="px-3 py-2 border-b" style={{ borderColor: VIEN }} data-may="mau-hinh" aria-label="Nhận diện mẫu hình giá">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] mr-1" style={{ color: MUTED, fontFamily: "'Open Sans', sans-serif" }}>
-              Mẫu hình ({khungTG === "W" ? "khung tuần" : khungTG === "MO" ? "khung tháng" : noiNgay ? `khung ${KHUNG_CHON.find((k) => k.khoa === khungTG).nhan.toLowerCase()}` : "khung ngày"}) — ⏳ đang hình thành · ▲▼ đã phá vỡ. Bấm để vẽ lên hình:
-            </span>
-            {dsMauHinh.length === 0 && (
-              <span className="text-xs" style={{ color: MUTED }}>
-                {dangTai ? "Đang tải…" : "Không thấy mẫu hình nào trong dữ liệu này."}
-              </span>
-            )}
-            {dsMauHinh.map((m, k) => {
-              const chon = k === idxMH;
-              const dangHT = m.trangThai === "dang_hinh_thanh";
-              const mau = m.huong > 0 ? XANH : m.huong < 0 ? DO : "#F6C544";
-              return (
-                <button
-                  key={`${m.khoa}|${m.trangThai ?? "xong"}|${m.i}`}
-                  type="button"
-                  onClick={() => setChonMH({ khoa, idx: chon ? -1 : k })}
-                  aria-pressed={chon}
-                  className="px-2.5 py-1 rounded-md text-xs cursor-pointer"
-                  style={{ background: chon ? "rgba(246,197,68,0.16)" : "transparent", border: `1px ${dangHT ? "dashed" : "solid"} ${chon ? "#F6C544" : VIEN}`, color: chon ? TEXT : MUTED, fontFamily: "'Open Sans', sans-serif" }}
-                >
-                  {dangHT ? <span>⏳</span> : <span style={{ color: mau }}>{m.huong > 0 ? "▲" : "▼"}</span>} {m.ten} ·{" "}
-                  {dangHT ? `cách mức phá vỡ ${soVN(m.cachPhaVoPct, 1)}%` : m.cach === 0 ? (khungTG === "W" ? "tuần này" : khungTG === "MO" ? "tháng này" : noiNgay ? "nến này" : "hôm nay") : `${m.cach} ${khungTG === "W" ? "tuần" : khungTG === "MO" ? "tháng" : noiNgay ? "nến" : "phiên"} trước`}
-                </button>
-              );
-            })}
-          </div>
-          {mauHinhVe && mauHinhVe.trangThai === "dang_hinh_thanh" && (
-            <div className="mt-2 text-xs leading-relaxed" style={{ color: MUTED, fontFamily: "'Open Sans', sans-serif" }}>
-              <span style={{ color: TEXT, fontWeight: 600 }}>⏳ {mauHinhVe.ten} (đang hình thành, chưa phá vỡ)</span> — {mauHinhVe.ghiChu}. Giá hiện tại {soVN(mauHinhVe.gia, 2, true)}.{" "}
-              {mauHinhVe.kichBan.map((k) => (
-                <span key={k.huong} className="mr-2">
-                  Nếu phá vỡ <span style={{ color: k.huong > 0 ? XANH : DO }}>{k.huong > 0 ? "lên" : "xuống"}</span> (đóng cửa {k.huong > 0 ? "trên" : "dưới"} {soVN(k.mucPhaVo, 2, true)}): mục tiêu <span style={{ color: XANH }}>{soVN(k.mucTieu, 2, true)}</span>, cắt lỗ{" "}
-                  <span style={{ color: DO }}>{soVN(k.catLo, 2, true)}</span>.
+      {bat.mauHinh && (() => {
+        const donVi = khungTG === "W" ? "tuần" : khungTG === "MO" ? "tháng" : noiNgay ? "nến" : "phiên";
+        const tenKhung = khungTG === "W" ? "khung tuần" : khungTG === "MO" ? "khung tháng" : noiNgay ? `khung ${KHUNG_CHON.find((k) => k.khoa === khungTG).nhan.toLowerCase()}` : "khung ngày";
+        const ds = dsMauHinh.map((m, k) => ({ m, k }));
+        const nhom = [
+          ["Đang vẽ trên chart", ds.filter((x) => x.k === idxMH)],
+          ["Hiện tại", ds.filter((x) => x.k !== idxMH && ["cho_pha_vo", "dang_chay"].includes(x.m.kq?.ketQua))],
+          ["Trước đó", ds.filter((x) => x.k !== idxMH && ["dat", "that_bai", "het_han"].includes(x.m.kq?.ketQua))],
+        ];
+        const m = mauHinhVe, kq = m?.kq ?? {};
+        const ngayDu = (t) => nhanThoiGian(t);
+        return (
+          <div className="px-3 py-2 border-b" style={{ borderColor: VIEN, fontFamily: "'Open Sans', sans-serif" }} data-may="mau-hinh" aria-label="Nhận diện mẫu hình giá">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-xs font-semibold" style={{ color: TEXT }}>
+                Mẫu hình giá{" "}
+                <span className="font-normal" style={{ color: MUTED }}>
+                  · {tenKhung} · bấm thẻ để vẽ lên chart
                 </span>
-              ))}
-              <br />
-              Thống kê lịch sử (khung ngày, 390 mã): các mẫu hình ở trạng thái đang hình thành chỉ phá vỡ đúng hướng trong 20 phiên tiếp theo khoảng 40–50% trường hợp, và khoảng 30–55% chạm cắt lỗ trước (gần ngang ngửa tung đồng xu). Chưa phá vỡ thì chưa phải tín hiệu. Chỉ để tham khảo, không phải khuyến nghị mua bán.{noiNgay ? " Thống kê trên là của khung ngày; khung nhỏ chưa được kiểm chứng và nhiễu hơn." : ""}
+              </span>
+              {m && (
+                <button type="button" onClick={() => setChonMH({ khoa, idx: -1 })} className="shrink-0 text-[11px] px-2 py-0.5 rounded-md cursor-pointer" style={{ border: `1px solid ${VIEN}`, color: MUTED }}>
+                  Ẩn khỏi chart
+                </button>
+              )}
             </div>
-          )}
-          {mauHinhVe && mauHinhVe.trangThai !== "dang_hinh_thanh" && (
-            <div className="mt-2 text-xs leading-relaxed" style={{ color: MUTED, fontFamily: "'Open Sans', sans-serif" }}>
-              <span style={{ color: TEXT, fontWeight: 600 }}>{mauHinhVe.ten}</span> — phá vỡ {nhanThoiGian(mauHinhVe.t)} tại {soVN(mauHinhVe.gia, 2, true)}; mục tiêu đo từ mẫu hình{" "}
-              <span style={{ color: XANH }}>{soVN(mauHinhVe.mucTieu, 2, true)}</span>, cắt lỗ theo mẫu hình <span style={{ color: DO }}>{soVN(mauHinhVe.catLo, 2, true)}</span> (lãi/lỗ tiềm năng{" "}
-              {(((mauHinhVe.huong > 0 ? mauHinhVe.mucTieu - mauHinhVe.gia : mauHinhVe.gia - mauHinhVe.mucTieu) / Math.abs(mauHinhVe.gia - mauHinhVe.catLo)) || 0).toFixed(1).replace(".", ",")}R).{" "}
-              {(() => {
-                const tk = THONG_KE_MAU_HINH[mauHinhVe.khoa];
-                return tk ? (
-                  <>
-                    Thống kê lịch sử (390 mã, 11 năm, khung ngày): chạm mục tiêu trước cắt lỗ {String(tk.tc).replace(".", ",")}% (đường ngẫu nhiên {String(tk.nn).replace(".", ",")}%); sau 10 phiên giá {mauHinhVe.huong > 0 ? "tăng" : "giảm"} TB{" "}
-                    {String(tk.r10).replace(".", ",")}% (thị trường chung +0,7%).{" "}
-                  </>
-                ) : null;
-              })()}
-              Chỉ để tham khảo, không phải khuyến nghị mua bán.
+            {dsMauHinh.length === 0 && <p className="text-xs" style={{ color: MUTED }}>{dangTai ? "Đang tải…" : "Không thấy mẫu hình nào trong dữ liệu này."}</p>}
+            <div className="flex gap-3 overflow-x-auto pb-1.5 [scrollbar-width:thin]">
+              {nhom
+                .filter(([, ds2]) => ds2.length)
+                .map(([ten, ds2], q) => (
+                  <div key={ten} className="flex-none" style={q ? { borderLeft: `1px solid ${VIEN}`, paddingLeft: 12 } : undefined}>
+                    <div className="text-[11px] mb-1" style={{ color: MUTED }}>
+                      {ten} <span style={{ opacity: 0.7 }}>({ds2.length})</span>
+                    </div>
+                    <div className="flex gap-2">
+                      {ds2.map(({ m: mh, k }) => (
+                        <TheMauHinh key={`${mh.khoa}|${mh.trangThai ?? "xong"}|${mh.i}`} nen={nen} m={mh} chon={k === idxMH} donVi={donVi} onClick={() => setChonMH({ khoa, idx: k === idxMH ? -1 : k })} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
             </div>
-          )}
-        </div>
-      )}
+            {m && m.trangThai === "dang_hinh_thanh" && (
+              <div className="mt-1 text-xs leading-relaxed" style={{ color: MUTED }}>
+                <span style={{ color: TEXT, fontWeight: 600 }}>{m.ten} — đang hình thành, chưa phá vỡ.</span> {m.ghiChu}. Giá hiện tại {soVN(m.gia, 2, true)}.{" "}
+                {m.kichBan.map((k) => (
+                  <span key={k.huong} className="mr-2">
+                    Nếu phá vỡ <span style={{ color: k.huong > 0 ? XANH : DO }}>{k.huong > 0 ? "lên" : "xuống"}</span> (đóng cửa {k.huong > 0 ? "trên" : "dưới"} {soVN(k.mucPhaVo, 2, true)}): mục tiêu <span style={{ color: XANH }}>{soVN(k.mucTieu, 2, true)}</span>, mức vô hiệu{" "}
+                    <span style={{ color: DO }}>{soVN(k.catLo, 2, true)}</span>.
+                  </span>
+                ))}
+                <br />
+                Thống kê lịch sử (khung ngày, 390 mã): mẫu hình đang hình thành chỉ phá vỡ đúng hướng trong 20 phiên tiếp theo khoảng 40–50% trường hợp, và khoảng 30–55% chạm mức vô hiệu trước (gần ngang tung đồng xu). Chưa phá vỡ thì chưa phải tín hiệu. Chỉ để tham khảo, không phải khuyến nghị mua bán.{noiNgay ? " Thống kê trên là của khung ngày; khung nhỏ chưa được kiểm chứng và nhiễu hơn." : ""}
+              </div>
+            )}
+            {m && m.trangThai !== "dang_hinh_thanh" && (
+              <div className="mt-1 text-xs leading-relaxed" style={{ color: MUTED }}>
+                <span style={{ color: TEXT, fontWeight: 600 }}>{m.ten}</span> — phá vỡ {ngayDu(m.t)} tại {soVN(m.gia, 2, true)}; mục tiêu đo từ mẫu hình <span style={{ color: XANH }}>{soVN(m.mucTieu, 2, true)}</span>, mức vô hiệu (cắt lỗ theo mẫu hình){" "}
+                <span style={{ color: DO }}>{soVN(m.catLo, 2, true)}</span> (lãi/lỗ tiềm năng {(((m.huong > 0 ? m.mucTieu - m.gia : m.gia - m.mucTieu) / Math.abs(m.gia - m.catLo)) || 0).toFixed(1).replace(".", ",")}R).{" "}
+                <span style={{ color: TEXT }}>
+                  {kq.ketQua === "dat"
+                    ? `Kết quả: đạt mục tiêu ${ngayDu(kq.tKQ)}, sau ${kq.soNenKQ} ${donVi}.`
+                    : kq.ketQua === "that_bai"
+                      ? `Kết quả: chạm mức vô hiệu ${ngayDu(kq.tKQ)} (sau ${kq.soNenKQ} ${donVi}) trước khi tới mục tiêu.`
+                      : kq.ketQua === "het_han"
+                        ? `Kết quả: hết ${soNenKQ} ${donVi} chưa chạm mục tiêu lẫn mức vô hiệu.`
+                        : `Đang chạy: ${kq.soNenKQ} ${donVi} sau phá vỡ${kq.tienDo != null ? `, giá đóng cửa đã đi ${Math.max(0, kq.tienDo)}% quãng tới mục tiêu` : ""}.`}
+                </span>{" "}
+                {(() => {
+                  const tk = THONG_KE_MAU_HINH[m.khoa];
+                  return tk ? (
+                    <>
+                      Thống kê lịch sử (390 mã, 11 năm, khung ngày): chạm mục tiêu trước mức vô hiệu {String(tk.tc).replace(".", ",")}% (đường ngẫu nhiên {String(tk.nn).replace(".", ",")}%)
+                      {tk.r10 != null ? <>; sau 10 phiên giá {m.huong > 0 ? "tăng" : "giảm"} TB {String(tk.r10).replace(".", ",")}% (thị trường chung +0,7%)</> : null}.{" "}
+                    </>
+                  ) : null;
+                })()}
+                Chỉ để tham khảo, không phải khuyến nghị mua bán.
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {hienVe && (
         <>

@@ -123,6 +123,11 @@ export class LopVe {
     this.hinhNgoai = ds || [];
     this._ve(true);
   }
+  // MAU HINH GIA dang chon (chip "Mẫu hình giá"): danh sach RIENG de khong thay mat hinh ngoai cua Auto Fib / cung cau / tu ve (cung chi doc). Loai: mhGap, mhChu, tuDoan.
+  datHinhMauHinh(ds) {
+    this.hinhMH = ds || [];
+    this._ve(true);
+  }
   datAn(v) {
     this.an = !!v;
     if (this.an && this.chon) this._chonHinh(null);
@@ -1128,7 +1133,7 @@ export class LopVe {
       ctx.fillText(chu, W - w - 6, H - 11);
     }
     const hinhHien = this.an ? [] : this.hinh;
-    const goc = this.hinhNgoai?.length ? [...hinhHien, ...this.hinhNgoai] : hinhHien;
+    const goc = this.hinhNgoai?.length || this.hinhMH?.length ? [...hinhHien, ...(this.hinhNgoai ?? []), ...(this.hinhMH ?? [])] : hinhHien;
     const ds = this.dangVe ? [...goc, { id: "_tam", ...this.dangVe, cua: this.cuaVe ?? undefined, mau: this.mau, tam: true }] : goc;
     for (const h of ds) if (!h.cua) this._veHinh(ctx, h, W, H);
     ctx.restore();
@@ -1300,6 +1305,82 @@ export class LopVe {
     }
     ctx.restore();
   }
+  // MAU HINH GIA: duong gap khuc qua cac dinh / day (h.ds = [{ i, p }]), cham tron o moi dinh. Chi ve.
+  _veMhGap(ctx, h) {
+    const pts = (h.ds || []).map((d) => [this._x(d.i), this._y(d.p)]).filter(([x, y]) => x != null && y != null);
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = h.alpha ?? 1;
+    ctx.strokeStyle = h.mau;
+    ctx.lineWidth = h.day ?? 1.5;
+    ctx.lineJoin = "round";
+    ctx.setLineDash(h.net ?? []);
+    ctx.beginPath();
+    pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = h.mau;
+    for (const [x, y] of pts.slice(0, -1)) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  // MAU HINH GIA: nhan chu dang vien thuoc tai (p1.i, p1.p). kieu: "dac" (nen mau, chu trang), "vien" (nen bieu do, vien + chu mau), "chu" (chu tren nen mo).
+  // viTri "tren" / "duoi" / "giua" so voi diem, cach `lech` px; canh "giua" / "trai" / "phai" theo x. cham = cham tron tai diem. Neu nhan roi ra ngoai khung duoi va co p2 thi ve "tren" tai p2.
+  _veMhChu(ctx, h, W, H) {
+    let x = this._x(h.p1.i), y = this._y(h.p1.p);
+    if (x == null || y == null) return;
+    let viTri = h.viTri ?? "tren";
+    const lech = h.lech ?? 6, cao = 18;
+    if (viTri === "duoi" && h.p2 && y + lech + cao > H - 2) {
+      const x2 = this._x(h.p2.i), y2 = this._y(h.p2.p);
+      if (x2 != null && y2 != null) [x, y, viTri] = [x2, y2, "tren"];
+    }
+    const mau = h.mau || this.mauChu;
+    ctx.save();
+    if (h.cham) {
+      ctx.fillStyle = mau;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!h.chu) return ctx.restore();
+    ctx.font = `${h.dam === false ? 400 : 600} 11px 'Open Sans', sans-serif`;
+    // man hinh hep: cat bot cuoi chu (them "…") cho vua be rong vung ve
+    let noiDung = h.chu;
+    while (noiDung.length > 4 && ctx.measureText(noiDung).width + 12 > W - 4) noiDung = noiDung.slice(0, -2).trimEnd() + "…";
+    const w = ctx.measureText(noiDung).width + 12;
+    const canh = h.canh ?? "giua";
+    let bx = canh === "trai" ? x : canh === "phai" ? x - w : x - w / 2;
+    bx = Math.max(2, Math.min(bx, W - w - 2));
+    const by = viTri === "tren" ? y - lech - cao : viTri === "duoi" ? y + lech : y - cao / 2;
+    if (by > H || by + cao < 0) return ctx.restore();
+    const kieu = h.kieu ?? "vien";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, w, cao, 9);
+    else ctx.rect(bx, by, w, cao);
+    if (kieu === "dac") {
+      ctx.fillStyle = mau;
+      ctx.fill();
+    } else {
+      ctx.globalAlpha = kieu === "chu" ? 0.72 : 0.92;
+      ctx.fillStyle = this.mauNen;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (kieu === "vien") {
+        ctx.strokeStyle = mau;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = kieu === "dac" ? "#fff" : mau;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(noiDung, bx + 6, by + cao / 2 + 0.5);
+    ctx.restore();
+  }
   // THUOC DO kieu TradingView: so nen, khoang thoi gian va tong khoi luong giua 2 diem (nen ngoai du lieu = ngoai suy theo khoang cach 2 nen cuoi)
   _thongKeThuoc(h) {
     const nen = this.nen, n = nen.length, i1 = h.p1.i, i2 = h.p2.i;
@@ -1390,6 +1471,8 @@ export class LopVe {
     if (h.loai === "tuDoan") return this._veTuDoan(ctx, h, W);
     if (h.loai === "tuHop") return this._veTuHop(ctx, h, W);
     if (h.loai === "tuNhan") return this._veTuNhan(ctx, h, W, H);
+    if (h.loai === "mhGap") return this._veMhGap(ctx, h);
+    if (h.loai === "mhChu") return this._veMhChu(ctx, h, W, H);
     const a = this._diemPx(h.p1);
     if (!a) return;
     const chon = h.id === this.chon;
