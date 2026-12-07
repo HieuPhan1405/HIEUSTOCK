@@ -1019,6 +1019,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const [thongBaoCB, setThongBaoCB] = useState(null); // dong chu bao tren bieu do khi gia cham
   const congCuRef = useRef(null);
   const tuaRef = useRef({ moi: false }); // moi = vua chon diem bat dau -> dua khung nhin ve quanh diem do
+  const khungNhinRef = useRef({ khoa: "", nen: null }); // ma|khung + nen da do len bieu do lan truoc (biet lan nay la lam moi ngam hay mo ma / khung moi)
+  const mhZoomRef = useRef(""); // mau hinh da dua khung nhin toi (chi zoom khi doi mau hinh, khong zoom lai moi lan lam moi)
   const nenDuRef = useRef(null);
   const [lanThu, setLanThu] = useState(0);
   const [chuThich, setChuThich] = useState(null);
@@ -1640,6 +1642,23 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       s.vachNgay.datDuLieu([]);
       return;
     }
+    // LAM MOI NGAM (cung ma + khung: tai lai 30 giay / lan trong phien, doi tham so chi bao, thoat tua lai): GIU khung nhin dang xem.
+    // Truoc 07/12/2026 moi lan lam moi deu keo ve khung mac dinh -> Hieu: "ve do thi cu bi tu nhay nhay, loan het hinh ve".
+    // Nguon tra cua so truot (nen cu nhat roi khoi / them nen o dau) thi chi so nen doi -> dich khung nhin + hinh ve theo `lech` nen.
+    const ts = s.chart.timeScale();
+    const truoc = khungNhinRef.current;
+    const lamMoi = truoc.khoa === khoa && truoc.nen?.length > 0;
+    const rCu = lamMoi ? ts.getVisibleLogicalRange() : null;
+    let lech = 0;
+    if (lamMoi && nen[0].t !== truoc.nen[0].t) {
+      const k = nen.findIndex((b) => b.t === truoc.nen[0].t);
+      if (k > 0) lech = k;
+      else {
+        const d = truoc.nen.findIndex((b) => b.t === nen[0].t);
+        if (d > 0) lech = -d;
+      }
+    }
+    khungNhinRef.current = { khoa, nen };
     s.goc.setData(nen.map((b) => ({ time: b.t, value: b.c })));
     s.candle.setData(nen.map((b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
     s.vol.setData(nen.map((b) => ({ time: b.t, value: b.v, color: b.c >= b.o ? "rgba(34,197,94,0.45)" : "rgba(239,68,68,0.45)" })));
@@ -1659,7 +1678,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     s.vachNgay.datDuLieu(moc);
     s.lopVe.datNen(nen);
-    const ts = s.chart.timeScale();
+    if (lech) s.lopVe.dichChiSo((ds) => doiDiemHinh(ds, (d) => ({ ...d, i: d.i + lech })));
     if (catTua != null && tuaRef.current.moi) {
       tuaRef.current.moi = false;
       ts.setVisibleLogicalRange({ from: chiBao.n - 110, to: chiBao.n + 40 });
@@ -1667,13 +1686,15 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       // dang phat: nen moi vuot 3/4 khung nhin thi truot theo 1 nen
       const r = ts.getVisibleLogicalRange();
       if (r && chiBao.n - 1 > r.from + 0.75 * (r.to - r.from)) ts.setVisibleLogicalRange({ from: r.from + 1, to: r.to + 1 });
+    } else if (rCu) {
+      ts.setVisibleLogicalRange({ from: rCu.from + lech, to: rCu.to + lech });
     } else {
       // Khung nhin luc mo. Dien thoai hien it nen hon: ~180 o tren ~300px thi moi nen chua toi 2px, mau xanh / do nhoe thanh xam. Keo / thu phong de xem them.
       const hep = window.innerWidth < 640;
       const oTrong = (chiBao.dich ?? THAM_SO_MAC_DINH.dichMay) + SO_BUOC_TUONG_LAI.spanB + 2; // cho trong ben phai cho may Ichimoku
       ts.setVisibleLogicalRange({ from: Math.max(-2, chiBao.n - (hep ? SO_NEN_DIEN_THOAI : 150)), to: chiBao.n + (hep ? Math.min(oTrong, O_TRONG_DIEN_THOAI) : oTrong) });
     }
-  }, [chiBao, nen, catTua]);
+  }, [chiBao, nen, catTua, khoa]);
 
   // 3a'. TUA LAI: bam chon nen bat dau (che do chonTua) + tu phat theo toc do.
   useEffect(() => {
@@ -2589,6 +2610,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     if (!mauHinhVe || !nen) {
       if (giaRef.khoangMH) s.chart.priceScale("right").applyOptions({ autoScale: true });
       giaRef.khoangMH = null;
+      mhZoomRef.current = "";
       s.lopVe.datHinhMauHinh([]);
       return;
     }
@@ -2688,8 +2710,13 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.lopVe.datHinhMauHinh(ds);
     giaRef.khoangMH = [Math.min(thap, ...muc), Math.max(cao, ...muc)];
     const dauHinh = Math.min(i0, ...diem.map((d) => d.i));
-    s.chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, dauHinh - 12), to: Math.min(n + 14, Math.max(iHet, iCuoiHinh) + 12) });
-  }, [mauHinhVe, nen, donViMH, kieuMau]);
+    // Chi dua khung nhin toi mau hinh khi CHON mau hinh khac (khong zoom lai moi lan lam moi 30 giay / doi sang-toi - truoc 07/12/2026 lam bieu do tu nhay)
+    const khoaZoom = `${khoa}|${m.khoa}|${m.trangThai}|${nen[dauHinh]?.t ?? ""}`;
+    if (mhZoomRef.current !== khoaZoom) {
+      mhZoomRef.current = khoaZoom;
+      s.chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, dauHinh - 12), to: Math.min(n + 14, Math.max(iHet, iCuoiHinh) + 12) });
+    }
+  }, [mauHinhVe, nen, donViMH, kieuMau, khoa]);
 
   // 4b'. Mau hinh NEN NHAT: mui ten tren / duoi nen cuoi cua mau hinh (tang: duoi nen, xanh; giam: tren nen, do).
   useEffect(() => {

@@ -150,6 +150,15 @@ export class LopVe {
   datNen(nen) {
     this.nen = nen || [];
   }
+  // Du lieu lam moi bi doi dau (nen cu nhat roi khoi cua so nguon / them nen o dau): `doi(ds)` doi chi so nen moi diem.
+  // Ap cho hinh dang co, hinh dang ve / dang keo va ca lich su hoan tac, KHONG ghi them lich su, khong bao luu (diem van dung thoi diem cu).
+  dichChiSo(doi) {
+    this.hinh = doi(this.hinh);
+    this.ls = this.ls.map((c) => JSON.stringify(doi(JSON.parse(c))));
+    if (this.dangVe) this.dangVe = doi([this.dangVe])[0];
+    if (this.keo?.goc) this.keo = { ...this.keo, goc: doi([this.keo.goc])[0] };
+    this._ve(true);
+  }
   // Ho so khoi luong cua vung dang xem (null = tat). Ve o mep phai cua so gia.
   datHoSo(hs) {
     this.hoSo = hs || null;
