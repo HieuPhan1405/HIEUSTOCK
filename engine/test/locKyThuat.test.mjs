@@ -251,3 +251,76 @@ test("moi loai deu co nhom trong bang chon va co cau giai thich; ten cot gon", (
   assert.equal(hienKetQua(taoDKKyThuat("roe"), { thieu: false, giaTri: 15.234 }).chinh, "15,2%");
   assert.equal(hienKetQua(taoDKKyThuat("nn_rong"), { thieu: false, giaTri: -3.5 }).chinh, "−3,5 tỷ");
 });
+
+// ---------- chi bao them 14/12/2026 ----------
+const chay = (b, loai, o) => danhGia(b, taoDKKyThuat(loai, o));
+const giam_roi_tang = tuDong([...dai(80, (i) => 40 - i * 0.2), ...dai(30, (i) => 24 + i * 0.8)]);
+
+test("SuperTrend va SAR: tang manh thi gia tren duong, giam deu thi gia duoi duong", () => {
+  // bien do phai THAY DOI: ATR hang tuyet doi lam K-means khong chia duoc cum (khong gap voi gia that)
+  const tang = tuDong(dai(300, (i) => 20 + i * 0.2 + Math.sin(i * 1.7) * 0.4));
+  const giam = tuDong(dai(300, (i) => 90 - i * 0.2 + Math.sin(i * 1.7) * 0.4));
+  for (const loai of ["supertrend", "sar"]) {
+    assert.equal(chay(tang, loai, { dk: "tren" }).khop, true, loai);
+    assert.equal(chay(giam, loai, { dk: "duoi" }).khop, true, loai);
+    assert.equal(chay(giam, loai, { dk: "tren" }).khop, false, loai);
+  }
+});
+
+test("MA cat nhau, Tenkan cat Kijun: chi khop khi vua cat trong N nen", () => {
+  const o = { ts: { nhanh: 3, cham: 10 } };
+  assert.equal(chay(giam_roi_tang.slice(0, 80), "cat_ma", { ...o, dk: "duoi" }).khop, true);
+  assert.equal(chay(giam_roi_tang, "cat_ma", { ...o, dk: "tren" }).khop, true);
+  assert.equal(chay(giam_roi_tang, "cat_ma", { ...o, dk: "cat_len", x: 3 }).khop, false, "cat tu lau");
+  let n = 81;
+  while (n < 110 && !chay(giam_roi_tang.slice(0, n), "cat_ma", { ...o, dk: "cat_len", x: 1 }).khop) n++;
+  assert.ok(n < 110, "phai co 1 nen cat len");
+  assert.equal(chay(giam_roi_tang.slice(0, n + 2), "cat_ma", { ...o, dk: "cat_len", x: 3 }).khop, true);
+  assert.equal(chay(giam_roi_tang, "tk_kj", { dk: "tren" }).khop, true);
+});
+
+test("CCI, Williams, CMF, MCDX, OBV theo chieu gia", () => {
+  const tang = tuDong(dai(200, (i) => 20 + i * 0.3)).map((b) => ({ ...b, l: b.c - 0.8, h: b.c + 0.1 }));
+  assert.equal(chay(tang, "cci", { dk: "lon", x: 50 }).khop, true);
+  assert.equal(chay(tang, "willr", { dk: "lon", x: -20 }).khop, true);
+  assert.equal(chay(tang, "cmf", { dk: "lon", x: 0.5 }).khop, true, "dong cua sat dinh nen");
+  const m = chay(tang, "mcdx", { dk: "lon", x: 75 });
+  assert.equal(m.khop, true);
+  assert.equal(m.giaTri, 100);
+  const o = chay(tang, "obv", { dk: "vuot_dinh" });
+  assert.equal(o.khop, true);
+  assert.equal(o.giaTri, 20, "20 nen tang lien tiep = 20 lan KL TB");
+  assert.equal(chay(tang, "obv", { dk: "truoc_gia" }).khop, false, "gia cung vuot dinh");
+});
+
+test("ATR va do rong Bollinger", () => {
+  const dao = tuDong(dai(120, (i) => 50 + (i % 2 ? 5 : -5)).map((c, i) => (i < 90 ? c : 50 + (i % 2 ? 0.2 : -0.2))));
+  assert.equal(chay(dao, "boll_rong", { dk: "hep_nhat", x: 60 }).khop, true);
+  assert.equal(chay(dao, "boll_rong", { dk: "lon", x: 15 }).khop, false);
+  assert.equal(chay(tuDong(dai(60, () => 10)), "atr", { dk: "nho", x: 15 }).khop, true);
+});
+
+test("phan ky RSI: day gia thap hon, RSI cao hon", () => {
+  // giam sau -> hoi -> xuong day thap hon nhung cham hon
+  const gia = [...dai(30, () => 50), ...dai(10, (i) => 50 - (i + 1) * 2), ...dai(8, (i) => 30 + (i + 1) * 1.2), ...dai(10, (i) => 39.6 - (i + 1) * 1.05), ...dai(4, (i) => 29.1 + (i + 1) * 0.8)];
+  const b = tuDong(gia);
+  const kq = chay(b, "rsi_pk", { dk: "tang", x: 10 });
+  assert.equal(kq.khop, true);
+  assert.equal(kq.giaTri, 4, "day moi cach nen cuoi 4 nen");
+  assert.equal(chay(b, "rsi_pk", { dk: "tang", x: 3 }).khop, false);
+  assert.equal(chay(b, "rsi_pk", { dk: "giam", x: 10 }).khop, false);
+});
+
+test("RSI cat EMA / WMA tren khung RSI: cung cong thuc bieu do, chi khop khi vua cat", () => {
+  const b = tuDong([...dai(100, (i) => 60 - i * 0.2 + Math.sin(i) * 0.5), ...dai(60, (i) => 40 + i * 0.4 + Math.sin(i) * 0.5)]);
+  let n = 101;
+  while (n < 160 && !chay(b.slice(0, n), "rsi_cat", { dk: "ema_len", x: 1 }).khop) n++;
+  assert.ok(n < 160, "phai co 1 nen EMA cat len WMA");
+  assert.equal(chay(b.slice(0, n - 1), "rsi_cat", { dk: "ema_duoi" }).khop, true);
+  assert.equal(chay(b.slice(0, n + 2), "rsi_cat", { dk: "ema_len", x: 3 }).khop, true);
+  assert.equal(chay(b, "rsi_cat", { dk: "ema_tren" }).khop, true);
+  const kq = chay(b, "rsi_cat", { dk: "ema_tren" });
+  const r = rsi(b.map((x) => x.c), 14);
+  assert.equal(kq.giaTri, r[r.length - 1]);
+  assert.equal(chay(b.slice(0, 50), "rsi_cat", { dk: "ema_tren" }).thieu, true, "chua du 14 + 45 nen");
+});
