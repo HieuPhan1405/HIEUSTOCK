@@ -4,6 +4,7 @@
 // thuc duoc dung du chay theo kieu nao.
 import { layNenOHLC } from "../dnse/openApiClient.js";
 import { layNenDieuChinh } from "./nenDieuChinh.js";
+import { dieuChinhChiaQuyen } from "../../lib/dieuChinhChiaQuyen.js";
 import { VN30, VN_MIDCAP, VN_SMALLCAP } from "../danh-sach/vonHoa.js";
 import { laySanTheoDanhSachMa } from "./vndirectSanNganh.js";
 import { tinhTatCaBreadth } from "./breadth.js";
@@ -71,6 +72,8 @@ export async function taiLichSuToanBo(client, { onTienDo } = {}) {
     try {
       nen = await layNenAnToan(client, ma, "STOCK");
       if (!nen || nen.length < 60) throw new Error(`chi ${nen?.length ?? 0} nen`);
+      // Co tuc TIEN MAT DNSE chua tru (17/12/2026 VNM / VNR / MSR / NLG...: Kijun, duong can bang, gia mua lech) -> tru theo gia dieu chinh VNDirect; ma khong chia quyen khong ton them luot goi, loi thi giu nguyen nen.
+      nen = await dieuChinhChiaQuyen(ma, nen);
     } catch {
       nguon = "vndirect";
       nen = await layNenDieuChinh(ma);
