@@ -7,6 +7,8 @@ import { useDanhSachTheoDoi, thaoTacDanhSach } from "@/lib/danhSachTheoDoiClient
 import { ID_CHINH } from "@/lib/danhSachTheoDoiThuan";
 import { fmt } from "@/components/dungChung";
 import { ghiGiuPhongTo } from "@/components/OChonMaPhongTo";
+import BoLocBenBieuDo from "@/components/BoLocBenBieuDo";
+import { KHOA_TAB_BIEU_DO as KHOA_TAB } from "@/lib/boLocBieuDo";
 
 const VIEN = "var(--vien)";
 const MUTED = "var(--mo)";
@@ -14,12 +16,11 @@ const TEXT = "var(--chu)";
 const PRIMARY = "#6C5CE7";
 const sans = { fontFamily: "var(--font-chu)" };
 const GOI_Y = ["VCB", "FPT", "HPG", "SSI", "STB", "VIC", "VHM", "MWG"];
-const KHOA_TAB = "cs_bd_tab_phai";
 const so2 = (x) => (x == null ? "—" : Math.abs(x).toFixed(2).replace(".", ","));
 const dau = (x) => (x > 0 ? "+" : x < 0 ? "−" : "");
 const mauDoi = (d) => (d == null ? MUTED : d > 0 ? "var(--xanh)" : d < 0 ? "var(--do)" : "var(--vang)");
 
-// KHUNG BEN PHAI trang Bieu do (kieu FireAnt): 2 tab - "Thong tin ma" (noi dung truyen vao) va "Watchlist" (danh sach theo doi + gia / % doi gan thoi gian thuc, bam ma de doi bieu do).
+// KHUNG BEN PHAI trang Bieu do (kieu FireAnt): 3 tab - "Thong tin ma" (noi dung truyen vao), "Watchlist" (danh sach theo doi + gia / % doi gan thoi gian thuc) va "Bo loc" (ket qua bo loc, components/BoLocBenBieuDo.js); bam ma de doi bieu do.
 // Thanh vien: chon 1 trong cac danh sach theo doi cua minh, them / bo ma ngay tai day. Khach: danh sach goi y co dinh.
 // phongTo: dang xem phong to -> bam ma trong watchlist giu bieu do o che do phong to (xem components/OChonMaPhongTo.js).
 export default function PanelBenPhaiBieuDo({ ma, children, phongTo = false }) {
@@ -28,7 +29,7 @@ export default function PanelBenPhaiBieuDo({ ma, children, phongTo = false }) {
     const t = setTimeout(() => {
       try {
         const v = localStorage.getItem(KHOA_TAB);
-        if (v === "wl" || v === "tt") setTab(v);
+        if (v === "wl" || v === "tt" || v === "bl") setTab(v);
       } catch {}
     }, 0);
     return () => clearTimeout(t);
@@ -49,8 +50,9 @@ export default function PanelBenPhaiBieuDo({ ma, children, phongTo = false }) {
       <div className="flex -mx-3 -mt-3 px-3 border-b shrink-0" style={{ borderColor: VIEN }} role="tablist" aria-label="Khung bên phải">
         {nut("tt", "Thông tin mã")}
         {nut("wl", "Watchlist")}
+        {nut("bl", "Bộ lọc")}
       </div>
-      {tab === "tt" ? children : <Watchlist ma={ma} phongTo={phongTo} />}
+      {tab === "tt" ? children : tab === "bl" ? <BoLocBenBieuDo ma={ma} phongTo={phongTo} /> : <Watchlist ma={ma} phongTo={phongTo} />}
     </>
   );
 }

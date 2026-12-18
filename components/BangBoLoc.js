@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpDown, ArrowUp, ArrowDown, Lock, Search, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown, ChartCandlestick, Lock, Search, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import NutXuatBang from "@/components/NutXuatBang";
 import SignalPill from "@/components/SignalPill";
 import ModalTaiKhoan from "@/components/ModalTaiKhoan";
@@ -19,7 +19,8 @@ import ThongKeLoc from "@/components/loc/ThongKeLoc";
 import BanDoNhiet from "@/components/BanDoNhiet";
 import { useNenGon } from "@/components/useNenGon";
 import { useKhoiNgoai } from "@/components/useKhoiNgoai";
-import { LOAI, MAU_NOI_BAT, SO_DIEU_KIEN_TOI_DA, TEN_KHUNG, laBang, danhGia, danhGiaBang, ghepGiaHienTai, hienKetQua, tenCot, chieuSapXep, taoTuMau, taoDKKyThuat, trungMau } from "@/lib/locKyThuat";
+import { LOAI, MAU_NOI_BAT, SO_DIEU_KIEN_TOI_DA, TEN_KHUNG, laBang, hienKetQua, tenCot, chieuSapXep, taoTuMau, taoDKKyThuat, trungMau } from "@/lib/locKyThuat";
+import { danhGiaMotDong, dinhNghiaTuMau, sapXepDong, docDangLoc, ghiDangLoc, ghiNho, KHOA_DANG_LOC, KHOA_CHON_BIEU_DO, KHOA_TAB_BIEU_DO } from "@/lib/boLocBieuDo";
 import KhungBoLocCuaToi from "@/components/KhungBoLocCuaToi";
 import { laMaTheoDoi, LOC_MAC_DINH } from "@/lib/boLocLuuThuan";
 import { locTheoChiBao, cotChoBoLoc, taoBoLocChiBao } from "@/lib/boLocChiBao";
@@ -349,11 +350,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
   const khoiNgoai = useKhoiNgoai(); // nhe (vai chuc KB, cache CDN 15 phut): tai san de dem mau "khoi ngoai"
   // 1 dong + 1 dieu kien -> ket qua; undefined = so lieu can chua tai xong
   const danhGiaDong = useCallback(
-    (r, d) => {
-      if (laBang(d)) return LOAI[d.loai].canKhoiNgoai && !khoiNgoai.ma ? undefined : danhGiaBang(r, d, khoiNgoai.ma);
-      const nen = nenGon.lay(d.khung, r.ma);
-      return nen ? danhGia(ghepGiaHienTai(nen, r.gia, r.cap_nhat_luc, d.khung), d) : undefined;
-    },
+    (r, d) => danhGiaMotDong(r, d, { layNen: nenGon.lay, khoiNgoai: khoiNgoai.ma }),
     [nenGon, khoiNgoai.ma]
   );
   // So ma khop cua tung mau noi bat. Chi dem khi du so lieu: mau can nen gia thi cho khung do tai xong (khong tu tai san vi nang).
@@ -424,15 +421,10 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
       datLocKT([]);
       return;
     }
-    const ds = taoTuMau(mau);
-    datLocKT(ds);
-    // mau co ban: von hoa lon len dau (sap theo P/E thap nhat thi toan ma nho, lai dot bien)
-    if (mau.nhom === "coBan") {
-      setSapXep({ khoa: "von_hoa_ty", chieu: "desc" });
-      return;
-    }
-    const dau = ds.find((d) => !LOAI[d.loai].anCot) ?? ds[0];
-    setSapXep({ khoa: `kt_${dau.id}`, chieu: chieuSapXep(dau) });
+    // mau co ban: von hoa lon len dau (sap theo P/E thap nhat thi toan ma nho, lai dot bien) - xem dinhNghiaTuMau
+    const dn = dinhNghiaTuMau(mau);
+    datLocKT(dn.locKyThuat);
+    setSapXep(dn.sapXep);
   }
 
   const daLoc = useMemo(() => {
@@ -444,18 +436,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
     if (locKTBat.length) ds = ds.filter((r) => locKTBat.every((d) => ketQuaKT[d.id]?.get(r.ma)?.khop));
 
     const lay = cot[sapXepDung.khoa]?.lay;
-    if (!lay) return ds;
-    return [...ds].sort((a, b) => {
-      const va = lay(a);
-      const vb = lay(b);
-      let so = 0;
-      if (typeof va === "string" || typeof vb === "string") {
-        so = String(va ?? "").localeCompare(String(vb ?? ""));
-      } else {
-        so = (va ?? -Infinity) - (vb ?? -Infinity);
-      }
-      return sapXepDung.chieu === "asc" ? so : -so;
-    });
+    return lay ? sapXepDong(ds, lay, sapXepDung.chieu) : ds;
   }, [duLieu, loc, sapXepDung.khoa, sapXepDung.chieu, nguoiDung, coDuLieuMoc, locChiBao, locKTBat, ketQuaKT, cot]);
 
   // VE DAN: bang ~390 dong x hon chuc cot = gan 30.000 phan tu DOM, nang tren dien thoai. So dong duoc ghi gan voi bo loc + sap xep hien tai: doi bo loc / sap xep thi
@@ -600,6 +581,33 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
   const moTa =
     mauDang?.moTa ??
     ((soDKBat === 0 && nhanhDang?.moTa) || (coBoLoc ? "Mã phải khớp tất cả điều kiện trên dải nhãn. Bấm một nhãn để sửa." : "Chọn một mẫu ở cột trái hoặc thêm điều kiện. Bấm tên cột để sắp xếp, bấm mã để xem chi tiết."));
+  // KHUNG BO LOC BEN BIEU DO: ghi lai bo loc dang chon de tab "Bo loc" o trang Bieu do mo dung bo loc nay; xoa het dieu kien thi bo ban ghi.
+  const daCoLoc = useRef(false);
+  useEffect(() => {
+    if (coBoLoc) {
+      daCoLoc.current = true;
+      ghiDangLoc(tieuDe, { loc, locChiBao, locKyThuat: locKT, sapXep });
+    } else if (daCoLoc.current) {
+      daCoLoc.current = false;
+      ghiNho(KHOA_DANG_LOC, null);
+    }
+  }, [coBoLoc, tieuDe, loc, locChiBao, locKT, sapXep]);
+  const moTrenBieuDo = () => {
+    ghiDangLoc(tieuDe, { loc, locChiBao, locKyThuat: locKT, sapXep });
+    ghiNho(KHOA_CHON_BIEU_DO, "dang");
+    ghiNho(KHOA_TAB_BIEU_DO, "bl");
+  };
+  // Quay lai tu khung ben bieu do ("Sua dieu kien o trang Bo loc", ?tiep=1): dat lai dung bo loc do 1 lan.
+  const tiepTuBieuDo = searchParams.get("tiep") === "1";
+  useEffect(() => {
+    if (!tiepTuBieuDo) return;
+    const t = setTimeout(() => {
+      const d = docDangLoc();
+      if (d) apBoLocLuu(d.dinhNghia);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [tiepTuBieuDo, apBoLocLuu]);
+
   const soTang = daLoc.filter((r) => r.doi > 0).length;
   const soGiam = daLoc.filter((r) => r.doi < 0).length;
   const dayDK = locKT.length + locChiBao.length >= SO_DIEU_KIEN_TOI_DA;
@@ -732,6 +740,13 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
             </span>
           </p>
           <div className="shrink-0 flex items-center gap-2">
+            {/* khung ben phai cua trang Bieu do chi hien tu man >= 1280px */}
+            {daLoc.length > 0 && (
+              <Link href={`/bieu-do?ma=${daLoc[0].ma}`} onClick={moTrenBieuDo} className="hidden xl:inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[12px] font-bold whitespace-nowrap" style={{ background: PRIMARY, color: "#fff", fontFamily: "var(--font-chu)" }} title="Mở biểu đồ, danh sách mã đang lọc nằm ở khung bên phải">
+                <ChartCandlestick size={14} aria-hidden="true" />
+                Xem trên biểu đồ
+              </Link>
+            )}
             {/* luu ca ket qua dang loc thanh danh sach theo doi (Danh muc cua toi) */}
             <NutLuuDanhSach gonKhiHep dsMa={daLoc.map((r) => r.ma)} coDangNhap={!!nguoiDung} moChuaDangNhap={() => setMoModalTK(true)} />
             {/* cot "Tin hieu" chi xuat cho nguoi da dang nhap (khach chi thay ban lam mo) */}
