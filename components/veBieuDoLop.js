@@ -1336,6 +1336,50 @@ export class LopVe {
     }
     ctx.restore();
   }
+  // DU PHONG (lib/duPhong.js): vung mo giua duong cao / thap, duong giua net dut, cham o nen cuoi cung cua du phong va nhan 2 dong. h.ds = [{ i, p, thap, cao }], diem dau = nen hien tai. Chi ve.
+  _veDuPhong(ctx, h, W) {
+    const pts = (h.ds || []).map((d) => ({ x: this._x(d.i), y: this._y(d.p), tren: this._y(d.cao), duoi: this._y(d.thap) })).filter((d) => d.x != null && d.y != null && d.tren != null && d.duoi != null);
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = h.mau;
+    ctx.beginPath();
+    pts.forEach((d, k) => (k ? ctx.lineTo(d.x, d.tren) : ctx.moveTo(d.x, d.tren)));
+    for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(pts[k].x, pts[k].duoi);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = h.mau;
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = "round";
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    pts.forEach((d, k) => (k ? ctx.lineTo(d.x, d.y) : ctx.moveTo(d.x, d.y)));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const cuoi = pts[pts.length - 1];
+    ctx.fillStyle = h.mau;
+    ctx.beginPath();
+    ctx.arc(cuoi.x, cuoi.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // nhan: nam tren vung mo (het cho thi nam duoi), khong tran ra ngoai mep phai
+    ctx.font = "600 11px 'Open Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const dong = h.nhan || [];
+    const rong = Math.max(...dong.map((s) => ctx.measureText(s).width)) + 14;
+    const cao = dong.length * 15 + 6;
+    const x = Math.max(4, Math.min(cuoi.x - rong / 2, W - rong - 4));
+    const dinh = Math.min(...pts.map((d) => d.tren)), day = Math.max(...pts.map((d) => d.duoi));
+    const y = dinh - cao - 6 > 2 ? dinh - cao - 6 : day + 6;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, rong, cao, 6);
+    else ctx.rect(x, y, rong, cao);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    dong.forEach((s, k) => ctx.fillText(s, x + rong / 2, y + 3 + 7.5 + k * 15));
+    ctx.restore();
+  }
   // MAU HINH GIA: nhan chu dang vien thuoc tai (p1.i, p1.p). kieu: "dac" (nen mau, chu trang), "vien" (nen bieu do, vien + chu mau), "chu" (chu tren nen mo).
   // viTri "tren" / "duoi" / "giua" so voi diem, cach `lech` px; canh "giua" / "trai" / "phai" theo x. cham = cham tron tai diem. Neu nhan roi ra ngoai khung duoi va co p2 thi ve "tren" tai p2.
   _veMhChu(ctx, h, W, H) {
@@ -1482,6 +1526,7 @@ export class LopVe {
     if (h.loai === "tuNhan") return this._veTuNhan(ctx, h, W, H);
     if (h.loai === "mhGap") return this._veMhGap(ctx, h);
     if (h.loai === "mhChu") return this._veMhChu(ctx, h, W, H);
+    if (h.loai === "duPhong") return this._veDuPhong(ctx, h, W);
     const a = this._diemPx(h.p1);
     if (!a) return;
     const chon = h.id === this.chon;
