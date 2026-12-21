@@ -32,6 +32,7 @@ ok("macDinhLai xoa thong so + kieu cua dung chi bao", thamSo(cd4, "ma").ma1 === 
 ok("macDinhLai giu chi bao khac", thamSo(macDinhLai(datThamSo(cd1, "ma", "ma1", 10), "ma"), "rsi").n === 21);
 
 ok("nhan dong: RSI 21 / MACD 8·17·5 / MA 5/10/30", nhanDong("rsi", cd1, "RSI 14") === "RSI 21" && nhanDong("macd", datThamSo(datThamSo(datThamSo(null, "macd", "nhanh", 8), "macd", "cham", 17), "macd", "tinHieu", 5), "MACD") === "MACD 8·17·5" && nhanDong("ma", datThamSo(datThamSo(datThamSo(null, "ma", "ma1", 5), "ma", "ma2", 10), "ma", "ma3", 30), "MA") === "MA 5/10/30");
+ok("du phong: mac dinh 10, chon 30 duoc, gia tri la -> 10, nhan theo so nen", thamSo(null, "duPhong").so === "10" && thamSo(datThamSo(null, "duPhong", "so", "30"), "duPhong").so === "30" && thamSo(datThamSo(null, "duPhong", "so", "7"), "duPhong").so === "10" && nhanDong("duPhong", datThamSo(null, "duPhong", "so", "20"), "Dự phóng") === "Dự phóng 20 nến" && CO_CAI_DAT("duPhong"));
 ok("nhan dong chi bao khong co thong so dong: giu nhan goc", nhanDong("mcdx", null, "MCDX") === "MCDX");
 
 ok("lamSach bo khoa la, ep gia tri, bo mau sai", (() => {

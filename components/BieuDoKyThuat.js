@@ -15,7 +15,7 @@ import { liquidityTrap } from "@/lib/liquidityTrap";
 import { avpt } from "@/lib/avpt";
 import { phanKyRSI, phanKyRSISom, phanKyRSIXa } from "@/lib/phanKyRSI";
 import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
-import { duPhong } from "@/lib/duPhong";
+import { duPhong, tiLeVungDuPhong, LUA_CHON_SO_NEN } from "@/lib/duPhong";
 import { vungCungCau, chonVungDeVe } from "@/lib/vungCungCau";
 import { duongXuHuong, giaDuong, vachDoiVai, fiboHaiChieu, laCoPhieu, thanhKhoanTB20, NEN_TOI_THIEU, GTGD_TOI_THIEU } from "@/lib/tuVe3TrongMot";
 import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
@@ -955,6 +955,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const khoaThamSo = useMemo(() => JSON.stringify(caiDat.thamSo), [caiDat.thamSo]);
   // Auto Fib Extension: song nho (nhu TradingView, Depth 10) / song lon (zigzag loc nhip nho theo ATR) - nut chon tren chu giai + hop cai dat (04/12/2026)
   const songLonFib = thamSo(caiDat, "autoFib").song === SONG_LON;
+  const soDP = Number(thamSo(caiDat, "duPhong").so); // so nen du phong: 5 / 10 / 20 / 30 (nut tren chu giai + hop cai dat)
   // DIEM B (mua phuc hoi) + DIEM BAT DAY cua ma nay (chi thanh vien da duyet - xem /api/diem-bieu-do), ve thanh mui ten tren nen gia (khung Ngay / Tuan).
   const [diemSK, setDiemSK] = useState({ ma: "", b: [], batDay: [], khoa: true });
   const [congCu, setCongCuState] = useState(null); // cong cu ke ve dang chon (null = con tro)
@@ -2598,21 +2599,42 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         if (can.length) khoangFib = [Math.min(...can), Math.max(...can)];
       }
     }
-    // DU PHONG 10 NEN (lib/duPhong.js): duong gap net dut + vung mo ve noi sau nen cuoi, nhan ghi gia giua va khoang 8/10.
-    const dp = nen && bat.duPhong ? duPhong(nen.map((b) => b.c)) : null;
+    // DU PHONG (lib/duPhong.js): duong gap net dut + vung mo ve noi sau nen cuoi, nhan ghi gia giua va khoang 8/10 (7/10 o khung tuan xa).
+    const dp = nen && bat.duPhong ? duPhong(nen.map((b) => b.c), soDP) : null;
     if (dp) {
       const n = nen.length, gia = nen[n - 1].c, cuoi = dp.duong[dp.duong.length - 1];
       ds.push({
         id: "_duPhong", loai: "duPhong", p1: { i: n - 1, p: gia }, mau: "#7C3AED",
         ds: [{ i: n - 1, p: gia, thap: gia, cao: gia }, ...dp.duong.map((d) => ({ i: n - 1 + d.h, p: d.giua, thap: d.thap, cao: d.cao }))],
-        nhan: [`${khungTG === "D" ? "T+" : "+"}${cuoi.h}${khungTG === "D" ? "" : " nến"}: ${soVN(cuoi.giua, 2, true)} (${pctVN((cuoi.giua / gia - 1) * 100, 1)})`, `8/10 lần trong ${soVN(cuoi.thap, 2, true)} – ${soVN(cuoi.cao, 2, true)}`],
+        nhan: [`${khungTG === "D" ? "T+" : "+"}${cuoi.h}${khungTG === "D" ? "" : khungTG === "W" ? " tuần" : " nến"}: ${soVN(cuoi.giua, 2, true)} (${pctVN((cuoi.giua / gia - 1) * 100, 1)})`, `${tiLeVungDuPhong(khungTG, soDP)} lần trong ${soVN(cuoi.thap, 2, true)} – ${soVN(cuoi.cao, 2, true)}`],
       });
       const can = dp.duong.flatMap((d) => [d.thap, d.cao]).concat(khoangFib ?? []);
       khoangFib = [Math.min(...can), Math.max(...can)];
     }
     apKhoang(khoangFib);
     s.lopVe.datHinhNgoai(ds);
-  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, bat.duPhong, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau, songLonFib]);
+  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, nen, khungTG, kieuMau, songLonFib]);
+
+  // Du phong: khi vua bat / doi so nen / doi ma, khung thi truot khung nhin sang phai cho du thay (dien thoai chi chua san 12 o). KHONG lam khi du lieu tu lam moi.
+  const dpZoomRef = useRef("");
+  useEffect(() => {
+    if (!bat.duPhong || !nen) {
+      dpZoomRef.current = "";
+      return;
+    }
+    const dich = `${khoa}|${soDP}`;
+    if (dpZoomRef.current === dich) return;
+    // cho 1 khung hinh: khung nhin mac dinh cua ma / khung moi duoc bieu do ap dung tre
+    const id = requestAnimationFrame(() => {
+      const ts = veRef.current?.chart.timeScale();
+      const r = ts?.getVisibleLogicalRange();
+      if (!r) return;
+      dpZoomRef.current = dich;
+      const can = nen.length + soDP + 2;
+      if (r.to < can) ts.setVisibleLogicalRange({ from: r.from + (can - r.to), to: can });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [bat.duPhong, soDP, nen, khoa]);
 
   // 4b. Tu ve MAU HINH GIA (06/12/2026 ve gon trong pham vi mau hinh, kieu the): duong gap qua cac dinh / day, duong co / bien net dut co nhan (Kháng cự / Hỗ trợ / Đường cổ),
   // nhan Đáy 1/2/3..., "Phá vỡ lên / xuống" tai nen pha vo, doan Mục tiêu / Vô hiệu tu nen pha vo toi nen co ket qua (✓ / ✗), dong chu thich duoi mau hinh.
@@ -2866,6 +2888,15 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         <b style={{ color: chiBaoPhu.mlstTT.huong === 1 ? MLST_LEN : MLST_XUONG }}>
           {chiBaoPhu.mlstTT.huong === 1 ? "Tăng" : "Giảm"} · biến động {chiBaoPhu.mlstTT.so} ({["", "thấp", "vừa", "cao"][chiBaoPhu.mlstTT.so]})
         </b>
+      )}
+      {x.khoa === "duPhong" && !x.an && (
+        <span className="inline-flex items-center rounded border overflow-hidden" role="group" aria-label="Dự phóng: số nến vẽ tới" style={{ borderColor: VIEN }} data-may="du-phong-so-nen">
+          {LUA_CHON_SO_NEN.map((v) => (
+            <button key={v} type="button" aria-pressed={v === soDP} title={`Vẽ tới ${v} nến`} onClick={() => v !== soDP && luuCaiDat(datThamSo(caiDat, "duPhong", "so", String(v)))} className="h-5 px-1.5 text-[11px] font-semibold cursor-pointer" style={{ color: v === soDP ? TEXT : MUTED, background: v === soDP ? "color-mix(in srgb, #8B5CF6 35%, transparent)" : "transparent" }}>
+              {v}
+            </button>
+          ))}
+        </span>
       )}
       {x.khoa === "autoFib" && !x.an && (
         <span className="inline-flex items-center rounded border overflow-hidden" role="group" aria-label="Auto Fib Extension chọn đỉnh / đáy theo" style={{ borderColor: VIEN }} data-may="auto-fib-song">
@@ -3559,7 +3590,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       <div className="px-3 py-2 border-t" style={{ borderColor: VIEN }}>
       <GiaiThichThem nhanMo="Ghi chú dữ liệu và chỉ báo">
         <p style={{ color: MUTED }}>
-        {bat.duPhong && <>Dự phóng 10 nến: vùng mờ là khoảng giá đóng cửa đã rơi vào khoảng 8/10 lần khi kiểm trên quá khứ; đường nét đứt là diễn biến giữa của 30 đoạn giá giống nhất, đoán đúng hướng chỉ khoảng 50% nên không dùng để mua bán. </>}
+        {bat.duPhong && <>Dự phóng {soDP} nến: vùng mờ là khoảng giá đóng cửa đã rơi vào khoảng {tiLeVungDuPhong(khungTG, soDP)} lần khi kiểm trên quá khứ; đường nét đứt là diễn biến giữa của 30 đoạn giá giống nhất, đoán đúng hướng chỉ khoảng 50% nên không dùng để mua bán. </>}
         Giá đã điều chỉnh cổ tức/thưởng cổ phiếu (giống dữ liệu AmiBroker), khối lượng khớp lệnh; chỉ báo tính giống hệ thống tín hiệu (Ichimoku 9-17-33, mây dịch 26
         phiên, đường cân bằng dài hạn 65/129); EMA, Bollinger, RSI, MACD, Stochastic là chỉ báo tham khảo thông dụng. RSI phân kỳ (PK↑ đáy sau thấp hơn nhưng RSI cao hơn; PK↓ đỉnh sau cao hơn nhưng RSI thấp hơn) chỉ xác nhận sau 2 nến (màu xanh / đỏ); nét đứt MÀU VÀNG PK↑? / PK↓? là phân kỳ SỚM: ít điều kiện hơn (RSI chỉ cần cao hơn đáy trước, không cần ≤ 40) hoặc đáy / đỉnh mới chưa đủ 2 nến xác nhận, dễ báo sai hơn. Nét đứt dài MÀU XANH DA TRỜI PK↑ xa / PK↓ xa là phân kỳ XA: so với đáy / đỉnh cách 15–60 nến chứ không chỉ cái sát trước, nên bắt được ca có một đáy / đỉnh nhỏ nằm giữa (cần giá chênh ≥ 2% và RSI chênh ≥ 3 điểm). Cả ba chỉ là điều kiện tham khảo, không phải tín hiệu mua bán: thống kê 390 mã cho thấy không có lợi thế riêng lẻ rõ rệt (phân kỳ xa nghiêng nhẹ đúng chiều nhưng chưa đủ ý nghĩa thống kê). Volume Profile là ước lượng: khối lượng mỗi nến chia đều theo khoảng giá của nến đó (dùng nến 1 giờ khi có, từ khoảng 10/2023; trước đó dùng nến của biểu đồ), không phải dữ liệu khớp lệnh theo từng mức giá. Hỗ trợ / Kháng cự (KL) là các vùng giá có khối lượng giao dịch lớn trong khoảng 6 tháng gần nhất (nét đậm = vùng lớn), chỉ để tham khảo: kiểm tra lịch sử cho thấy giá giữ được ở các mức này khoảng một nửa số lần. Hình vẽ lưu trên trình duyệt này theo từng mã và khung thời gian. Trong phiên, nến hôm nay cập nhật theo giá khớp thực tế, web tự làm mới mỗi 30 giây, không dùng để đặt lệnh khớp từng giây.
         </p>
