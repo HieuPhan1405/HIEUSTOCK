@@ -15,7 +15,7 @@ import { liquidityTrap } from "@/lib/liquidityTrap";
 import { avpt } from "@/lib/avpt";
 import { phanKyRSI, phanKyRSISom, phanKyRSIXa } from "@/lib/phanKyRSI";
 import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
-import { duPhong, tiLeVungDuPhong, LUA_CHON_SO_NEN } from "@/lib/duPhong";
+import { duPhong, tiLeKichBan, tiLeVungDuPhong, LUA_CHON_SO_NEN } from "@/lib/duPhong";
 import { vungCungCau, chonVungDeVe } from "@/lib/vungCungCau";
 import { duongXuHuong, giaDuong, vachDoiVai, fiboHaiChieu, laCoPhieu, thanhKhoanTB20, NEN_TOI_THIEU, GTGD_TOI_THIEU } from "@/lib/tuVe3TrongMot";
 import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
@@ -168,7 +168,7 @@ const CONG_TAT = [
   { khoa: "cungCau", nhan: "Vùng cung cầu", mau: "#F59E0B" }, // lib/vungCungCau.js - tu video VT Markets 18/11/2026, chi la cong cu ve tham khao (chua kiem dinh)
   { khoa: "autoFib", nhan: "Auto Fib Extension", mau: "#14B8A6" }, // lib/autoFib.js - chi la cong cu ve tham khao (kiem dinh 16/11/2026: khong du doan duoc dinh)
   { khoa: "autoFibHoi", nhan: "Auto Fib Retracement", mau: "#2962FF" }, // lib/autoFib.js autoFibHoi - chi la cong cu ve tham khao (ti le Fibonacci khong hon ti le bat ky)
-  { khoa: "duPhong", nhan: "Dự phóng 10 nến", mau: "#8B5CF6" }, // lib/duPhong.js - vung 8/10 dung nhu kiem dinh; HUONG cua duong giua khong du doan duoc (~50%)
+  { khoa: "duPhong", nhan: "Dự phóng 10 nến", mau: "#8B5CF6" }, // lib/duPhong.js - vung 8/10 va muc dich 2 kich ban dung nhu kiem dinh; HUONG thi khong du doan duoc (~50/50)
 ];
 // TU VE (29/11/2026, lib/tuVe3TrongMot.js + lib/hopKhoiLuongLon.js): moi cong cu mot chip rieng; ket qua kiem dinh va gioi han ghi ngay duoi bieu do (components/BangTuVe.js).
 const NHOM_TU_VE = "Tự vẽ (đã kiểm định)";
@@ -956,6 +956,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   // Auto Fib Extension: song nho (nhu TradingView, Depth 10) / song lon (zigzag loc nhip nho theo ATR) - nut chon tren chu giai + hop cai dat (04/12/2026)
   const songLonFib = thamSo(caiDat, "autoFib").song === SONG_LON;
   const soDP = Number(thamSo(caiDat, "duPhong").so); // so nen du phong: 5 / 10 / 20 / 30 (nut tren chu giai + hop cai dat)
+  const tlDP = tiLeKichBan(khungTG, soDP); // [% tang, % giam] that, null o khung phut / gio
   // DIEM B (mua phuc hoi) + DIEM BAT DAY cua ma nay (chi thanh vien da duyet - xem /api/diem-bieu-do), ve thanh mui ten tren nen gia (khung Ngay / Tuan).
   const [diemSK, setDiemSK] = useState({ ma: "", b: [], batDay: [], khoa: true });
   const [congCu, setCongCuState] = useState(null); // cong cu ke ve dang chon (null = con tro)
@@ -2599,14 +2600,18 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         if (can.length) khoangFib = [Math.min(...can), Math.max(...can)];
       }
     }
-    // DU PHONG (lib/duPhong.js): duong gap net dut + vung mo ve noi sau nen cuoi, nhan ghi gia giua va khoang 8/10 (7/10 o khung tuan xa).
+    // DU PHONG (lib/duPhong.js): 2 kich ban tang / giam (net dut) + vung mo ve noi sau nen cuoi. % la ti le THAT do tren qua khu (tiLeKichBan), khong phai ti le doan giong.
     const dp = nen && bat.duPhong ? duPhong(nen.map((b) => b.c), soDP) : null;
     if (dp) {
       const n = nen.length, gia = nen[n - 1].c, cuoi = dp.duong[dp.duong.length - 1];
+      const moc = `${khungTG === "D" ? "T+" : "+"}${cuoi.h}${khungTG === "D" ? "" : khungTG === "W" ? " tuần" : " nến"}`;
+      const tl = tiLeKichBan(khungTG, soDP);
+      const dongKB = (ten, pt, g) => (g == null ? [] : [`${tl ? `${ten} ${pt}%` : `Nếu ${ten.toLowerCase()}`} · thường về ${soVN(g, 2, true)} (${pctVN((g / gia - 1) * 100, 1)})`]);
       ds.push({
         id: "_duPhong", loai: "duPhong", p1: { i: n - 1, p: gia }, mau: "#7C3AED",
-        ds: [{ i: n - 1, p: gia, thap: gia, cao: gia }, ...dp.duong.map((d) => ({ i: n - 1 + d.h, p: d.giua, thap: d.thap, cao: d.cao }))],
-        nhan: [`${khungTG === "D" ? "T+" : "+"}${cuoi.h}${khungTG === "D" ? "" : khungTG === "W" ? " tuần" : " nến"}: ${soVN(cuoi.giua, 2, true)} (${pctVN((cuoi.giua / gia - 1) * 100, 1)})`, `${tiLeVungDuPhong(khungTG, soDP)} lần trong ${soVN(cuoi.thap, 2, true)} – ${soVN(cuoi.cao, 2, true)}`],
+        ds: [{ i: n - 1, thap: gia, cao: gia, tang: gia, giam: gia }, ...dp.duong.map((d) => ({ i: n - 1 + d.h, thap: d.thap, cao: d.cao, tang: d.tang, giam: d.giam }))],
+        nhanTang: dongKB("Tăng", tl?.[0], cuoi.tang),
+        nhanGiam: [...dongKB("Giảm", tl?.[1], cuoi.giam), `${moc}: ${tiLeVungDuPhong(khungTG, soDP)} lần trong ${soVN(cuoi.thap, 2, true)} – ${soVN(cuoi.cao, 2, true)}`],
       });
       const can = dp.duong.flatMap((d) => [d.thap, d.cao]).concat(khoangFib ?? []);
       khoangFib = [Math.min(...can), Math.max(...can)];
@@ -3590,7 +3595,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       <div className="px-3 py-2 border-t" style={{ borderColor: VIEN }}>
       <GiaiThichThem nhanMo="Ghi chú dữ liệu và chỉ báo">
         <p style={{ color: MUTED }}>
-        {bat.duPhong && <>Dự phóng {soDP} nến: vùng mờ là khoảng giá đóng cửa đã rơi vào khoảng {tiLeVungDuPhong(khungTG, soDP)} lần khi kiểm trên quá khứ; đường nét đứt là diễn biến giữa của 30 đoạn giá giống nhất, đoán đúng hướng chỉ khoảng 50% nên không dùng để mua bán. </>}
+        {bat.duPhong && <>Dự phóng {soDP} nến: hai đường nét đứt là diễn biến giữa của 30 đoạn giá giống nhất đã tăng và 30 đoạn giống nhất đã giảm; vùng mờ là khoảng giá đóng cửa đã rơi vào khoảng {tiLeVungDuPhong(khungTG, soDP)} lần khi kiểm trên quá khứ. {tlDP ? "Phần trăm là tỷ lệ tăng / giảm đo trên quá khứ của gần 390 mã, không tính riêng cho mã đang xem (phần còn lại là đứng giá)." : "Khung phút / giờ chưa đủ dữ liệu dài nên không ghi phần trăm."} Không biết trước kịch bản nào xảy ra. </>}
         Giá đã điều chỉnh cổ tức/thưởng cổ phiếu (giống dữ liệu AmiBroker), khối lượng khớp lệnh; chỉ báo tính giống hệ thống tín hiệu (Ichimoku 9-17-33, mây dịch 26
         phiên, đường cân bằng dài hạn 65/129); EMA, Bollinger, RSI, MACD, Stochastic là chỉ báo tham khảo thông dụng. RSI phân kỳ (PK↑ đáy sau thấp hơn nhưng RSI cao hơn; PK↓ đỉnh sau cao hơn nhưng RSI thấp hơn) chỉ xác nhận sau 2 nến (màu xanh / đỏ); nét đứt MÀU VÀNG PK↑? / PK↓? là phân kỳ SỚM: ít điều kiện hơn (RSI chỉ cần cao hơn đáy trước, không cần ≤ 40) hoặc đáy / đỉnh mới chưa đủ 2 nến xác nhận, dễ báo sai hơn. Nét đứt dài MÀU XANH DA TRỜI PK↑ xa / PK↓ xa là phân kỳ XA: so với đáy / đỉnh cách 15–60 nến chứ không chỉ cái sát trước, nên bắt được ca có một đáy / đỉnh nhỏ nằm giữa (cần giá chênh ≥ 2% và RSI chênh ≥ 3 điểm). Cả ba chỉ là điều kiện tham khảo, không phải tín hiệu mua bán: thống kê 390 mã cho thấy không có lợi thế riêng lẻ rõ rệt (phân kỳ xa nghiêng nhẹ đúng chiều nhưng chưa đủ ý nghĩa thống kê). Volume Profile là ước lượng: khối lượng mỗi nến chia đều theo khoảng giá của nến đó (dùng nến 1 giờ khi có, từ khoảng 10/2023; trước đó dùng nến của biểu đồ), không phải dữ liệu khớp lệnh theo từng mức giá. Hỗ trợ / Kháng cự (KL) là các vùng giá có khối lượng giao dịch lớn trong khoảng 6 tháng gần nhất (nét đậm = vùng lớn), chỉ để tham khảo: kiểm tra lịch sử cho thấy giá giữ được ở các mức này khoảng một nửa số lần. Hình vẽ lưu trên trình duyệt này theo từng mã và khung thời gian. Trong phiên, nến hôm nay cập nhật theo giá khớp thực tế, web tự làm mới mỗi 30 giây, không dùng để đặt lệnh khớp từng giây.
         </p>

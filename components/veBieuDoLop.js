@@ -1336,12 +1336,13 @@ export class LopVe {
     }
     ctx.restore();
   }
-  // DU PHONG (lib/duPhong.js): vung mo giua duong cao / thap, duong giua net dut, cham o nen cuoi cung cua du phong va nhan 2 dong. h.ds = [{ i, p, thap, cao }], diem dau = nen hien tai. Chi ve.
+  // DU PHONG (lib/duPhong.js): vung mo giua duong cao / thap, 2 kich ban net dut (tang xanh, giam do), moi kich ban 1 nhan. h.ds = [{ i, thap, cao, tang, giam }], diem dau = nen hien tai; h.nhanTang / h.nhanGiam. Chi ve.
   _veDuPhong(ctx, h, W) {
-    const pts = (h.ds || []).map((d) => ({ x: this._x(d.i), y: this._y(d.p), tren: this._y(d.cao), duoi: this._y(d.thap) })).filter((d) => d.x != null && d.y != null && d.tren != null && d.duoi != null);
+    const yHoacNull = (p) => (p == null ? null : this._y(p));
+    const pts = (h.ds || []).map((d) => ({ x: this._x(d.i), tren: this._y(d.cao), duoi: this._y(d.thap), tang: yHoacNull(d.tang), giam: yHoacNull(d.giam) })).filter((d) => d.x != null && d.tren != null && d.duoi != null);
     if (pts.length < 2) return;
     ctx.save();
-    ctx.globalAlpha = 0.18;
+    ctx.globalAlpha = 0.16;
     ctx.fillStyle = h.mau;
     ctx.beginPath();
     pts.forEach((d, k) => (k ? ctx.lineTo(d.x, d.tren) : ctx.moveTo(d.x, d.tren)));
@@ -1349,35 +1350,41 @@ export class LopVe {
     ctx.closePath();
     ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = h.mau;
-    ctx.lineWidth = 1.8;
     ctx.lineJoin = "round";
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    pts.forEach((d, k) => (k ? ctx.lineTo(d.x, d.y) : ctx.moveTo(d.x, d.y)));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    const cuoi = pts[pts.length - 1];
-    ctx.fillStyle = h.mau;
-    ctx.beginPath();
-    ctx.arc(cuoi.x, cuoi.y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    // nhan: nam tren vung mo (het cho thi nam duoi), khong tran ra ngoai mep phai
     ctx.font = "600 11px 'Open Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const dong = h.nhan || [];
-    const rong = Math.max(...dong.map((s) => ctx.measureText(s).width)) + 14;
-    const cao = dong.length * 15 + 6;
-    const x = Math.max(4, Math.min(cuoi.x - rong / 2, W - rong - 4));
-    const dinh = Math.min(...pts.map((d) => d.tren)), day = Math.max(...pts.map((d) => d.duoi));
-    const y = dinh - cao - 6 > 2 ? dinh - cao - 6 : day + 6;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x, y, rong, cao, 6);
-    else ctx.rect(x, y, rong, cao);
-    ctx.fill();
-    ctx.fillStyle = "#fff";
-    dong.forEach((s, k) => ctx.fillText(s, x + rong / 2, y + 3 + 7.5 + k * 15));
+    // 2 kich ban: duong net dut + cham cuoi + nhan (tang nam phia tren duong tang, giam nam phia duoi duong giam)
+    for (const kb of [{ k: "tang", mau: "#16A34A", nhan: h.nhanTang, tren: true }, { k: "giam", mau: "#DC2626", nhan: h.nhanGiam, tren: false }]) {
+      const duong = pts.filter((d) => d[kb.k] != null);
+      if (duong.length < 2) continue;
+      ctx.strokeStyle = kb.mau;
+      ctx.fillStyle = kb.mau;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      duong.forEach((d, k) => (k ? ctx.lineTo(d.x, d[kb.k]) : ctx.moveTo(d.x, d[kb.k])));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const cuoi = duong[duong.length - 1];
+      ctx.beginPath();
+      ctx.arc(cuoi.x, cuoi[kb.k], 4, 0, Math.PI * 2);
+      ctx.fill();
+      const dong = kb.nhan || [];
+      if (!dong.length) continue;
+      const rong = Math.max(...dong.map((s) => ctx.measureText(s).width)) + 14;
+      const cao = dong.length * 15 + 6;
+      const x = Math.max(4, Math.min(cuoi.x - rong / 2, W - rong - 4));
+      // khong de len duong cua chinh no trong doan ma nhan chiem ngang
+      const ys = duong.filter((d) => d.x >= x && d.x <= x + rong).map((d) => d[kb.k]).concat(cuoi[kb.k]);
+      const y = kb.tren ? Math.max(2, Math.min(...ys) - cao - 8) : Math.max(...ys) + 8;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, rong, cao, 6);
+      else ctx.rect(x, y, rong, cao);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      dong.forEach((s, k) => ctx.fillText(s, x + rong / 2, y + 3 + 7.5 + k * 15));
+    }
     ctx.restore();
   }
   // MAU HINH GIA: nhan chu dang vien thuoc tai (p1.i, p1.p). kieu: "dac" (nen mau, chu trang), "vien" (nen bieu do, vien + chu mau), "chu" (chu tren nen mo).
