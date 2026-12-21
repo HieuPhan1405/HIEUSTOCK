@@ -1,0 +1,195 @@
+"use client";
+
+// Bang duoi bieu do cho lop "Wyckoff" (lib/wyckoff.js): ban chat 3 quy luat ap vao ma dang xem, pha, diem quan trong, dien bien co the.
+// Cac con so kiem dinh o day lay tu engine/dich-vu/nghienCuuWyckoffWeb.mjs (21/12/2026, 389 ma, 2014-2026) - khong duoc bo khi chinh giao dien.
+import { soVN, pctVN } from "@/lib/soVN";
+import { TI_LE_VI_TRI, TOI_DICH } from "@/lib/wyckoff";
+
+const VIEN = "var(--vien)";
+const MO = "var(--mo)";
+const CHU = "var(--chu)";
+const PHONG = "'Open Sans', sans-serif";
+const BEN = { cau: ["Cầu lấn", "var(--xanh)"], cung: ["Cung lấn", "var(--do)"], can: ["Giằng co", "var(--vang)"] };
+const MAU_DIEM = { PS: "var(--xanh)", SC: "var(--xanh)", SOS: "var(--xanh)", Spring: "var(--xanh)", LPS: "var(--xanh)", PSY: "var(--do)", BC: "var(--do)", SOW: "var(--do)", UT: "var(--do)", UTAD: "var(--do)", LPSY: "var(--do)" };
+
+const gia = (v) => soVN(v, 2, true);
+
+function Huy({ ben }) {
+  const [ten, mau] = BEN[ben];
+  return (
+    <span className="inline-block rounded-full px-2 py-px text-[11px] font-bold border" style={{ color: mau, borderColor: mau }}>
+      {ten}
+    </span>
+  );
+}
+
+function Luat({ so, ten, hoi, huy, children }) {
+  return (
+    <section className="rounded-lg border p-3 min-w-0" style={{ borderColor: VIEN }}>
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
+          {so}. {ten}
+        </h4>
+        {huy}
+      </div>
+      <p className="mt-0.5 mb-2 text-[11.5px] leading-snug" style={{ color: MO }}>
+        {hoi}
+      </p>
+      <ul className="space-y-1.5 text-[12px] leading-snug">{children}</ul>
+    </section>
+  );
+}
+
+const Dong = ({ d, children }) => (
+  <li className="flex gap-1.5">
+    <span aria-label={d > 0 ? "nghiêng về cầu" : d < 0 ? "nghiêng về cung" : "trung tính"} className="shrink-0 font-bold w-3 text-center" style={{ color: d > 0 ? "var(--xanh)" : d < 0 ? "var(--do)" : MO }}>
+      {d > 0 ? "▲" : d < 0 ? "▼" : "•"}
+    </span>
+    <span>{children}</span>
+  </li>
+);
+
+export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua }) {
+  const khung = (children) => (
+    <div className="px-3 py-3 border-t space-y-3" style={{ borderColor: VIEN, fontFamily: PHONG, color: CHU }} data-may="bang-wyckoff" aria-label="Đọc theo Wyckoff">
+      {children}
+    </div>
+  );
+  if (!wk)
+    return khung(
+      <p className="text-xs" style={{ color: MO }}>
+        {thieuNen
+          ? "Wyckoff: mã này chưa đủ 120 nến ở khung đang xem."
+          : `Wyckoff: không thấy vùng đi ngang rõ ràng ở ${ma} khung ${nhanKhung}. Giá đang trong xu hướng, hoặc chưa có cao trào và nhịp hồi đủ lớn để dựng vùng. Phương pháp này chỉ đọc được khi có vùng.`}
+      </p>,
+    );
+
+  const { vung, moc, luat, pha, loai } = wk;
+  const sau = loai === "tich" ? "giảm" : "tăng";
+  const gc = vung.lo + vung.viTri * (vung.hi - vung.lo);
+  const cach = (p) => pctVN((p / gc - 1) * 100, 1);
+  const viTri = vung.viTri < 1 / 3 ? "duoi" : vung.viTri > 2 / 3 ? "tren" : "giua";
+  const tl = coTiLe && !wk.thoat ? TI_LE_VI_TRI[loai][viTri] : null;
+  const phaDs = ["A", "B", "C", "D", "E"];
+  const tenDich = (ma2) => (ma2 === "len" ? "len" : ma2 === "xuong" ? "xuong" : ma2 === "giu" ? (wk.thoat.huong > 0 ? "len" : "xuong") : null);
+
+  return khung(
+    <>
+      <header className="space-y-1.5">
+        <h3 className="text-[15px] font-bold leading-snug">
+          Wyckoff · {ma} khung {nhanKhung}: {wk.ketLuan}
+        </h3>
+        <div className="flex flex-wrap items-center gap-1" aria-label={`Đang ở ${pha === "vo" ? wk.tenPha : `pha ${pha}`}`}>
+          {phaDs.map((p) => (
+            <span
+              key={p}
+              className="rounded px-2 py-0.5 text-[11px] font-bold border"
+              style={p === pha ? { background: "var(--tim)", borderColor: "var(--tim)", color: "#fff" } : { borderColor: VIEN, color: MO }}
+            >
+              Pha {p}
+            </span>
+          ))}
+          {pha === "vo" && (
+            <span className="rounded px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "var(--tim)" }}>
+              {wk.tenPha}
+            </span>
+          )}
+        </div>
+        <p className="text-[12.5px] leading-relaxed">
+          <b>{pha === "vo" ? "Ý nghĩa" : wk.tenPha}:</b> {wk.nghiaPha}
+          {wk.dangThu && " Vừa có một phép thử xuống dưới hỗ trợ nhưng giá chưa giữ được, nên chưa tính là sang pha C."}
+          {vung.arTam && " Nhịp hồi đầu tiên chưa kết thúc nên biên trên còn tạm."}
+        </p>
+      </header>
+
+      <div className="grid gap-2 md:grid-cols-3">
+        <Luat so={1} ten="Cung và cầu" hoi="Bên nào đang ép được bên nào? Đọc qua khối lượng và đáy, đỉnh." huy={<Huy ben={luat.cungCau.ket} />}>
+          {luat.cungCau.dong.map((x) => (
+            <Dong key={x.chu} d={x.d}>
+              {x.chu}
+            </Dong>
+          ))}
+        </Luat>
+        <Luat so={2} ten="Nỗ lực và kết quả" hoi="Khối lượng là công bỏ ra, giá đi được là kết quả. Hai cái lệch nhau là có bên đang chặn." huy={<Huy ben={luat.noLuc.ket} />}>
+          {luat.noLuc.dong.map((x) => (
+            <Dong key={x.chu} d={x.d}>
+              {x.chu}
+            </Dong>
+          ))}
+        </Luat>
+        <Luat so={3} ten="Nguyên nhân và kết quả" hoi="Vùng đi ngang là lúc hàng đổi tay, chuẩn bị cho nhịp sau.">
+          <Dong d={0}>
+            Đã đi ngang {vung.soNen} nến, bề rộng {soVN(vung.bienDo * 100, 0)}%.
+          </Dong>
+          <Dong d={0}>
+            Đích đo bằng chiều cao vùng: lên {gia(moc.dichLen)}
+            {moc.dichXuong != null && <>, xuống {gia(moc.dichXuong)}</>}.
+          </Dong>
+          {coTiLe && (
+            <>
+              <Dong d={0}>
+                Kiểm 2022–2026: sau khi thoát lên, {TOI_DICH.len}% đạt đích trong 120 phiên; sau khi thủng xuống, {TOI_DICH.xuong}%.
+              </Dong>
+              <Dong d={0}>Đạt đích là giá có chạm tới, không phải giữ được: 2022–2026, mua sau khi thoát lên rồi giữ 60 phiên thì quá nửa số lần lỗ.</Dong>
+              <Dong d={0}>Sách nói vùng càng dài đi càng xa. Trên cổ phiếu Việt Nam không thấy vậy: vùng dài và vùng ngắn đi xa gần bằng nhau.</Dong>
+            </>
+          )}
+        </Luat>
+      </div>
+
+      <section>
+        <h4 className="text-[13px] font-bold mb-1.5">Các điểm quan trọng</h4>
+        <ol className="space-y-1.5">
+          {wk.diem.map((d) => (
+            <li key={`${d.ma}-${d.i}`} className="grid grid-cols-[52px_1fr] gap-2 text-[12px] leading-snug">
+              <span className="self-start rounded border text-center text-[11px] font-bold py-px" style={{ color: MAU_DIEM[d.ma] ?? "var(--tim-chu)", borderColor: MAU_DIEM[d.ma] ?? "var(--tim-chu)" }}>
+                {d.ma}
+              </span>
+              <span>
+                <b>{d.ten}</b>{" "}
+                <span className="tabular-nums" style={{ color: MO }}>
+                  · {ngayCua(d.i)} · giá {gia(d.p)}
+                </span>
+                <br />
+                {d.doc}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section>
+        <h4 className="text-[13px] font-bold mb-1.5">Diễn biến có thể</h4>
+        <div className="grid gap-2 md:grid-cols-3">
+          {wk.kichBan.map((k) => (
+            <article key={k.ma} className="rounded-lg border p-3 text-[12px] leading-snug space-y-1" style={{ borderColor: VIEN }}>
+              <h5 className="text-[12.5px] font-bold" style={{ color: tenDich(k.ma) === "len" ? "var(--xanh)" : tenDich(k.ma) === "xuong" ? "var(--do)" : CHU }}>
+                {k.ten}
+              </h5>
+              <p>
+                <b>Cần thấy:</b> {k.can}
+              </p>
+              <p style={{ color: MO }}>{k.nghia}</p>
+              {k.dich != null && (
+                <p className="tabular-nums">
+                  Đích theo chiều cao vùng: <b>{gia(k.dich)}</b> ({cach(k.dich)})
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+        {tl && (
+          <p className="mt-2 text-[12px] leading-relaxed">
+            Trên lịch sử, vùng đi ngang sau đợt {sau} mà giá đang ở {viTri === "duoi" ? "1/3 dưới" : viTri === "tren" ? "1/3 trên" : "khoảng giữa"}: <b style={{ color: "var(--xanh)" }}>{tl[0]}% thoát lên trước</b>,{" "}
+            <b style={{ color: "var(--do)" }}>{tl[1]}% thủng xuống trước</b>. Con số này chủ yếu do giá đang gần biên nào (đi ngẫu nhiên cũng cho kết quả tương tự), không phải dự báo.
+          </p>
+        )}
+      </section>
+
+      <p className="text-[11.5px] leading-relaxed" style={{ color: MO }}>
+        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Đã kiểm trên 389 mã, 2014–2026: cùng một vị trí giá trong vùng, Spring không làm tăng khả năng thoát lên; SOS và SOW khi nằm giữa vùng chỉ nghiêng thêm khoảng 10 điểm phần trăm. Dùng để biết đang ở đâu và
+        canh mốc nào, không phải tín hiệu mua bán.{!coTiLe && " Khung hoặc mã đang xem chưa được kiểm riêng; khung phút, giờ còn nhiễu vì khối lượng đầu và cuối phiên."}
+      </p>
+    </>,
+  );
+}

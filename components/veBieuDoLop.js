@@ -1242,7 +1242,7 @@ export class LopVe {
       ctx.textAlign = "left";
       const w = ctx.measureText(h.nhan).width;
       const x = Math.max(4, Math.min(x2, W - 6) - w - 4);
-      const y = y2 - 10;
+      const y = h.nhanDuoi ? y2 + 10 : y2 - 10;
       ctx.fillStyle = this.mauNen;
       ctx.globalAlpha = 0.82;
       ctx.fillRect(x - 3, y - 8, w + 6, 15);
@@ -1392,6 +1392,8 @@ export class LopVe {
   _veMhChu(ctx, h, W, H) {
     let x = this._x(h.p1.i), y = this._y(h.p1.p);
     if (x == null || y == null) return;
+    // nhan gan voi 1 nen cu the (vd diem Wyckoff): nen ra ngoai khung thi thoi, khong don nhan vao mep
+    if (h.anNgoai && (x < 0 || x > W)) return;
     let viTri = h.viTri ?? "tren";
     const lech = h.lech ?? 6, cao = 18;
     if (viTri === "duoi" && h.p2 && y + lech + cao > H - 2) {
