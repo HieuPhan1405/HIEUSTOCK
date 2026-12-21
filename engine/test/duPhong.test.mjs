@@ -19,6 +19,13 @@ assert.ok(cuoi.cao - cuoi.thap > d.duong[0].cao - d.duong[0].thap, "vung mo phai
 const d2 = duPhong(c.map((x) => x * 1000));
 assert.ok(Math.abs(d2.duong[9].tang / d.duong[9].tang - 1000) < 1e-6 && Math.abs(d2.duong[9].giam / d.duong[9].giam - 1000) < 1e-6);
 
+// duong 5 nen phai la doan dau cua duong 30 nen (bam nut khac khong duoc doi huong di)
+const dai = duPhong(c, 30).duong;
+for (const so of LUA_CHON_SO_NEN) assert.deepEqual(duPhong(c, so).duong, dai.slice(0, so), `${so} nen phai trung doan dau cua 30 nen`);
+for (const x of dai) assert.ok(x.thap < x.giam && x.giam < gia && gia < x.tang && x.tang < x.cao, `buoc ${x.h}: ${x.thap} ${x.giam} ${gia} ${x.tang} ${x.cao}`);
+
+for (let i = 1; i < dai.length; i++) assert.ok(dai[i].tang >= dai[i - 1].tang && dai[i].giam <= dai[i - 1].giam, `buoc ${dai[i].h}: duong kich ban quay dau`);
+
 assert.deepEqual([tiLeKichBan("D", 10), tiLeKichBan("W", 30), tiLeKichBan("H", 10), tiLeKichBan("M5", 5)], [[48, 49], [53, 47], null, null]);
 for (const k of ["D", "W"]) for (const so of LUA_CHON_SO_NEN) { const [t, g] = tiLeKichBan(k, so); assert.ok(t + g <= 100 && t >= 45 && g >= 45, `${k} ${so}`); }
 
