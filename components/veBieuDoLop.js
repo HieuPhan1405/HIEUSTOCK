@@ -1219,6 +1219,17 @@ export class LopVe {
     ctx.lineTo(x2, y2);
     ctx.stroke();
     ctx.setLineDash([]);
+    if (h.dauMui) {
+      // mui ten o cuoi doan, theo huong doan
+      const g = Math.atan2(y2 - y1, x2 - x1);
+      ctx.fillStyle = h.mau;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 10 * Math.cos(g - 0.42), y2 - 10 * Math.sin(g - 0.42));
+      ctx.lineTo(x2 - 10 * Math.cos(g + 0.42), y2 - 10 * Math.sin(g + 0.42));
+      ctx.closePath();
+      ctx.fill();
+    }
     if (h.dauX) {
       ctx.lineWidth = 2;
       ctx.beginPath();

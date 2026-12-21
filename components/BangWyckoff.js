@@ -49,7 +49,7 @@ const Dong = ({ d, children }) => (
   </li>
 );
 
-export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua }) {
+export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong }) {
   const khung = (children) => (
     <div className="px-3 py-3 border-t space-y-3" style={{ borderColor: VIEN, fontFamily: PHONG, color: CHU }} data-may="bang-wyckoff" aria-label="Đọc theo Wyckoff">
       {children}
@@ -159,7 +159,19 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
       </section>
 
       <section>
-        <h4 className="text-[13px] font-bold mb-1.5">Diễn biến có thể</h4>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <h4 className="text-[13px] font-bold">Diễn biến có thể</h4>
+          {wk.duong && (
+            <button type="button" onClick={doiVeDuong} aria-pressed={veDuong} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: veDuong ? "var(--tim)" : VIEN, color: veDuong ? "var(--tim-chu)" : MO }}>
+              {veDuong ? "Ẩn đường trên biểu đồ" : "Vẽ đường lên biểu đồ"}
+            </button>
+          )}
+        </div>
+        {wk.duong && veDuong && (
+          <p className="mb-1.5 text-[11.5px]" style={{ color: MO }}>
+            Hai đường nét đứt chỉ minh họa hình dạng (hồi, phá biên, thử lại, đi tiếp), không dự báo thời gian.
+          </p>
+        )}
         <div className="grid gap-2 md:grid-cols-3">
           {wk.kichBan.map((k) => (
             <article key={k.ma} className="rounded-lg border p-3 text-[12px] leading-snug space-y-1" style={{ borderColor: VIEN }}>
@@ -187,7 +199,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
       </section>
 
       <p className="text-[11.5px] leading-relaxed" style={{ color: MO }}>
-        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Đã kiểm trên 389 mã, 2014–2026: cùng một vị trí giá trong vùng, Spring không làm tăng khả năng thoát lên; SOS và SOW khi nằm giữa vùng chỉ nghiêng thêm khoảng 10 điểm phần trăm. Dùng để biết đang ở đâu và
+        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Đã kiểm trên 389 mã, 2014–2026: cùng một vị trí giá trong vùng, Spring không làm tăng khả năng thoát lên; SOS ở vùng sau giảm và SOW ở vùng sau tăng, khi nằm giữa vùng, chỉ nghiêng thêm khoảng 10 điểm phần trăm; phiên mạnh ngược chiều không cho thấy thêm gì rõ. Dùng để biết đang ở đâu và
         canh mốc nào, không phải tín hiệu mua bán.{!coTiLe && " Khung hoặc mã đang xem chưa được kiểm riêng; khung phút, giờ còn nhiễu vì khối lượng đầu và cuối phiên."}
       </p>
     </>,
