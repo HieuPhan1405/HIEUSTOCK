@@ -3,7 +3,7 @@
 // Bang duoi bieu do cho lop "Wyckoff" (lib/wyckoff.js): ban chat 3 quy luat ap vao ma dang xem, pha, diem quan trong, dien bien co the.
 // Cac con so kiem dinh o day lay tu engine/dich-vu/nghienCuuWyckoffWeb.mjs (21/12/2026, 389 ma, 2014-2026) - khong duoc bo khi chinh giao dien.
 import { soVN, pctVN } from "@/lib/soVN";
-import { TI_LE_VI_TRI, TOI_DICH } from "@/lib/wyckoff";
+import { TI_LE_VI_TRI, TI_LE_SAU_TANG, TOI_DICH } from "@/lib/wyckoff";
 
 const VIEN = "var(--vien)";
 const MO = "var(--mo)";
@@ -122,7 +122,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
             Đã đi ngang {vung.soNen} nến, bề rộng {soVN(vung.bienDo * 100, 0)}%.
           </Dong>
           <Dong d={0}>
-            Đích đo bằng chiều cao vùng: lên {gia(moc.dichLen)}
+            Đích đo bằng một chiều cao vùng (cách đơn giản, không phải đếm Point & Figure của sách): lên {gia(moc.dichLen)}
             {moc.dichXuong != null && <>, xuống {gia(moc.dichXuong)}</>}.
           </Dong>
           {coTiLe && (
@@ -131,7 +131,9 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
                 Kiểm 2022–2026: sau khi thoát lên, {TOI_DICH.len}% đạt đích trong 120 phiên; sau khi thủng xuống, {TOI_DICH.xuong}%.
               </Dong>
               <Dong d={0}>Đạt đích là giá có chạm tới, không phải giữ được: 2022–2026, mua sau khi thoát lên rồi giữ 60 phiên thì quá nửa số lần lỗ.</Dong>
-              <Dong d={0}>Sách nói vùng càng dài đi càng xa. Trên cổ phiếu Việt Nam không thấy vậy: vùng dài và vùng ngắn đi xa gần bằng nhau.</Dong>
+              <Dong d={0}>
+                Sách đo nguyên nhân bằng đếm ngang trên biểu đồ Point & Figure (số cột × ô × 3), không phải bằng chiều cao vùng. Đã thử cả đếm đó, cả số phiên, cả chiều cao: đếm P&F không đoán được mức đi xa tốt hơn chiều cao vùng, và vùng dài không đi xa hơn vùng ngắn.
+              </Dong>
             </>
           )}
         </Luat>
@@ -196,10 +198,15 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
             <b style={{ color: "var(--do)" }}>{tl[1]}% thủng xuống trước</b>. Con số này chủ yếu do giá đang gần biên nào (đi ngẫu nhiên cũng cho kết quả tương tự), không phải dự báo.
           </p>
         )}
+        {coTiLe && !wk.thoat && loai === "phan" && (
+          <p className="mt-2 text-[12px] leading-relaxed">
+            Vùng sau đợt tăng có thể là phân phối hoặc tái tích lũy (nghỉ rồi tăng tiếp); sách nói không phân biệt được bằng xu hướng trước đó. Lần đầu thấy vùng loại này, 2014–2021: {TI_LE_SAU_TANG.truoc2022[0]}% thoát lên, {TI_LE_SAU_TANG.truoc2022[1]}% thủng xuống; từ 2022: {TI_LE_SAU_TANG.tu2022[0]}% thoát lên, {TI_LE_SAU_TANG.tu2022[1]}% thủng xuống.
+          </p>
+        )}
       </section>
 
       <p className="text-[11.5px] leading-relaxed" style={{ color: MO }}>
-        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Đã kiểm trên 389 mã, 2014–2026: cùng một vị trí giá trong vùng, Spring không làm tăng khả năng thoát lên; SOS ở vùng sau giảm và SOW ở vùng sau tăng, khi nằm giữa vùng, chỉ nghiêng thêm khoảng 10 điểm phần trăm; phiên mạnh ngược chiều không cho thấy thêm gì rõ. Dùng để biết đang ở đâu và
+        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Đã kiểm trên 389 mã, 2014–2026: cùng một vị trí giá trong vùng, Spring không làm tăng khả năng thoát lên; khối lượng cạn dần trong vùng cũng không báo trước thoát lên; SOS ở vùng sau giảm và SOW ở vùng sau tăng, khi nằm giữa vùng, chỉ nghiêng thêm khoảng 10 điểm phần trăm; phiên mạnh ngược chiều không cho thấy thêm gì rõ. Dùng để biết đang ở đâu và
         canh mốc nào, không phải tín hiệu mua bán.{!coTiLe && " Khung hoặc mã đang xem chưa được kiểm riêng; khung phút, giờ còn nhiễu vì khối lượng đầu và cuối phiên."}
       </p>
     </>,

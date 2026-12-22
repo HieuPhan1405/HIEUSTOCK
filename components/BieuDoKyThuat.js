@@ -2578,8 +2578,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       // 2 duong dien bien minh hoa (net dut + mui ten), nhan = dieu kien va dich theo chieu cao vung
       if (wkDuong && wk.duong) {
         for (const [ma2, pts, mau, chu, tren] of [
-          ["len", wk.duong.len, "#16A34A", `Lên: vượt ${soVN(hi, 2, true)} · đích sách ${soVN(wk.moc.dichLen, 2, true)}`, true],
-          ["xuong", wk.duong.xuong, "#DC2626", `Xuống: thủng ${soVN(lo, 2, true)}${wk.moc.dichXuong != null ? ` · đích sách ${soVN(wk.moc.dichXuong, 2, true)}` : ""}`, false],
+          ["len", wk.duong.len, "#16A34A", `Lên: vượt ${soVN(hi, 2, true)} · đích ${soVN(wk.moc.dichLen, 2, true)} (+1 bề cao vùng)`, true],
+          ["xuong", wk.duong.xuong, "#DC2626", `Xuống: thủng ${soVN(lo, 2, true)}${wk.moc.dichXuong != null ? ` · đích ${soVN(wk.moc.dichXuong, 2, true)} (−1 bề cao vùng)` : ""}`, false],
         ]) {
           for (let k = 1; k < pts.length; k++) doan(`_wkK${ma2}${k}`, n - 1 + pts[k - 1][0], pts[k - 1][1], n - 1 + pts[k][0], pts[k][1], { mau, day: 1.6, net: [5, 4], dauMui: k === pts.length - 1 });
           const cuoi = pts[pts.length - 1];
