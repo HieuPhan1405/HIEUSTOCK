@@ -1144,6 +1144,7 @@ export class LopVe {
     const hinhHien = this.an ? [] : this.hinh;
     const goc = this.hinhNgoai?.length || this.hinhMH?.length ? [...hinhHien, ...(this.hinhNgoai ?? []), ...(this.hinhMH ?? [])] : hinhHien;
     const ds = this.dangVe ? [...goc, { id: "_tam", ...this.dangVe, cua: this.cuaVe ?? undefined, mau: this.mau, tam: true }] : goc;
+    this._wkO = []; // o nhan so do Wyckoff da dat trong khung hinh nay (de nhan sau tranh ra)
     for (const h of ds) if (!h.cua) this._veHinh(ctx, h, W, H);
     ctx.restore();
     if (this.hoSo) this._nhanGia(ctx, { p1: { p: this.hoSo.poc }, mau: "#F6C544" }, W);
@@ -1405,6 +1406,7 @@ export class LopVe {
     if (x == null || y == null) return;
     // nhan gan voi 1 nen cu the (vd diem Wyckoff): nen ra ngoai khung thi thoi, khong don nhan vao mep
     if (h.anNgoai && (x < 0 || x > W)) return;
+    if (h.anKhiHep && W < 520) return; // man hinh hep: bo nhan phu cho do chen
     let viTri = h.viTri ?? "tren";
     const lech = h.lech ?? 6, cao = 18;
     if (viTri === "duoi" && h.p2 && y + lech + cao > H - 2) {
@@ -1539,7 +1541,69 @@ export class LopVe {
     dong.forEach((s, k) => ctx.fillText(s, bx + rong / 2, by + 5 + 8.5 + k * 17));
     ctx.restore();
   }
+  // SO DO WYCKOFF: nen mo cho phan "tuong lai" ben phai nen cuoi (p1.i), de phan biet kich ban voi du lieu that
+  _veWkNen(ctx, h, W, H) {
+    const x = this._x(h.p1.i);
+    if (x == null || x >= W) return;
+    ctx.save();
+    ctx.globalAlpha = 0.07;
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillRect(Math.max(0, x), 0, W - Math.max(0, x), H);
+    ctx.restore();
+  }
+  // SO DO WYCKOFF: chu thich 1-3 dong (dong dau dam) phia tren / duoi diem, co mui ten chi vao diem. Nhan sau tu day ra xa neu de len nhan truoc.
+  _veWkNhan(ctx, h, W, H) {
+    const x = this._x(h.p1.i), y = this._y(h.p1.p);
+    if (x == null || y == null || x < -10 || x > W + 10) return;
+    const hep = W < 520;
+    const dong = (hep ? h.dong.slice(0, 1) : h.dong).filter(Boolean);
+    if (!dong.length) return;
+    const phong = (k) => `${k ? 600 : 700} ${hep ? 10 : k ? 11 : 12}px 'Open Sans', sans-serif`;
+    ctx.save();
+    const rong = Math.min(W - 4, Math.max(...dong.map((s, k) => ((ctx.font = phong(k)), ctx.measureText(s).width))) + 4);
+    const caoDong = hep ? 12 : 15, cao = dong.length * caoDong;
+    const ten = h.muiTen !== false;
+    const bx = Math.max(2, Math.min(h.canh === "phai" ? x - rong : x - rong / 2, W - rong - 2));
+    let by = h.tren ? y - (ten ? 22 : 8) - cao : y + (ten ? 22 : 8);
+    const de = () => (this._wkO ?? []).some((o) => bx < o.x + o.w && bx + rong > o.x && by < o.y + o.h && by + cao > o.y);
+    for (let n = 0; n < 40 && de(); n++) by += h.tren ? -5 : 5;
+    if (by < 2 || by + cao > H - 2) {
+      by = Math.max(2, Math.min(by, H - cao - 2));
+      for (let n = 0; n < 40 && de(); n++) by += by > H / 2 ? -5 : 5;
+    }
+    this._wkO?.push({ x: bx, y: by, w: rong, h: cao });
+    ctx.strokeStyle = ctx.fillStyle = h.mau;
+    if (ten) {
+      const tu = h.tren ? by + cao + 1 : by - 1, den = h.tren ? y - 4 : y + 4;
+      const s = Math.sign(den - tu) || 1;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, tu);
+      ctx.lineTo(x, den);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, den);
+      ctx.lineTo(x - 3.5, den - 6 * s);
+      ctx.lineTo(x + 3.5, den - 6 * s);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.lineJoin = "round";
+    dong.forEach((s, k) => {
+      ctx.font = phong(k);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = this.mauNen;
+      ctx.strokeText(s, bx + rong / 2, by + k * caoDong);
+      ctx.fillStyle = h.mau;
+      ctx.fillText(s, bx + rong / 2, by + k * caoDong);
+    });
+    ctx.restore();
+  }
   _veHinh(ctx, h, W, H) {
+    if (h.loai === "wkNhan") return this._veWkNhan(ctx, h, W, H);
+    if (h.loai === "wkNen") return this._veWkNen(ctx, h, W, H);
     if (h.loai === "vungCC") return this._veVungCC(ctx, h, W);
     if (h.loai === "tuDoan") return this._veTuDoan(ctx, h, W);
     if (h.loai === "tuHop") return this._veTuHop(ctx, h, W);

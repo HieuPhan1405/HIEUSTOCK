@@ -25,6 +25,7 @@ import { docWyckoff } from "@/lib/wyckoff";
 import { docKhungTuan, sucManhTuongDoi } from "@/lib/wyckoffBoiCanh";
 import { chinBaiKiem } from "@/lib/wyckoffChinBai";
 import { docChuKy, doiChieuChuKy } from "@/lib/wyckoffChuKy";
+import { soDoWyckoff } from "@/lib/wyckoffSoDo";
 
 // VNINDEX khung ngay, dung chung cho bang Wyckoff (tai 1 lan, ghep voi moi ma theo ngay)
 const CHI_SO_NGAY = { nen: null };
@@ -99,6 +100,8 @@ const MAU = {
 
 const SO_NEN_DIEN_THOAI = 55;
 const O_TRONG_DIEN_THOAI = 12;
+// Khung TUAN tai lich su dai (kt=WD, toi 3000 phien ~ 12 nam) de xem rong duoc nhu khung thang; kt=W chi ~4 nam (Hieu, 22/12: "sao khung hinh ngan vay").
+const ktGia = (kt) => (kt === "W" ? "WD" : kt);
 const KHOANG = [
   { nhan: "3T", nen: 63 },
   { nhan: "6T", nen: 126 },
@@ -1241,7 +1244,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       grid: { vertLines: { color: m.luoi }, horzLines: { color: m.luoi } },
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderColor: m.vien, scaleMargins: { top: 0.06, bottom: 0.22 } },
-      timeScale: { borderColor: m.vien, rightOffset: 4, minBarSpacing: 2 },
+      timeScale: { borderColor: m.vien, rightOffset: 4, minBarSpacing: 0.3 }, // 0.3: thu nho duoc de thay ca ~12 nam nen tuan / ~4 nam nen ngay
       // Gia kieu Viet Nam tren truc gia / nhan gia (25,50 thay vi 25.50).
       localization: { locale: "vi-VN", priceFormatter: (p) => soVN(p, 2, true), percentageFormatter: (p) => `${p > 0 ? "+" : ""}${soVN(p, 2, true)}%` },
     });
@@ -1599,7 +1602,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   useEffect(() => {
     let huy = false;
     const khoaLucGoi = `${ma}|${khungTG}`;
-    fetch(`/api/gia-lich-su?ma=${encodeURIComponent(ma)}&kt=${khungTG}`)
+    fetch(`/api/gia-lich-su?ma=${encodeURIComponent(ma)}&kt=${ktGia(khungTG)}`)
       .then((r) => r.json())
       .then((j) => {
         if (huy) return;
@@ -1745,7 +1748,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     let huy = false;
     Promise.all(
       thieu.map((m) =>
-        fetch(`/api/gia-lich-su?ma=${encodeURIComponent(m)}&kt=${khungTG}`)
+        fetch(`/api/gia-lich-su?ma=${encodeURIComponent(m)}&kt=${ktGia(khungTG)}`)
           .then((r) => r.json())
           .then((j) => [m, j.trangThai === "ok" && Array.isArray(j.nen) ? j.nen : []])
           .catch(() => [m, []])
@@ -2479,6 +2482,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   // WYCKOFF: doc lai tu cac nen dang hien (tua lai thi chi dung du lieu toi nen do)
   const wk = useMemo(() => (bat.wyckoff && nen ? docWyckoff(nen) : null), [nen, bat.wyckoff]);
   const [wkDuong, setWkDuong] = useState(true); // ve duong dien bien len / xuong tren bieu do
+  const [wkSach, setWkSach] = useState(true); // khi xem Wyckoff: tam an Ichimoku / can bang / duong trung binh cho de doc (khong doi cai dat da luu)
+  const soDo = useMemo(
+    () => (wk && nen ? soDoWyckoff(nen, wk, { ma, coTiLe: khungTG === "D" && laCoPhieu(ma), chiSo: !laCoPhieu(ma), donViThoiGian: khungTG === "W" ? "tuần" : khungTG === "MO" ? "tháng" : "phiên" }) : null),
+    [wk, nen, ma, khungTG],
+  );
   // Boi canh cho bang Wyckoff (chi khung ngay): nen tuan cua ma + VNINDEX ngay
   const [wkBc, setWkBc] = useState({ ma: "", tuan: null, chiSo: null });
   useEffect(() => {
@@ -2508,6 +2516,23 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   }, [bat.wyckoff, khungTG, nen, wk, wkBc, ma]);
   const chinBai = boiCanh?.chinBai ?? null;
   const chuKy = boiCanh?.chuKy ?? null;
+  // TONG THE tren bieu do TUAN: nen dang hien da la lich su dai nen doc chu ky tu chinh no (tua lai thi chi dung du lieu toi nen do)
+  const ckTuan = useMemo(() => (bat.wyckoff && khungTG === "W" && nen ? docChuKy(nen) : null), [bat.wyckoff, khungTG, nen]);
+  const [wkTong, setWkTong] = useState(true); // khung tuan: ve ca chuoi giai doan (true) hay chi tiet vung dang chay (false)
+  const tongThe = wkTong && !!ckTuan?.hienTai;
+  // xem tong the nhieu nam: gia chenh vai lan nen dung thang log (chi trong luc xem, khong doi nut Thuong / Log cua nguoi dung)
+  const tongLog = khungTG === "W" && tongThe && thangGia === "thuong";
+  useEffect(() => {
+    if (!tongLog) return;
+    const truc = veRef.current?.chart.priceScale("right");
+    truc?.applyOptions({ mode: PriceScaleMode.Logarithmic });
+    return () => truc?.applyOptions({ mode: PriceScaleMode.Normal });
+  }, [tongLog]);
+  const xemTongThe = () => {
+    setWkTong(khungTG === "W" ? (v) => !v : true);
+    if (khungTG !== "W") setKhungTG("W");
+    requestAnimationFrame(() => khungRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  };
 
   // 4a1b. Tin hieu cua hop khoi luong lon: hien DUNG tai nen biet duoc (khong lui nen nao).
   useEffect(() => {
@@ -2584,14 +2609,52 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         ds.push({ id: `_cc${z.loai}${z.i}`, loai: "vungCC", p1: { i: z.i, p: z.top }, p2: { i: z.i, p: z.bot }, mau: cau ? "#22C55E" : "#EF4444", alpha: z.soCham === 0 ? 0.2 : z.soCham === 1 ? 0.14 : 0.08, nhan });
       }
     }
-    // WYCKOFF (lib/wyckoff.js): hop vung, 2 bien, ho tro trong vung, vach chia pha, nhan cac diem
-    if (wk && nen) {
+    // WYCKOFF TONG THE (khung tuan, lib/wyckoffChuKy.js): ca chuoi giai doan tren toan bo du lieu - hop cho vung di ngang, mui ten cho doan tang / giam
+    if (tongThe && nen) {
+      const n = nen.length;
+      const doan = (id, i1, p1, i2, p2, them) => ds.push({ id, loai: "tuDoan", p1: { i: i1, p: p1 }, p2: { i: i2, p: p2 }, ...them });
+      const cacDoan = ckTuan.giaiDoan.filter((g) => !g.ngan);
+      for (const g of cacDoan) {
+        const giua = Math.round((g.tuI + g.denI) / 2);
+        if (g.lo != null) {
+          const mau = g.huong > 0 ? "#16A34A" : g.huong < 0 ? "#DC2626" : "#7C3AED";
+          ds.push({ id: `_wkTTh${g.tuI}`, loai: "tuHop", p1: { i: g.tuI, p: g.hi }, p2: { i: g.denI, p: g.lo }, mau, alpha: 0.14 });
+          ds.push({ id: `_wkTTn${g.tuI}`, loai: "wkNhan", p1: { i: giua, p: g.hi }, tren: true, muiTen: false, mau, dong: [g.ten] });
+        } else {
+          // doan tang / giam: neu giua chung co cu di NGUOC hon 25% (vd sap 2020) thi mui ten gay qua day / dinh do, khong noi thang hai dau
+          const len = g.doi >= 0;
+          let k = g.tuI;
+          for (let t = g.tuI; t <= g.denI; t++) if (len ? nen[t].l < nen[k].l : nen[t].h > nen[k].h) k = t;
+          const cuc = len ? nen[k].l : nen[k].h;
+          const nguoc = k > g.tuI && k < g.denI && (len ? cuc < g.giaTu * 0.75 : cuc > g.giaTu * 1.25);
+          const khuc = nguoc ? [[g.tuI, g.giaTu, k, cuc], [k, cuc, g.denI, g.giaDen]] : [[g.tuI, g.giaTu, g.denI, g.giaDen]];
+          khuc.forEach(([i1, p1, i2, p2], m) => {
+            const doi = p2 / p1 - 1, mau = doi >= 0 ? "#16A34A" : "#DC2626";
+            doan(`_wkTTd${g.tuI}_${m}`, i1, p1, i2, p2, { mau, day: 2, net: g.dangChay ? [6, 4] : [], dauMui: true });
+            ds.push({ id: `_wkTTm${g.tuI}_${m}`, loai: "wkNhan", p1: { i: Math.round((i1 + i2) / 2), p: (p1 + p2) / 2 }, tren: doi < 0, muiTen: false, mau, dong: [`${doi >= 0 ? "Tăng giá +" : "Giảm giá −"}${Math.round(Math.abs(doi) * 100)}%`] });
+          });
+        }
+      }
+      const h = ckTuan.hienTai;
+      if (h.lo != null && h.dangChay) {
+        for (const [id, p, ten, duoi] of [["_wkTTtren", h.hi, "Trần", false], ["_wkTTduoi", h.lo, "Sàn", true]]) doan(id, h.tuI, p, n - 1, p, { keoPhai: true, mau: "#7C3AED", day: 1.2, net: [10, 5], nhan: `${ten} ${soVN(p, 2, true)}`, nhanDuoi: duoi });
+      }
+    }
+    // WYCKOFF (lib/wyckoff.js + lib/wyckoffSoDo.js): so do chu thich - hop vung, 2 bien, moc ghi gia + khoi luong, dich, hai kich ban di ra phia truoc
+    if (wk && nen && soDo && !tongThe) {
       const n = nen.length, { lo, hi, iSC } = wk.vung;
       const iCuoi = wk.thoat ? wk.thoat.i : n - 1;
-      const loaiDau = wk.loai === "tich" ? "sau đợt giảm" : "sau đợt tăng";
-      ds.push({ id: "_wkHop", loai: "tuHop", p1: { i: iSC, p: hi }, p2: { i: iCuoi, p: lo }, keoPhai: !wk.thoat, mau: "#A855F7", alpha: 0.07, nhan: `Wyckoff: đi ngang ${loaiDau}` });
       const doan = (id, i1, p1, i2, p2, them) => ds.push({ id, loai: "tuDoan", p1: { i: i1, p: p1 }, p2: { i: i2, p: p2 }, ...them });
-      for (const [id, p, mau, ten] of [["_wkTren", hi, "#22C55E", "Đỉnh vùng"], ["_wkDuoi", lo, "#EF4444", "Đáy vùng"]]) doan(id, iSC, p, iCuoi, p, { keoPhai: !wk.thoat, mau, day: 1.4, net: [6, 4], nhan: `${ten} ${soVN(p, 2, true)}`, nhanDuoi: id === "_wkDuoi" });
+      if (wkDuong && soDo.kichBan.length) ds.push({ id: "_wkNen", loai: "wkNen", p1: { i: n - 0.5, p: hi } });
+      ds.push({ id: "_wkHop", loai: "tuHop", p1: { i: iSC, p: hi }, p2: { i: iCuoi, p: lo }, keoPhai: !wk.thoat, mau: "#3B82F6", alpha: 0.07 });
+      for (const [id, b, duoi] of [["_wkTren", soDo.bien.hi, false], ["_wkDuoi", soDo.bien.lo, true]]) {
+        doan(id, iSC, b.p, n + 40, b.p, { mau: b.mau, day: 1.4, net: [6, 4] });
+        ds.push({ id: `${id}N`, loai: "mhChu", anKhiHep: true, p1: { i: iSC, p: b.p }, viTri: duoi ? "duoi" : "tren", canh: "phai", lech: 2, kieu: "chu", mau: b.mau, chu: b.chu });
+      }
+      if (soDo.dich) {
+        doan("_wkDich", iSC, soDo.dich.p, n + 40, soDo.dich.p, { mau: soDo.dich.mau, day: 1.2, net: [9, 4, 2, 4] });
+        ds.push({ id: "_wkDichN", loai: "mhChu", anKhiHep: true, p1: { i: iSC, p: soDo.dich.p }, viTri: "tren", canh: "trai", lech: 2, kieu: "chu", mau: soDo.dich.mau, chu: soDo.dich.chu });
+      }
       if (wk.moc.hoTroB != null && !wk.thoat) doan("_wkHT", wk.iB ?? iSC, wk.moc.hoTroB, n - 1, wk.moc.hoTroB, { keoPhai: true, mau: "#F59E0B", day: 1.2, net: [3, 4], nhan: `${wk.loai === "tich" ? "Hỗ trợ trong vùng" : "Kháng cự trong vùng"} ${soVN(wk.moc.hoTroB, 2, true)}` });
       // vach chia pha: chi ve cac pha ma cach doc hien tai cong nhan
       const chia = [[iSC, "A"]];
@@ -2601,17 +2664,17 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       if (wk.iC != null && wk.thuTu.tienDo[2].xong && toi(["C", "D", "E"])) chia.push([wk.iC, "C"]);
       if (wk.iD != null && wk.thuTu.tienDo[3].xong && toi(["D", "E"]) && wk.iD > wk.iC) chia.push([wk.iD, "D"]);
       if (wk.thoat) chia.push([wk.thoat.i, wk.pha === "vo" ? "vỡ" : "E"]);
+      const nhanPha = []; // ve SAU cac moc de tu tranh ra
       chia.forEach(([i, ten], k) => {
         if (k) doan(`_wkC${ten}`, i, lo, i, hi, { mau: "#94A3B8", day: 1, net: [2, 4] });
-        const het = chia[k + 1]?.[0] ?? (wk.thoat ? n - 1 : iCuoi);
-        const tenPha = { A: "Pha A · chặn đà", B: "Pha B · tích nguyên nhân", C: "Pha C · phép thử", D: wk.loai === "tich" ? "Pha D · cầu lộ diện" : "Pha D · cung lộ diện", E: "Pha E", "vỡ": "Vỡ vùng" }[ten];
-        ds.push({ id: `_wkP${ten}`, loai: "mhChu", anNgoai: true, p1: { i: Math.round((i + het) / 2), p: lo }, viTri: "tren", lech: 3, kieu: "chu", mau: "#A855F7", chu: tenPha });
+        if (ten === "vỡ" || ten === "E") return; // phan ra khoi vung da co nhan "Thủng / Vượt"
+        const het = chia[k + 1]?.[0] ?? iCuoi;
+        const tenPha = { A: "Pha A · chặn đà", B: "Pha B · tích nguyên nhân", C: "Pha C · phép thử", D: wk.loai === "tich" ? "Pha D · cầu lộ diện" : "Pha D · cung lộ diện" }[ten];
+        nhanPha.push({ id: `_wkP${ten}`, loai: "wkNhan", p1: { i: Math.round((i + het) / 2), p: hi }, tren: false, muiTen: false, mau: "#94A3B8", dong: [tenPha] });
       });
-      const mauDiem = (d) => (["PS", "SC", "SOS", "Spring", "LPS"].includes(d.ma) || (d.ma === "Thoát" && d.tren) ? "#16A34A" : ["PSY", "BC", "SOW", "UT", "UTAD", "LPSY", "Thoát"].includes(d.ma) ? "#DC2626" : "#8B5CF6");
-      for (const d of wk.diem) ds.push({ id: `_wkD${d.ma}${d.i}`, loai: "mhChu", anNgoai: true, p1: { i: d.i, p: d.p }, viTri: d.tren ? "tren" : "duoi", cham: true, mau: mauDiem(d), chu: d.ma });
-      // duong cung (vung sau giam) / duong cau (vung sau tang): bai kiem 4 / 5 cua Wyckoff
+      // duong cung (vung sau giam) / duong cau (vung sau tang): bai kiem 4 / 5 cua Wyckoff - chi khi con trong vung
       const dc = chinBai?.duong;
-      if (dc) doan("_wkDuongCung", dc.i0, dc.p0, dc.iAR, dc.pAR, { mau: "#64748B", day: 1.2, net: [8, 4], nhan: wk.loai === "tich" ? "Đường cung (nối đỉnh thấp dần)" : "Đường cầu (nối đáy cao dần)", nhanDuoi: wk.loai !== "tich" });
+      if (dc && !wk.thoat) doan("_wkDuongCung", dc.i0, dc.p0, dc.iAR, dc.pAR, { mau: "#64748B", day: 1.2, net: [8, 4], nhan: wk.loai === "tich" ? "Đường cung (nối đỉnh thấp dần)" : "Đường cầu (nối đáy cao dần)", nhanDuoi: wk.loai !== "tich" });
       // vung lon cua khung TUAN (chu ky lon) dang chay: hai bien net dut tim, de thay vung ngay nam o dau trong buc tranh lon
       const hl = chuKy?.hienTai;
       if (hl && (hl.loai === "tich" || hl.loai === "phan") && hl.dangChay && hl.lo != null && String(nen[iSC]?.t).slice(0, 10) !== hl.ngayTu) {
@@ -2620,18 +2683,21 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       }
       // vung ru / spring: to giua moc bi vuot va day (dinh) cua cu ru
       if (wk.ru) ds.push({ id: "_wkRu", loai: "tuHop", p1: { i: Math.max(iSC, wk.ru.i - 4), p: wk.ru.moc }, p2: { i: Math.min(n - 1, wk.ru.i + 4), p: wk.ru.p }, mau: "#F59E0B", alpha: 0.22 });
-      // 2 duong dien bien minh hoa (net dut + mui ten), nhan = dieu kien va dich theo chieu cao vung
-      if (wkDuong && wk.duong) {
-        for (const [ma2, pts, mau, chu, tren] of [
-          ["len", wk.duong.len, "#16A34A", `Lên: vượt ${soVN(hi, 2, true)} · đích ${soVN(wk.moc.dichLen, 2, true)} (+1 bề cao vùng)`, true],
-          ["xuong", wk.duong.xuong, "#DC2626", `Xuống: thủng ${soVN(lo, 2, true)}${wk.moc.dichXuong != null ? ` · đích ${soVN(wk.moc.dichXuong, 2, true)} (−1 bề cao vùng)` : ""}`, false],
-        ]) {
-          for (let k = 1; k < pts.length; k++) doan(`_wkK${ma2}${k}`, n - 1 + pts[k - 1][0], pts[k - 1][1], n - 1 + pts[k][0], pts[k][1], { mau, day: 1.6, net: [5, 4], dauMui: k === pts.length - 1 });
-          const cuoi = pts[pts.length - 1];
-          ds.push({ id: `_wkKN${ma2}`, loai: "mhChu", anNgoai: true, p1: { i: n - 1 + cuoi[0], p: cuoi[1] }, viTri: tren ? "tren" : "duoi", canh: "phai", mau, chu });
+      // hai kich ban: kich ban nghieng hon (chinh) net dut dam, kich ban con lai net cham
+      if (wkDuong) {
+        for (const kb of soDo.kichBan) {
+          const net = kb.chinh ? [9, 6] : [2, 5], day = kb.chinh ? 2.6 : 2.2;
+          for (let k = 1; k < kb.pts.length; k++) doan(`_wkK${kb.ma}${k}`, n - 1 + kb.pts[k - 1][0], kb.pts[k - 1][1], n - 1 + kb.pts[k][0], kb.pts[k][1], { mau: kb.mau, day, net, dauTron: k > 1, dauMui: k === kb.pts.length - 1 });
+          const cuoi = kb.pts[kb.pts.length - 1];
+          ds.push({ id: `_wkKN${kb.ma}`, loai: "wkNhan", p1: { i: n - 1 + cuoi[0], p: cuoi[1] }, tren: kb.tren, canh: "phai", muiTen: false, mau: kb.mau, dong: kb.dong });
         }
       }
-      const can = [lo - (wkDuong && wk.duong ? 0.35 : 0.12) * (hi - lo), hi + 0.35 * (hi - lo)].concat(khoangFib ?? []); // chua cho cho nhan diem, duong dien bien va chu giai phia tren
+      // moc (ghi gia + khoi luong) ve SAU cung de nam tren cac duong
+      for (const d of soDo.nhan) ds.push({ id: `_wkD${d.khoa}${d.i}`, loai: "wkNhan", p1: { i: d.i, p: d.p }, tren: d.tren, mau: d.mau, dong: d.dong });
+      ds.push(...nhanPha);
+      const giaKB = wkDuong ? soDo.kichBan.flatMap((k) => k.pts.map((x) => x[1])) : [];
+      const tatCa = [lo, hi, ...giaKB, ...(soDo.dich ? [soDo.dich.p] : [])];
+      const can = [Math.min(...tatCa) - 0.3 * (hi - lo), Math.max(...tatCa) + 0.3 * (hi - lo)].concat(khoangFib ?? []); // chua cho cho nhan moc va kich ban
       khoangFib = [Math.min(...can), Math.max(...can)];
     }
     // TU VE 3 TRONG 1
@@ -2710,7 +2776,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     apKhoang(khoangFib);
     s.lopVe.datHinhNgoai(ds);
-  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, wk, wkDuong, chinBai, chuKy, nen, khungTG, kieuMau, songLonFib]);
+  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, wk, wkDuong, soDo, chinBai, chuKy, tongThe, ckTuan, nen, khungTG, kieuMau, songLonFib]);
 
   // Du phong: khi vua bat / doi so nen / doi ma, khung thi truot khung nhin sang phai cho du thay (dien thoai chi chua san 12 o). KHONG lam khi du lieu tu lam moi.
   const dpZoomRef = useRef("");
@@ -2740,17 +2806,22 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       wkZoomRef.current = "";
       return;
     }
-    if (!wk || wkZoomRef.current === khoa) return;
+    const dich = `${khoa}|${tongThe ? "tong" : "vung"}`;
+    if ((!tongThe && !wk) || wkZoomRef.current === dich) return;
     const id = requestAnimationFrame(() => {
       const ts = veRef.current?.chart.timeScale();
-      const r = ts?.getVisibleLogicalRange();
-      if (!r) return;
-      wkZoomRef.current = khoa;
-      const tu = Math.max(0, wk.vung.iSC - 20), den = nen.length + (wk.duong ? 46 : 8); // chua cho duong dien bien ben phai
-      if (r.from > tu || r.to < den) ts.setVisibleLogicalRange({ from: Math.min(r.from, tu), to: Math.max(r.to, den) });
+      if (!ts?.getVisibleLogicalRange()) return;
+      wkZoomRef.current = dich;
+      if (tongThe) {
+        const dau = ckTuan.giaiDoan.find((g) => !g.ngan)?.tuI ?? 0;
+        ts.setVisibleLogicalRange({ from: dau - 8, to: nen.length + 16 });
+        return;
+      }
+      // thay ca nhip truoc vung (~45 nen) va cho ben phai cho hai kich ban
+      ts.setVisibleLogicalRange({ from: soDo ? soDo.tuDau : Math.max(0, wk.vung.iSC - 45), to: nen.length + 48 });
     });
     return () => cancelAnimationFrame(id);
-  }, [bat.wyckoff, wk, nen, khoa]);
+  }, [bat.wyckoff, wk, soDo, nen, khoa, tongThe, ckTuan]);
 
   // 4b. Tu ve MAU HINH GIA (06/12/2026 ve gon trong pham vi mau hinh, kieu the): duong gap qua cac dinh / day, duong co / bien net dut co nhan (Kháng cự / Hỗ trợ / Đường cổ),
   // nhan Đáy 1/2/3..., "Phá vỡ lên / xuống" tai nen pha vo, doan Mục tiêu / Vô hiệu tu nen pha vo toi nen co ket qua (✓ / ✗), dong chu thich duoi mau hinh.
@@ -2896,21 +2967,24 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const mau = alpha < 1 ? hexRgba(x.mau, alpha) : x.mau;
       for (const [id, chiMau] of ids) s[id].applyOptions({ visible: !!bang && x.hien, color: x.daSua || khoa !== "ma" || k !== "ma3" ? mau : mauTheoGiaoDien().ma200, ...(chiMau ? {} : { lineWidth: x.day }), ...goc });
     };
-    dat("ichimoku", "tenkan", bat.ichimoku, [["tenkan"], ["ttTenkan", 1]]);
-    dat("ichimoku", "kijun", bat.ichimoku, [["kijun"], ["ttKijun", 1]]);
-    dat("ichimoku", "chikou", bat.ichimoku, [["chikou"]]);
-    dat("ichimoku", "spanA", bat.ichimoku, [["spanA"], ["ttSpanA", 1]], {}, 0.75);
-    dat("ichimoku", "spanB", bat.ichimoku, [["spanB"], ["ttSpanB", 1]], {}, 0.75);
-    s.may.datHien(bat.ichimoku);
-    dat("canBang", "cb1", bat.canBang, [["cb1"], ["ttCb1", 1]]);
-    dat("canBang", "cb2", bat.canBang, [["cb2"], ["ttCb2", 1]]);
-    s.canBang.datHien(bat.canBang);
-    dat("ma", "ma1", bat.ma, [["ma20"]]);
-    dat("ma", "ma2", bat.ma, [["ma50"]]);
-    dat("ma", "ma3", bat.ma, [["ma200"]]);
+    // xem Wyckoff dang so do: tam an cac duong khac cho de doc (cai dat cua nguoi dung giu nguyen)
+    const sach = bat.wyckoff && wkSach;
+    const ichi = bat.ichimoku && !sach, canB = bat.canBang && !sach, tbinh = bat.ma && !sach;
+    dat("ichimoku", "tenkan", ichi, [["tenkan"], ["ttTenkan", 1]]);
+    dat("ichimoku", "kijun", ichi, [["kijun"], ["ttKijun", 1]]);
+    dat("ichimoku", "chikou", ichi, [["chikou"]]);
+    dat("ichimoku", "spanA", ichi, [["spanA"], ["ttSpanA", 1]], {}, 0.75);
+    dat("ichimoku", "spanB", ichi, [["spanB"], ["ttSpanB", 1]], {}, 0.75);
+    s.may.datHien(ichi);
+    dat("canBang", "cb1", canB, [["cb1"], ["ttCb1", 1]]);
+    dat("canBang", "cb2", canB, [["cb2"], ["ttCb2", 1]]);
+    s.canBang.datHien(canB);
+    dat("ma", "ma1", tbinh, [["ma20"]]);
+    dat("ma", "ma2", tbinh, [["ma50"]]);
+    dat("ma", "ma3", tbinh, [["ma200"]]);
     s.daiGia.datHien(bat.vung);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bat, caiDat.kieu]);
+  }, [bat, caiDat.kieu, wkSach]);
 
   function datKhoang(soNen) {
     const s = veRef.current;
@@ -3458,6 +3532,13 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           <BangThongTinBieuDo tt={thongTin} />
         </div>
       )}
+      {/* tieu de so do Wyckoff: nam TREN bieu do de khong de len nhan o bat ky co man hinh nao */}
+      {soDo && !(khungTG === "W" && tongThe) && (
+        <div className="px-3 py-1.5 border-b text-center text-balance" style={{ borderColor: VIEN, fontFamily: "'Open Sans', sans-serif" }}>
+          <div className="text-[13.5px] font-bold leading-snug" style={{ color: TEXT }}>{soDo.tieuDe[0]}</div>
+          <div className="text-[11.5px]" style={{ color: MUTED }}>{soDo.tieuDe[1]}</div>
+        </div>
+      )}
       <div className={toanMH ? "flex flex-1 min-h-0" : chieuNgang ? "flex" : ""}>
       {veDoc && (
         <ThanhVeTrai
@@ -3694,8 +3775,14 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           ma={ma}
           wk={wk}
           boiCanh={boiCanh}
+          ckTuan={ckTuan}
+          tongThe={khungTG === "W" && tongThe}
+          xemTongThe={khungTG === "D" || khungTG === "W" ? xemTongThe : null}
           veDuong={wkDuong}
           doiVeDuong={() => setWkDuong((v) => !v)}
+          sach={wkSach}
+          kbSoDo={soDo?.kichBan}
+          doiSach={() => setWkSach((v) => !v)}
           thieuNen={nen.length < 120}
           coTiLe={khungTG === "D" && laCoPhieu(ma)}
           nhanKhung={(KHUNG_CHON.find((k) => k.khoa === khungTG)?.nhan ?? khungTG).toLowerCase()}

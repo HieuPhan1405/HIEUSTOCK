@@ -103,7 +103,7 @@ function ChinBai({ cb, coTiLe }) {
 
 // Chu ky lon cua khung tuan, doc het lich su (lib/wyckoffChuKy.js). Nguyen tac: giai doan sau chi tinh khi giai doan truoc da xong. Kiem dinh: nghienCuuWyckoffChuKy.mjs, 22/12/2026.
 const thangNam = (d) => `${d.slice(5, 7)}/${d.slice(0, 4)}`;
-function ChuKy({ ck, dc, coTiLe }) {
+function ChuKy({ ck, dc, coTiLe, xemTongThe, tongThe }) {
   const ds = ck.giaiDoan.filter((g) => !g.ngan);
   const gan = ds.slice(-6);
   const h = ck.hienTai;
@@ -112,9 +112,16 @@ function ChuKy({ ck, dc, coTiLe }) {
   const truocChu = h.truoc === "tang" ? "Giai đoạn trước (tăng giá) đã xong." : h.truoc === "giam" ? "Giai đoạn trước (giảm giá) đã xong." : "Chưa rõ giai đoạn trước (dữ liệu bắt đầu giữa chừng).";
   return (
     <section className="rounded-lg border p-3 min-w-0" style={{ borderColor: VIEN }}>
-      <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
-        Tổng thể: chu kỳ lớn (khung tuần, đọc cả lịch sử)
-      </h4>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
+          Tổng thể: chu kỳ lớn (khung tuần, tối đa khoảng 12 năm)
+        </h4>
+        {xemTongThe && (
+          <button type="button" onClick={xemTongThe} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: "var(--tim)", color: "var(--tim-chu)" }}>
+            {tongThe ? "Xem chi tiết vùng đang chạy" : "Xem cả lịch sử trên biểu đồ tuần"}
+          </button>
+        )}
+      </div>
       <p className="mt-0.5 mb-2 text-[11.5px] leading-snug" style={{ color: MO }}>
         Tích lũy, tăng giá, phân phối, giảm giá. Giai đoạn sau chỉ được gọi khi giai đoạn trước đã xong: giá đã rời vùng và được xác nhận.
       </p>
@@ -251,19 +258,24 @@ const Dong = ({ d, children }) => (
   </li>
 );
 
-export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh }) {
+export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh, ckTuan, tongThe, xemTongThe, sach, doiSach, kbSoDo }) {
   const khung = (children) => (
     <div className="px-3 py-3 border-t space-y-3" style={{ borderColor: VIEN, fontFamily: PHONG, color: CHU }} data-may="bang-wyckoff" aria-label="Đọc theo Wyckoff">
       {children}
     </div>
   );
+  const chuKy = boiCanh?.chuKy ?? ckTuan;
+  const khoiChuKy = chuKy && <ChuKy ck={chuKy} dc={boiCanh?.doiChieu} coTiLe={coTiLe} xemTongThe={xemTongThe} tongThe={tongThe} />;
   if (!wk)
     return khung(
+      <>
       <p className="text-xs" style={{ color: MO }}>
         {thieuNen
           ? "Wyckoff: mã này chưa đủ 120 nến ở khung đang xem."
           : `Wyckoff: không thấy vùng đi ngang rõ ràng ở ${ma} khung ${nhanKhung}. Giá đang trong xu hướng, hoặc chưa có cao trào và nhịp hồi đủ lớn để dựng vùng. Phương pháp này chỉ đọc được khi có vùng.`}
-      </p>,
+      </p>
+      {khoiChuKy}
+      </>,
     );
 
   const { vung, moc, luat, pha, loai } = wk;
@@ -313,7 +325,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
         </p>
       </header>
 
-      {boiCanh?.chuKy && <ChuKy ck={boiCanh.chuKy} dc={boiCanh.doiChieu} coTiLe={coTiLe} />}
+      {khoiChuKy}
 
       <div className="grid gap-2 md:grid-cols-3">
         <Luat so={1} ten="Cung và cầu" hoi="Bên nào đang ép được bên nào? Đọc qua khối lượng và đáy, đỉnh." huy={<Huy ben={luat.cungCau.ket} />}>
@@ -380,16 +392,36 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
           <h4 className="text-[13px] font-bold">Diễn biến có thể</h4>
-          {wk.duong && (
+          <div className="flex flex-wrap gap-1.5">
+          {doiSach && (
+            <button type="button" onClick={doiSach} aria-pressed={sach} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: VIEN, color: MO }}>
+              {sach ? "Hiện lại Ichimoku, đường trung bình" : "Ẩn Ichimoku, đường trung bình cho dễ đọc"}
+            </button>
+          )}
+          {(wk.duong || wk.thoat) && (
             <button type="button" onClick={doiVeDuong} aria-pressed={veDuong} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: veDuong ? "var(--tim)" : VIEN, color: veDuong ? "var(--tim-chu)" : MO }}>
               {veDuong ? "Ẩn đường trên biểu đồ" : "Vẽ đường lên biểu đồ"}
             </button>
           )}
+          </div>
         </div>
-        {wk.duong && veDuong && (
+        {(wk.duong || wk.thoat) && veDuong && (
           <p className="mb-1.5 text-[11.5px]" style={{ color: MO }}>
-            Hai đường nét đứt chỉ minh họa hình dạng (hồi, phá biên, thử lại, đi tiếp), không dự báo thời gian.
+            {wk.thoat
+              ? "Đường nét đứt đậm là hướng giá vừa thoát ra, đường chấm là trường hợp quay lại vùng. Đường đậm không có nghĩa là chắc hơn: giá đóng cửa lại trong vùng là chuyện xảy ra thường xuyên, và hai tỉ lệ đo hai việc khác nhau nên cả hai có thể cùng xảy ra. Tỉ lệ đo từ lúc giá vừa rời vùng (389 mã, khung ngày, 2014–2021 và 2022–2026)."
+              : "Đường nét đứt đậm là kịch bản nghiêng hơn theo số đã kiểm (nếu có), đường chấm là kịch bản còn lại."}
+            {" Cả hai chỉ minh họa hình dạng, không dự báo thời gian."}
           </p>
+        )}
+        {kbSoDo?.some((k) => k.dong[1]) && (
+          <ul className="mb-2 space-y-1 text-[12px] leading-snug">
+            {kbSoDo.map((k) => (
+              <li key={k.ma}>
+                <b style={{ color: k.mau }}>{k.dong[0]}</b>
+                {k.dong[1] && <span style={{ color: MO }}> · {k.dong[1]}</span>}
+              </li>
+            ))}
+          </ul>
         )}
         <div className="grid gap-2 md:grid-cols-3">
           {wk.kichBan.map((k) => (
