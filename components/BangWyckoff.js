@@ -101,6 +101,67 @@ function ChinBai({ cb, coTiLe }) {
   );
 }
 
+// Chu ky lon cua khung tuan, doc het lich su (lib/wyckoffChuKy.js). Nguyen tac: giai doan sau chi tinh khi giai doan truoc da xong. Kiem dinh: nghienCuuWyckoffChuKy.mjs, 22/12/2026.
+const thangNam = (d) => `${d.slice(5, 7)}/${d.slice(0, 4)}`;
+function ChuKy({ ck, dc, coTiLe }) {
+  const ds = ck.giaiDoan.filter((g) => !g.ngan);
+  const gan = ds.slice(-6);
+  const h = ck.hienTai;
+  if (!h) return null;
+  const laVung = h.loai === "tich" || h.loai === "phan";
+  const truocChu = h.truoc === "tang" ? "Giai đoạn trước (tăng giá) đã xong." : h.truoc === "giam" ? "Giai đoạn trước (giảm giá) đã xong." : "Chưa rõ giai đoạn trước (dữ liệu bắt đầu giữa chừng).";
+  return (
+    <section className="rounded-lg border p-3 min-w-0" style={{ borderColor: VIEN }}>
+      <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
+        Tổng thể: chu kỳ lớn (khung tuần, đọc cả lịch sử)
+      </h4>
+      <p className="mt-0.5 mb-2 text-[11.5px] leading-snug" style={{ color: MO }}>
+        Tích lũy, tăng giá, phân phối, giảm giá. Giai đoạn sau chỉ được gọi khi giai đoạn trước đã xong: giá đã rời vùng và được xác nhận.
+      </p>
+      <ul className="space-y-1.5 text-[12px] leading-snug">
+        <Dong d={0}>
+          <b>Đang ở: {h.ten}</b> từ {thangNam(h.ngayTu)}.{" "}
+          {laVung ? (
+            <>
+              Vùng {gia(h.lo)} – {gia(h.hi)}, {h.soNen} tuần. {truocChu} Vùng này chưa xong (giá còn trong vùng), nên chưa thể sang giai đoạn sau.
+            </>
+          ) : (
+            <>
+              Giá {gia(h.giaTu)} → {gia(h.giaDen)} ({pctVN(h.doi * 100, 1)}). Vùng trước đã xong.
+              {h.loai === "tang" && h.doi < 0 && " Giá hiện thấp hơn lúc thoát vùng: cú thoát lên đang bị lấy lại."}
+              {h.loai === "giam" && h.doi > 0 && " Giá hiện cao hơn lúc thoát vùng: cú thoát xuống đang bị lấy lại."}
+            </>
+          )}
+        </Dong>
+        {dc && <Dong d={0}>{dc.chu}</Dong>}
+      </ul>
+      <ol className="mt-2 space-y-1 text-[12px] leading-snug">
+        {ds.length > gan.length && (
+          <li className="text-[11.5px]" style={{ color: MO }}>
+            … còn {ds.length - gan.length} giai đoạn trước đó, từ {thangNam(ds[0].ngayTu)}.
+          </li>
+        )}
+        {gan.map((g) => (
+          <li key={`${g.tuI}-${g.loai}`} className="flex gap-1.5 min-w-0">
+            <span aria-label={g.dangChay ? "đang chạy" : "đã xong"} className="shrink-0 font-bold w-3 text-center" style={{ color: g.dangChay ? "var(--tim)" : MO }}>
+              {g.dangChay ? "○" : "✓"}
+            </span>
+            <span>
+              <b>{g.ten}</b> · {thangNam(g.ngayTu)}–{g.dangChay ? "nay" : thangNam(g.ngayDen)} ·{" "}
+              {g.lo != null ? `${gia(g.lo)} – ${gia(g.hi)}` : `${gia(g.giaTu)} → ${gia(g.giaDen)} (${pctVN(g.doi * 100, 0)})`}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {coTiLe && (
+        <p className="mt-2 text-[11.5px] leading-snug" style={{ color: MO }}>
+          Kiểm 389 mã, 2014–2026, cùng loại và cùng vị trí trong vùng: pha đã xong đến đâu và giai đoạn lớn đang ở đâu gần như không đổi hướng thoát. Ví dụ vùng sau đợt giảm, giá ở 1/3 trên, thoát lên 83%, 82%, 81%, 77% khi đang ở pha A, B, C, D (2014–2021) và 77%, 77%, 91%, 79% (2022–2026). Vùng ngày kiểu tích lũy nằm giữa một đợt tăng lớn (chỉ là nhịp điều chỉnh) thoát lên không nhất quán giữa hai giai đoạn: 76% rồi 45% ở giữa vùng, 92% rồi 74% ở 1/3 trên, so với 52% rồi 62% và 79% rồi 83% khi nằm giữa một đợt giảm lớn của khung tuần. Là thứ tự để đọc đúng bức tranh, không phải tín hiệu.
+        </p>
+      )}
+    </section>
+  );
+}
+
 // Boi canh: khung tuan va suc manh so voi VNINDEX (2 buoc trong "5 buoc" cua Wyckoff). Con so kiem dinh: nghienCuuWyckoffBoiCanh.mjs, 22/12/2026.
 function BoiCanh({ bc, wk, ma, giaHT, coTiLe }) {
   if (bc.dangTai)
@@ -221,15 +282,22 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           Wyckoff · {ma} khung {nhanKhung}: {wk.ketLuan}
         </h3>
         <div className="flex flex-wrap items-center gap-1" aria-label={`Đang ở ${pha === "vo" ? wk.tenPha : `pha ${pha}`}`}>
-          {phaDs.map((p) => (
-            <span
-              key={p}
-              className="rounded px-2 py-0.5 text-[11px] font-bold border"
-              style={p === pha ? { background: "var(--tim)", borderColor: "var(--tim)", color: "#fff" } : { borderColor: VIEN, color: MO }}
-            >
-              Pha {p}
-            </span>
-          ))}
+          {phaDs.map((p) => {
+            const xong = p !== pha && wk.thuTu?.tienDo.find((t) => t.pha === p)?.xong;
+            return (
+              <span
+                key={p}
+                className="rounded px-2 py-0.5 text-[11px] font-bold border"
+                style={p === pha ? { background: "var(--tim)", borderColor: "var(--tim)", color: "#fff" } : { borderColor: VIEN, color: xong ? CHU : MO }}
+              >
+                Pha {p}
+                {xong ? " ✓" : ""}
+              </span>
+            );
+          })}
+          <span className="text-[11px]" style={{ color: MO }}>
+            ✓ = đã xong; pha sau chỉ tính khi pha trước đã xong
+          </span>
           {pha === "vo" && (
             <span className="rounded px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "var(--tim)" }}>
               {wk.tenPha}
@@ -240,8 +308,12 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           <b>{pha === "vo" ? "Ý nghĩa" : wk.tenPha}:</b> {wk.nghiaPha}
           {wk.dangThu && " Vừa có một phép thử xuống dưới hỗ trợ nhưng giá chưa giữ được, nên chưa tính là sang pha C."}
           {vung.arTam && " Nhịp hồi đầu tiên chưa kết thúc nên biên trên còn tạm."}
+          {wk.thuTu?.sosSom && !wk.thoat && " Đã có phiên mạnh theo chiều chờ đợi nhưng chưa qua phép thử cuối (pha C), nên chưa tính sang pha D."}
+          {wk.thoat && wk.thuTu?.thieu.length > 0 && ` Giá đã rời vùng nhưng chưa thấy: ${wk.thuTu.thieu.join(", ")}.`}
         </p>
       </header>
+
+      {boiCanh?.chuKy && <ChuKy ck={boiCanh.chuKy} dc={boiCanh.doiChieu} coTiLe={coTiLe} />}
 
       <div className="grid gap-2 md:grid-cols-3">
         <Luat so={1} ten="Cung và cầu" hoi="Bên nào đang ép được bên nào? Đọc qua khối lượng và đáy, đỉnh." huy={<Huy ben={luat.cungCau.ket} />}>
