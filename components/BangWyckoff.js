@@ -40,6 +40,103 @@ function Luat({ so, ten, hoi, huy, children }) {
   );
 }
 
+function Khoi({ ten, hoi, children }) {
+  return (
+    <section className="rounded-lg border p-3 min-w-0" style={{ borderColor: VIEN }}>
+      <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
+        {ten}
+      </h4>
+      <p className="mt-0.5 mb-2 text-[11.5px] leading-snug" style={{ color: MO }}>
+        {hoi}
+      </p>
+      <ul className="space-y-1.5 text-[12px] leading-snug">{children}</ul>
+    </section>
+  );
+}
+
+const LOAI_CHU = { tich: "tích lũy", phan: "phân phối" };
+const HUONG_TUAN = { len: "đi lên", xuong: "đi xuống", ngang: "đi ngang" };
+
+// Boi canh: khung tuan va suc manh so voi VNINDEX (2 buoc trong "5 buoc" cua Wyckoff). Con so kiem dinh: nghienCuuWyckoffBoiCanh.mjs, 22/12/2026.
+function BoiCanh({ bc, wk, ma, giaHT, coTiLe }) {
+  if (bc.dangTai)
+    return (
+      <p className="text-[12px]" style={{ color: MO }}>
+        Đang tải khung tuần và VNINDEX…
+      </p>
+    );
+  const { tuan, rs, laChiSo } = bc;
+  const tw = tuan?.wk;
+  const d = (x) => (x > 5 ? 1 : x < -5 ? -1 : 0);
+  return (
+    <div className="grid gap-2 md:grid-cols-2">
+      <Khoi ten="Bối cảnh khung tuần" hoi="Vùng ngày nằm trong bức tranh lớn nào? Wyckoff đọc xu hướng lớn trước, nhịp nhỏ sau.">
+        {!tuan ? (
+          <Dong d={0}>Chưa tải được dữ liệu khung tuần.</Dong>
+        ) : (
+          <>
+            <Dong d={tuan.xuHuong === "len" ? 1 : tuan.xuHuong === "xuong" ? -1 : 0}>
+              Giá {giaHT > tuan.sma30 ? "trên" : "dưới"} đường trung bình 30 tuần ({gia(tuan.sma30)}), đường này đang {HUONG_TUAN[tuan.xuHuong]}.
+            </Dong>
+            {tw ? (
+              <Dong d={0}>Khung tuần: {tw.ketLuan.replace(/(\d+) phiên/g, "$1 tuần")}</Dong>
+            ) : (
+              <Dong d={0}>
+                {tuan.soTuan < 120
+                  ? "Mã này chưa đủ 120 tuần để đọc vùng ở khung tuần."
+                  : "Khung tuần không thấy vùng đi ngang rõ ràng: giá đang trong xu hướng lớn, hoặc chưa có cao trào và nhịp hồi đủ lớn."}
+              </Dong>
+            )}
+            {tw && !tw.thoat && !wk.thoat && (
+              <Dong d={0}>
+                Giá hiện ở {soVN(Math.max(0, Math.min(1, (giaHT - tw.vung.lo) / (tw.vung.hi - tw.vung.lo))) * 100, 0)}% chiều cao vùng tuần ({gia(tw.vung.lo)} – {gia(tw.vung.hi)}).
+              </Dong>
+            )}
+            {tw && !tw.thoat && !wk.thoat && tw.loai !== wk.loai && (
+              <Dong d={0}>
+                Hai khung đọc ngược nhau: ngày {LOAI_CHU[wk.loai]}, tuần {LOAI_CHU[tw.loai]}. Coi khung tuần là bối cảnh lớn, khung ngày là nhịp bên trong.
+              </Dong>
+            )}
+          </>
+        )}
+        {coTiLe && (
+          <li className="text-[11.5px] leading-snug" style={{ color: MO }}>
+            Kiểm 389 mã, 2014–2026: cùng vị trí trong vùng ngày, khung tuần đi lên chỉ nâng tỷ lệ thoát lên khoảng 8–14 điểm % ở vùng sau đợt tăng khi giá nằm 1/3 dưới (35% so với 21% giai đoạn 2014–2021; 21% so với 13% giai đoạn 2022–2026). Các ô còn lại chênh nhỏ hoặc không đều. Tuần đi lên không cứu được vùng nằm sát đáy: giai đoạn 2022–2026 vẫn có 77% thủng xuống. Là bối cảnh, không phải tín hiệu.
+          </li>
+        )}
+      </Khoi>
+      <Khoi ten="Sức mạnh so với VNINDEX" hoi="Wyckoff chọn mã mạnh hơn chỉ số: giảm ít hơn khi chỉ số giảm, tăng nhiều hơn khi chỉ số tăng.">
+        {laChiSo ? (
+          <Dong d={0}>Đang xem chính VNINDEX nên không có phép so sánh này.</Dong>
+        ) : !rs ? (
+          <Dong d={0}>Chưa ghép được dữ liệu VNINDEX theo ngày.</Dong>
+        ) : (
+          <>
+            {rs.cuaSo.map((x) => (
+              <Dong key={x.n} d={d(x.chenh)}>
+                {x.n} phiên: {ma} {pctVN(x.cp, 1)}, VNINDEX {pctVN(x.cs, 1)} ({x.chenh >= 0 ? "hơn" : "kém"} {soVN(Math.abs(x.chenh), 1)} điểm %).
+              </Dong>
+            ))}
+            {rs.tuVung && (
+              <Dong d={d(rs.tuVung.chenh)}>
+                Từ đầu vùng ({rs.tuVung.n} phiên trước): {ma} {pctVN(rs.tuVung.cp, 1)}, VNINDEX {pctVN(rs.tuVung.cs, 1)}.
+              </Dong>
+            )}
+            {rs.rsMoi != null && (
+              <Dong d={rs.rsMoi ? 1 : 0}>Đường RS (giá chia VNINDEX) {rs.rsMoi ? "đang ở đỉnh 60 phiên." : "chưa ở đỉnh 60 phiên."}</Dong>
+            )}
+          </>
+        )}
+        {coTiLe && !laChiSo && (
+          <li className="text-[11.5px] leading-snug" style={{ color: MO }}>
+            Kiểm 389 mã, 2014–2026: cùng vị trí trong vùng ngày, mạnh hơn VNINDEX trên 5 điểm % trong 60 phiên chỉ nâng tỷ lệ thoát lên khoảng 8–9 điểm % ở vùng sau đợt tăng khi giá nằm 1/3 dưới (vẫn có 64–77% thủng xuống); đường RS ở đỉnh 60 phiên nâng thêm khoảng 11–16 điểm % ở 1/3 trên của vùng sau đợt tăng. Các ô còn lại chênh nhỏ hoặc trái chiều. Là bối cảnh, không phải tín hiệu.
+          </li>
+        )}
+      </Khoi>
+    </div>
+  );
+}
+
 const Dong = ({ d, children }) => (
   <li className="flex gap-1.5">
     <span aria-label={d > 0 ? "nghiêng về cầu" : d < 0 ? "nghiêng về cung" : "trung tính"} className="shrink-0 font-bold w-3 text-center" style={{ color: d > 0 ? "var(--xanh)" : d < 0 ? "var(--do)" : MO }}>
@@ -49,7 +146,7 @@ const Dong = ({ d, children }) => (
   </li>
 );
 
-export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong }) {
+export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh }) {
   const khung = (children) => (
     <div className="px-3 py-3 border-t space-y-3" style={{ borderColor: VIEN, fontFamily: PHONG, color: CHU }} data-may="bang-wyckoff" aria-label="Đọc theo Wyckoff">
       {children}
@@ -138,6 +235,8 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           )}
         </Luat>
       </div>
+
+      {boiCanh && <BoiCanh bc={boiCanh} wk={wk} ma={ma} giaHT={gc} coTiLe={coTiLe} />}
 
       <section>
         <h4 className="text-[13px] font-bold mb-1.5">Các điểm quan trọng</h4>

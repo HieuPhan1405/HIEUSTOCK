@@ -22,6 +22,10 @@ import { hopKhoiLuongLon } from "@/lib/hopKhoiLuongLon";
 import BangTuVe, { chuXacSuat } from "@/components/BangTuVe";
 import BangWyckoff from "@/components/BangWyckoff";
 import { docWyckoff } from "@/lib/wyckoff";
+import { docKhungTuan, sucManhTuongDoi } from "@/lib/wyckoffBoiCanh";
+
+// VNINDEX khung ngay, dung chung cho bang Wyckoff (tai 1 lan, ghep voi moi ma theo ngay)
+const CHI_SO_NGAY = { nen: null };
 import { adaptiveSuperTrend } from "@/lib/adaptiveSuperTrend";
 import { tinhBankerHienThi, MAU_BANKER } from "@/lib/dongTienBanker";
 import { nhanDienMauHinh, nhanDienDangHinhThanh, ketQuaMauHinh, THONG_KE_MAU_HINH } from "@/lib/mauHinh";
@@ -2473,6 +2477,30 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   // WYCKOFF: doc lai tu cac nen dang hien (tua lai thi chi dung du lieu toi nen do)
   const wk = useMemo(() => (bat.wyckoff && nen ? docWyckoff(nen) : null), [nen, bat.wyckoff]);
   const [wkDuong, setWkDuong] = useState(true); // ve duong dien bien len / xuong tren bieu do
+  // Boi canh cho bang Wyckoff (chi khung ngay): nen tuan cua ma + VNINDEX ngay
+  const [wkBc, setWkBc] = useState({ ma: "", tuan: null, chiSo: null });
+  useEffect(() => {
+    if (!bat.wyckoff || khungTG !== "D") return;
+    let huy = false;
+    const layNen = (m, kt) =>
+      fetch(`/api/gia-lich-su?ma=${encodeURIComponent(m)}&kt=${kt}`)
+        .then((r) => r.json())
+        .then((j) => (j.trangThai === "ok" && Array.isArray(j.nen) ? j.nen : null))
+        .catch(() => null);
+    Promise.all([layNen(ma, "W"), ma === "VNINDEX" ? null : CHI_SO_NGAY.nen ?? layNen("VNINDEX", "D")]).then(([tuan, chiSo]) => {
+      if (huy) return;
+      if (chiSo) CHI_SO_NGAY.nen = chiSo;
+      setWkBc({ ma, tuan, chiSo });
+    });
+    return () => {
+      huy = true;
+    };
+  }, [bat.wyckoff, khungTG, ma]);
+  const boiCanh = useMemo(() => {
+    if (!bat.wyckoff || khungTG !== "D" || !nen || !wk) return null;
+    if (wkBc.ma !== ma) return { dangTai: true };
+    return { dangTai: false, laChiSo: ma === "VNINDEX", tuan: docKhungTuan(wkBc.tuan), rs: ma === "VNINDEX" ? null : sucManhTuongDoi(nen, wkBc.chiSo, wk.vung.iSC) };
+  }, [bat.wyckoff, khungTG, nen, wk, wkBc, ma]);
 
   // 4a1b. Tin hieu cua hop khoi luong lon: hien DUNG tai nen biet duoc (khong lui nen nao).
   useEffect(() => {
@@ -3648,6 +3676,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         <BangWyckoff
           ma={ma}
           wk={wk}
+          boiCanh={boiCanh}
           veDuong={wkDuong}
           doiVeDuong={() => setWkDuong((v) => !v)}
           thieuNen={nen.length < 120}
