@@ -57,6 +57,50 @@ function Khoi({ ten, hoi, children }) {
 const LOAI_CHU = { tich: "tích lũy", phan: "phân phối" };
 const HUONG_TUAN = { len: "đi lên", xuong: "đi xuống", ngang: "đi ngang" };
 
+// Chin bai kiem cua Wyckoff (lib/wyckoffChinBai.js). Ket qua kiem 389 ma: nghienCuuWyckoffChinBai.mjs, 22/12/2026.
+const DAU_BAI = { dat: ["✓", "đạt"], chua: ["○", "chưa đạt"], khong: ["–", "chưa đo được"] };
+function ChinBai({ cb, coTiLe }) {
+  const mauDat = cb.huong === "mua" ? "var(--xanh)" : "var(--do)"; // bai dat = bang chung nghieng ve phia mua (xanh) hoac ban (do)
+  const mauBai = (ket) => (ket === "dat" ? mauDat : MO);
+  return (
+    <section className="rounded-lg border p-3 min-w-0" style={{ borderColor: VIEN }}>
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
+          {cb.ten}
+        </h4>
+        <span className="shrink-0 rounded-full px-2 py-px text-[11px] font-bold border" style={{ color: cb.dat >= 5 ? mauDat : MO, borderColor: cb.dat >= 5 ? mauDat : VIEN }}>
+          Đạt {cb.dat}/{cb.doDuoc} bài đo được
+        </span>
+      </div>
+      <p className="mt-0.5 mb-2 text-[11.5px] leading-snug" style={{ color: MO }}>
+        {cb.huong === "mua"
+          ? "Danh sách của Wyckoff để biết nền đã chín chưa trước khi mua (Pruden). Bài 1 và bài 9 sách đo bằng đếm Point & Figure."
+          : "Danh sách của Wyckoff để biết mái đã chín chưa, nếu đây là phân phối (Pruden). Vùng sau đợt tăng cũng có thể là tái tích lũy, khi đó các bài này sẽ không đạt dần."}
+      </p>
+      <ul className="grid gap-x-4 gap-y-1.5 text-[12px] leading-snug md:grid-cols-2">
+        {cb.bai.map((b) => (
+          <li key={b.so} className="flex gap-1.5 min-w-0">
+            <span aria-label={DAU_BAI[b.ket][1]} className="shrink-0 font-bold w-3 text-center" style={{ color: mauBai(b.ket) }}>
+              {DAU_BAI[b.ket][0]}
+            </span>
+            <span>
+              <b>
+                {b.so}. {b.ten}.
+              </b>{" "}
+              {b.chu}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {coTiLe && (
+        <p className="mt-2 text-[11.5px] leading-snug" style={{ color: MO }}>
+          Kiểm 389 mã, 2014–2026, cùng vị trí trong vùng: số bài đạt gần như không đổi hướng thoát, và hiếm khi đạt từ 5 bài (5,3% vùng sau đợt giảm, 1,9% vùng sau đợt tăng). Ba chỗ đáng biết, mẫu mỏng, mỗi chỗ ghi số của 2014–2021 rồi 2022–2026: (1) vùng sau đợt giảm, giá ở 1/3 trên, đạt từ 5 bài thì thoát lên 90% và 85% (đạt 0–2 bài: 79% và 76%; 78 và 47 mẫu); (2) vùng sau đợt giảm, giá ở 1/3 dưới, đạt nhiều bài không cứu được: đạt 3–4 bài thoát lên 17% và 19%, đạt từ 5 bài 0% và 27% (7 và 11 mẫu); (3) vùng sau đợt tăng, giá ở 1/3 dưới, đạt từ 5 bài bán thì thủng xuống 87% và 90% (đạt 0–2 bài: 65% và 78%; 38 và 31 mẫu). Bài 9 thực chất đo vị trí giá, đừng tin riêng nó: vùng sau đợt giảm, giá ở giữa vùng, đạt bài 9 thoát lên 47% và 38%, kém hơn khi không đạt (57% và 55%). Là danh sách để đọc, không phải tín hiệu.
+        </p>
+      )}
+    </section>
+  );
+}
+
 // Boi canh: khung tuan va suc manh so voi VNINDEX (2 buoc trong "5 buoc" cua Wyckoff). Con so kiem dinh: nghienCuuWyckoffBoiCanh.mjs, 22/12/2026.
 function BoiCanh({ bc, wk, ma, giaHT, coTiLe }) {
   if (bc.dangTai)
@@ -237,6 +281,8 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
       </div>
 
       {boiCanh && <BoiCanh bc={boiCanh} wk={wk} ma={ma} giaHT={gc} coTiLe={coTiLe} />}
+
+      {boiCanh?.chinBai && <ChinBai cb={boiCanh.chinBai} coTiLe={coTiLe} />}
 
       <section>
         <h4 className="text-[13px] font-bold mb-1.5">Các điểm quan trọng</h4>
