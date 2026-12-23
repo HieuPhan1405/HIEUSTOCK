@@ -1588,6 +1588,14 @@ export class LopVe {
       ctx.closePath();
       ctx.fill();
     }
+    if (h.hop) {
+      // nhan kich ban nam giua cac duong: lot nen de duong khong cat ngang chu
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = this.mauNen;
+      ctx.fillRect(bx - 2, by - 2, rong + 4, cao + 3);
+      ctx.restore();
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.lineJoin = "round";

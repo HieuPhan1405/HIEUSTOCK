@@ -2640,7 +2640,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         for (const [id, p, ten, duoi] of [["_wkTTtren", h.hi, "Trần", false], ["_wkTTduoi", h.lo, "Sàn", true]]) doan(id, h.tuI, p, n - 1, p, { keoPhai: true, mau: "#7C3AED", day: 1.2, net: [10, 5], nhan: `${ten} ${soVN(p, 2, true)}`, nhanDuoi: duoi });
       }
     }
-    // WYCKOFF (lib/wyckoff.js + lib/wyckoffSoDo.js): so do chu thich - hop vung, 2 bien, moc ghi gia + khoi luong, dich, hai kich ban di ra phia truoc
+    // WYCKOFF (lib/wyckoff.js + lib/wyckoffSoDo.js): so do chu thich - hop vung, 2 bien, moc ghi gia + khoi luong, dich, ba kich ban di ra phia truoc
     if (wk && nen && soDo && !tongThe) {
       const n = nen.length, { lo, hi, iSC } = wk.vung;
       const iCuoi = wk.thoat ? wk.thoat.i : n - 1;
@@ -2655,7 +2655,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         doan("_wkDich", iSC, soDo.dich.p, n + 40, soDo.dich.p, { mau: soDo.dich.mau, day: 1.2, net: [9, 4, 2, 4] });
         ds.push({ id: "_wkDichN", loai: "mhChu", anKhiHep: true, p1: { i: iSC, p: soDo.dich.p }, viTri: "tren", canh: "trai", lech: 2, kieu: "chu", mau: soDo.dich.mau, chu: soDo.dich.chu });
       }
-      if (wk.moc.hoTroB != null && !wk.thoat) doan("_wkHT", wk.iB ?? iSC, wk.moc.hoTroB, n - 1, wk.moc.hoTroB, { keoPhai: true, mau: "#F59E0B", day: 1.2, net: [3, 4], nhan: `${wk.loai === "tich" ? "Hỗ trợ trong vùng" : "Kháng cự trong vùng"} ${soVN(wk.moc.hoTroB, 2, true)}` });
+      if (wk.moc.hoTroB != null && !wk.thoat) {
+        // nhan dat o DAU vach (ben trai): dau phai la cho ba duong kich ban di ra
+        doan("_wkHT", wk.iB ?? iSC, wk.moc.hoTroB, n - 1, wk.moc.hoTroB, { keoPhai: true, mau: "#F59E0B", day: 1.2, net: [3, 4] });
+        ds.push({ id: "_wkHTN", loai: "mhChu", anKhiHep: true, p1: { i: wk.iB ?? iSC, p: wk.moc.hoTroB }, viTri: "tren", canh: "phai", lech: 2, kieu: "chu", mau: "#F59E0B", chu: `${wk.loai === "tich" ? "Hỗ trợ trong vùng" : "Kháng cự trong vùng"} ${soVN(wk.moc.hoTroB, 2, true)}` });
+      }
       // vach chia pha: chi ve cac pha ma cach doc hien tai cong nhan
       const chia = [[iSC, "A"]];
       const toi = (ds2) => ds2.includes(wk.pha);
@@ -2683,14 +2687,16 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       }
       // vung ru / spring: to giua moc bi vuot va day (dinh) cua cu ru
       if (wk.ru) ds.push({ id: "_wkRu", loai: "tuHop", p1: { i: Math.max(iSC, wk.ru.i - 4), p: wk.ru.moc }, p2: { i: Math.min(n - 1, wk.ru.i + 4), p: wk.ru.p }, mau: "#F59E0B", alpha: 0.22 });
-      // hai kich ban: kich ban nghieng hon (chinh) net dut dam, kich ban con lai net cham
+      // ba kich ban: kich ban troi han theo so da kiem (chinh) net dut dam, hai duong con lai net cham. Nhan ve SAU tat ca cac duong de khong bi duong khac cat ngang.
       if (wkDuong) {
+        const nhanKB = [];
         for (const kb of soDo.kichBan) {
           const net = kb.chinh ? [9, 6] : [2, 5], day = kb.chinh ? 2.6 : 2.2;
           for (let k = 1; k < kb.pts.length; k++) doan(`_wkK${kb.ma}${k}`, n - 1 + kb.pts[k - 1][0], kb.pts[k - 1][1], n - 1 + kb.pts[k][0], kb.pts[k][1], { mau: kb.mau, day, net, dauTron: k > 1, dauMui: k === kb.pts.length - 1 });
           const cuoi = kb.pts[kb.pts.length - 1];
-          ds.push({ id: `_wkKN${kb.ma}`, loai: "wkNhan", p1: { i: n - 1 + cuoi[0], p: cuoi[1] }, tren: kb.tren, canh: "phai", muiTen: false, mau: kb.mau, dong: kb.dong });
+          nhanKB.push({ id: `_wkKN${kb.ma}`, loai: "wkNhan", p1: { i: n - 1 + cuoi[0], p: cuoi[1] }, tren: kb.tren, canh: "phai", muiTen: false, hop: true, mau: kb.mau, dong: kb.dongVe ?? kb.dong });
         }
+        ds.push(...nhanKB);
       }
       // moc (ghi gia + khoi luong) ve SAU cung de nam tren cac duong
       for (const d of soDo.nhan) ds.push({ id: `_wkD${d.khoa}${d.i}`, loai: "wkNhan", p1: { i: d.i, p: d.p }, tren: d.tren, mau: d.mau, dong: d.dong });

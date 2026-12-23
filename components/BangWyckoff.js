@@ -3,7 +3,8 @@
 // Bang duoi bieu do cho lop "Wyckoff" (lib/wyckoff.js): ban chat 3 quy luat ap vao ma dang xem, pha, diem quan trong, dien bien co the.
 // Cac con so kiem dinh o day lay tu engine/dich-vu/nghienCuuWyckoffWeb.mjs (21/12/2026, 389 ma, 2014-2026) - khong duoc bo khi chinh giao dien.
 import { soVN, pctVN } from "@/lib/soVN";
-import { TI_LE_VI_TRI, TI_LE_SAU_TANG, TOI_DICH } from "@/lib/wyckoff";
+import { TI_LE_SAU_TANG } from "@/lib/wyckoff";
+import { SAU_THOAT } from "@/lib/wyckoffSoDo";
 
 const VIEN = "var(--vien)";
 const MO = "var(--mo)";
@@ -283,7 +284,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
   const gc = vung.lo + vung.viTri * (vung.hi - vung.lo);
   const cach = (p) => pctVN((p / gc - 1) * 100, 1);
   const viTri = vung.viTri < 1 / 3 ? "duoi" : vung.viTri > 2 / 3 ? "tren" : "giua";
-  const tl = coTiLe && !wk.thoat ? TI_LE_VI_TRI[loai][viTri] : null;
+  const coSo = !!kbSoDo?.some((k) => k.dong[1]?.startsWith("Đã kiểm"));
   const phaDs = ["A", "B", "C", "D", "E"];
   const tenDich = (ma2) => (ma2 === "len" ? "len" : ma2 === "xuong" ? "xuong" : ma2 === "giu" ? (wk.thoat.huong > 0 ? "len" : "xuong") : null);
 
@@ -353,7 +354,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           {coTiLe && (
             <>
               <Dong d={0}>
-                Kiểm 2022–2026: sau khi thoát lên, {TOI_DICH.len}% đạt đích trong 120 phiên; sau khi thủng xuống, {TOI_DICH.xuong}%.
+                Đo lúc giá vừa rời vùng cùng loại (hai giai đoạn 2014–2021 và 2022–2026), tới đích trong 120 phiên trước khi đi ngược hết vùng: thoát lên {SAU_THOAT.len[loai].toi.join("–")}%, thủng xuống {SAU_THOAT.xuong[loai].toi.join("–")}%.
               </Dong>
               <Dong d={0}>Đạt đích là giá có chạm tới, không phải giữ được: 2022–2026, mua sau khi thoát lên rồi giữ 60 phiên thì quá nửa số lần lỗ.</Dong>
               <Dong d={0}>
@@ -407,10 +408,11 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
         </div>
         {(wk.duong || wk.thoat) && veDuong && (
           <p className="mb-1.5 text-[11.5px]" style={{ color: MO }}>
-            {wk.thoat
-              ? "Đường nét đứt đậm là hướng giá vừa thoát ra, đường chấm là trường hợp quay lại vùng. Đường đậm không có nghĩa là chắc hơn: giá đóng cửa lại trong vùng là chuyện xảy ra thường xuyên, và hai tỉ lệ đo hai việc khác nhau nên cả hai có thể cùng xảy ra. Tỉ lệ đo từ lúc giá vừa rời vùng (389 mã, khung ngày, 2014–2021 và 2022–2026)."
-              : "Đường nét đứt đậm là kịch bản nghiêng hơn theo số đã kiểm (nếu có), đường chấm là kịch bản còn lại."}
-            {" Cả hai chỉ minh họa hình dạng, không dự báo thời gian."}
+            {wk.thoat ? "Ba đường: đi tiếp tới đích, lưng chừng, hoặc thoát giả đi sang đầu kia." : "Ba đường: thoát lên, còn đi ngang, hoặc thủng xuống."}
+            {coSo
+              ? ` Mỗi lần chỉ xảy ra một trong ba nên tỉ lệ cộng lại khoảng 100%. Mỗi khoảng số là hai giai đoạn 2014–2021 và 2022–2026 (389 mã, khung ngày, vùng cùng loại, ${wk.thoat ? "đo từ lúc giá vừa rời vùng, xét 120 phiên" : "giá cùng vị trí trong vùng, xét 60 phiên"}). Đường nét đứt đậm chỉ có khi một đường từ 40% trở lên và hơn hẳn hai đường kia, và đậm cũng không phải chắc chắn.`
+              : " Trường hợp này không có tỉ lệ đã kiểm nên không đường nào được tô đậm."}
+            {" Đường vẽ chỉ minh họa hình dạng, không dự báo thời gian."}
           </p>
         )}
         {kbSoDo?.some((k) => k.dong[1]) && (
@@ -441,10 +443,9 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
             </article>
           ))}
         </div>
-        {tl && (
+        {coSo && !wk.thoat && (
           <p className="mt-2 text-[12px] leading-relaxed">
-            Trên lịch sử, vùng đi ngang sau đợt {sau} mà giá đang ở {viTri === "duoi" ? "1/3 dưới" : viTri === "tren" ? "1/3 trên" : "khoảng giữa"}: <b style={{ color: "var(--xanh)" }}>{tl[0]}% thoát lên trước</b>,{" "}
-            <b style={{ color: "var(--do)" }}>{tl[1]}% thủng xuống trước</b>. Con số này chủ yếu do giá đang gần biên nào (đi ngẫu nhiên cũng cho kết quả tương tự), không phải dự báo.
+            Tỉ lệ lệch về một phía chủ yếu do giá đang gần biên đó (đi ngẫu nhiên cũng cho kết quả tương tự), không phải dự báo.
           </p>
         )}
         {coTiLe && !wk.thoat && loai === "phan" && (
