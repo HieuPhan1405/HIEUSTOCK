@@ -3,6 +3,7 @@ import { layTatCaTinHieu } from "@/lib/tinHieu";
 import BanDoNhiet from "@/components/BanDoNhiet";
 import BangRSNganh from "@/components/BangRSNganh";
 import RRGNganh from "@/components/RRGNganh";
+import SucManhTuMoc from "@/components/SucManhTuMoc";
 import RRGNganhCoChuDe from "@/components/RRGNganhCoChuDe";
 import BangNhietMuaVu from "@/components/BangNhietMuaVu";
 import NhanCapNhat from "@/components/NhanCapNhat";
@@ -37,6 +38,7 @@ export default async function TrangNganh() {
   const mucLuc = [
     ...(rrg ? [{ id: "rrg", nhan: "RRG ngành" }] : []),
     { id: "xep-hang-rs", nhan: "Xếp hạng RS" },
+    { id: "tu-moc", nhan: "Từ một mốc chung" },
     { id: "ban-do-nhiet", nhan: "Bản đồ nhiệt" },
     { id: "mua-vu", nhan: "Mùa vụ theo tháng" },
   ];
@@ -66,6 +68,10 @@ export default async function TrangNganh() {
       )}
       <section id="xep-hang-rs" className="scroll-mt-28">
         <BangRSNganh hang={tinhRSNganh(tatCa)} />
+      </section>
+      {/* So cac nganh tu cung mot ngay (lib/sucManhTuMoc.js): chi gui {ma, nganh} xuong trinh duyet */}
+      <section id="tu-moc" className="scroll-mt-28">
+        <SucManhTuMoc dsMa={tatCa.filter((r) => r.nganh && r.ma !== "VNINDEX" && r.nganh !== "ChiSo").map((r) => ({ ma: r.ma, nganh: r.nganh }))} />
       </section>
       {/* Ban do nhiet chi can ~8 truong (ma, nganh, % ngay, RS20/RS60, diem, GTGD, von hoa - deu la truong khach cung duoc thay). KHONG gui nguyen dong tin hieu xuong trinh duyet: truoc 09/11/2026 trang nay lo gia mua / cat lo / TP / tin hieu cua moi ma cho ca khach
           (trai voi lib/lamSachChoKhach.js) va nang them ~1 MB. */}

@@ -2,7 +2,7 @@ import { layLichSuNgayTho, gopNenTuan, gopNenThang, MA_HOP_LE } from "@/lib/lich
 import { SO_NEN_KHUNG } from "@/lib/locKyThuat";
 
 // NEN GON NHIEU MA cho bo loc ky thuat: GET /api/nen-gon?kt=D|W|MO&ma=AAA,BBB,... (toi da 30 ma / lan).
-// Tra ve { trangThai, kt, nen: { MA: { cuoi, t[], h[], l[], c[], v[] } }, loi: [ma khong lay duoc] }. Gia da dieu chinh (cung nguon voi bieu do).
+// Tra ve { trangThai, kt, nen: { MA: { cuoi, t[], o[], h[], l[], c[], v[] } }, loi: [ma khong lay duoc] }. Gia da dieu chinh (cung nguon voi bieu do).
 // Du lieu thi truong cong khai; cache o may chu phan phoi (CDN) de nhieu nguoi dung chung 1 lan tinh.
 export const maxDuration = 60;
 
@@ -20,6 +20,7 @@ async function nenMotMa(ma, kt) {
   return {
     cuoi: ngay[ngay.length - 1].t,
     t: ds.map((b) => b.t),
+    o: ds.map((b) => lam(b.o)),
     h: ds.map((b) => lam(b.h)),
     l: ds.map((b) => lam(b.l)),
     c: ds.map((b) => lam(b.c)),

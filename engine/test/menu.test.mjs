@@ -23,7 +23,7 @@ ok("/phai-sinh la muc rieng (khong tab)", mucDangMo("/phai-sinh")?.href === "/ph
 ok("/ma/VPB, /lien-he khong thuoc menu", mucDangMo("/ma/VPB") === null && mucDangMo("/lien-he") === null);
 ok("tab trang dau: 5 tab (Tong quan, Dashboard, Nganh, Tuong quan & Beta, Tin tuc), dang chon Tong quan", tabCuaTrang("/")?.tab.length === 5 && tabCuaTrang("/")?.dangChon === "/");
 ok("/bat-day va /hoi-giam-dai chung muc Bat day (co tab)", mucDangMo("/hoi-giam-dai")?.href === "/bat-day" && tabCuaTrang("/hoi-giam-dai")?.dangChon === "/hoi-giam-dai" && tabCuaTrang("/bat-day")?.tab.length === 3 && mucDangMo("/mua-phuc-hoi")?.href === "/bat-day");
-ok("/danh-muc va /danh-gia-danh-muc chung muc Danh muc, khong con tab Danh muc goi y", mucDangMo("/danh-gia-danh-muc")?.href === "/danh-muc" && tabCuaTrang("/danh-gia-danh-muc")?.dangChon === "/danh-gia-danh-muc" && tabCuaTrang("/danh-muc")?.dangChon === "/danh-muc" && tabCuaTrang("/danh-muc")?.tab.length === 2);
+ok("/danh-muc va /danh-gia-danh-muc chung muc Danh muc, khong con tab Danh muc goi y", mucDangMo("/danh-gia-danh-muc")?.href === "/danh-muc" && tabCuaTrang("/danh-gia-danh-muc")?.dangChon === "/danh-gia-danh-muc" && tabCuaTrang("/danh-muc")?.dangChon === "/danh-muc" && tabCuaTrang("/danh-muc")?.tab.length === 3 && mucDangMo("/so-kich-ban")?.href === "/danh-muc");
 ok("/dai-han la muc rieng (khong tab)", mucDangMo("/dai-han")?.href === "/dai-han" && tabCuaTrang("/dai-han") === null);
 ok("4 muc dau giu nguyen cho thanh duoi dien thoai", MENU.slice(0, 4).map((m) => m.href).join() === "/,/bo-loc,/bieu-do,/lenh-mo");
 ok("moi muc co nhan ngan", MENU.every((m) => m.nhanNgan && m.nhanNgan.length <= 10));

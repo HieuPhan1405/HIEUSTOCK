@@ -1,6 +1,6 @@
 // Test lib/wyckoff.js tren du lieu dung: giam manh + cao trao -> hoi -> di ngang -> vung dung bien; khong nhin truoc; thoat vung. Chay: node engine/test/wyckoff.test.mjs
 import assert from "node:assert/strict";
-import { docWyckoff, thoatVung, TI_LE_VI_TRI, CUA_SO_WK } from "../../lib/wyckoff.js";
+import { docWyckoff, thoatVung, CUA_SO_WK } from "../../lib/wyckoff.js";
 
 // noi cac moc gia thanh nen ngay; kl = khoi luong tung doan
 function dung(doan) {
@@ -60,5 +60,4 @@ const rat = dung([[100], [100, 400], ...NEN_GIAM.slice(1), ...DI_NGANG]);
 assert.ok(rat.length > CUA_SO_WK);
 const rr = docWyckoff(rat);
 assert.ok(Math.abs(rat[rr.vung.iSC].l - rr.vung.lo) < 1e-9, "chi so theo mang goc");
-assert.equal(TI_LE_VI_TRI.tich.duoi.length, 2);
 console.log("wyckoff OK");

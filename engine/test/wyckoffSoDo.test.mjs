@@ -1,7 +1,9 @@
 // Test lib/wyckoffSoDo.js (so do chu thich) va viec chon cau truc lon trong lib/wyckoff.js. Chay: node engine/test/wyckoffSoDo.test.mjs
 import assert from "node:assert/strict";
 import { docWyckoff } from "../../lib/wyckoff.js";
-import { soDoWyckoff, SAU_THOAT, TRONG_VUNG } from "../../lib/wyckoffSoDo.js";
+import { soDoWyckoff } from "../../lib/wyckoffSoDo.js";
+import { ketQuaVung } from "../../lib/wyckoffChuKy.js";
+import { SAU_THOAT, TRONG_VUNG, NHOM_RONG, nhomRong } from "../../lib/wyckoffTiLe.js";
 
 // noi cac moc gia thanh nen; kl = khoi luong tung doan
 function dung(doan) {
@@ -21,14 +23,18 @@ function dung(doan) {
 const NEN_GIAM = [[100], [101, 70], [99, 40], [75, 30, 1200], [60, 4, 4000], [78, 15, 1500]];
 const DI_NGANG = [[66, 14, 900], [74, 14, 1000], [65, 14, 700], [72, 14, 900], [68, 8, 600]];
 
-// ---- ba duong loai tru nhau: diem giua cac khoang phai cong lai xap xi 100 (bat loi go nham so)
-const giuaK = (a) => (a[0] + a[1]) / 2;
+// ---- bang ti le (sinh tu dong): du moi o, moi giai doan cong lai xap xi 100, du mau
 const boBa = [
-  ...Object.values(SAU_THOAT).flatMap((x) => Object.values(x)).map((o) => [o.toi, o.lung, o.gia]),
-  ...Object.values(TRONG_VUNG).flatMap((x) => Object.values(x)).map((o) => [o.len, o.ngang, o.xuong]),
+  ...Object.values(SAU_THOAT).flatMap((x) => Object.values(x)).flatMap((x) => Object.values(x)).map((o) => [[o.toi, o.lung, o.gia], o.n]),
+  ...Object.values(TRONG_VUNG).flatMap((x) => Object.values(x)).flatMap((x) => Object.values(x)).map((o) => [[o.len, o.ngang, o.xuong], o.n]),
 ];
-assert.equal(boBa.length, 10);
-for (const b of boBa) assert.ok(Math.abs(b.reduce((s, a) => s + giuaK(a), 0) - 100) <= 2, JSON.stringify(b));
+assert.equal(boBa.length, (2 * 2 + 2 * 3) * NHOM_RONG.length);
+for (const [b, n] of boBa) {
+  // khoang da sap [thap, cao] nen tong hai dau phai xap xi 200
+  assert.ok(Math.abs(b.reduce((s, a) => s + a[0] + a[1], 0) - 200) <= 4, JSON.stringify(b));
+  assert.ok(n.every((x) => x >= 30), "o qua it mau " + JSON.stringify(n));
+}
+assert.deepEqual([0.1, 0.2, 0.34, 0.35, 0.9].map(nhomRong), ["hep", "vua", "vua", "rong", "rong"]);
 
 // ---- dang trong vung: ba kich ban len / ngang / xuong, khong co dich co dinh
 const trong = dung([...NEN_GIAM, ...DI_NGANG]);
@@ -57,7 +63,23 @@ assert.deepEqual(s2.kichBan.map((k) => [k.ma, k.chinh]), [["tiep", true], ["lung
 assert.deepEqual(s2.kichBan.map((k) => k.dong[0].slice(0, 3)), ["KB1", "KB2", "KB3"]);
 assert.equal(s2.kichBan[2].pts.at(-1)[1], wk2.vung.hi, "kich ban thoat gia: ve toi dau kia cua vung");
 assert.ok(s2.kichBan[1].pts.every(([, p]) => p > s2.dich.p && p < wk2.vung.hi), "duong lung chung khong cham dich, khong len het vung");
-assert.ok(/55–57%/.test(s2.kichBan[0].dong[1]) && /24–25%/.test(s2.kichBan[1].dong[1]) && /19–21%/.test(s2.kichBan[2].dong[1]));
+{
+  // ti le phai lay dung nhom do rong cua vung nay, khong tron
+  const o = SAU_THOAT.xuong[wk2.loai][nhomRong(wk2.vung.bienDo)];
+  const co = (k, a) => s2.kichBan[k].dong[1].includes(a[0] === a[1] ? `${a[0]}%` : `${a[0]}–${a[1]}%`);
+  assert.ok(co(0, o.toi) && co(1, o.lung) && co(2, o.gia), s2.kichBan.map((k) => k.dong[1]).join(" | "));
+  assert.equal(s2.tiLeDung.nhom, nhomRong(wk2.vung.bienDo));
+  assert.deepEqual(s2.tiLeDung.n, o.n);
+}
+// cu thoat da cu: nhan phai ghi ro da bao nhieu phien
+{
+  const cu = [...thung];
+  const c = thung.at(-1).c;
+  for (let k = 1; k <= 14; k++) cu.push({ t: `2027-01-${String(k).padStart(2, "0")}`, o: c, h: c * 1.004, l: c * 0.996, c, v: 1000 });
+  const s = soDoWyckoff(cu, docWyckoff(cu), { ma: "ABC", coTiLe: true });
+  assert.ok(s.tiLeDung?.truoc > 10, JSON.stringify(s.tiLeDung));
+  assert.match(s.kichBan[0].dong[1], /phiên trước/);
+}
 assert.match(s2.tieuDe[0], /thủng xuống – không phải pha C/);
 assert.equal(new Set(s2.nhan.map((n) => n.i + "|" + n.khoa)).size, s2.nhan.length);
 assert.deepEqual(wk2.kichBan.map((k) => k.ma), ["giu", "lung", "quayLai"], "bang cung phai co ba the");
@@ -78,6 +100,33 @@ const long = dung([...vungLon, [50, 10, 2000]]);
 const wk3 = docWyckoff(long);
 assert.ok(wk3.thoat, "vung da thoat");
 assert.ok(long[wk3.vung.iSC].l <= 61, `phai doc vung mo tu cao trao ban (~60), khong phai vung con: iSC gia ${long[wk3.vung.iSC].l}`);
+
+// ---- thuoc nhan qua 1-2-3 lan be rong
+{
+  const { lo, hi } = wk2.vung, w = hi - lo;
+  const th = s2.thuoc;
+  assert.equal(th.huong, -1);
+  assert.deepEqual(th.muc.map((m) => m.k), [1, 2, 3].filter((k) => lo - k * w > 0));
+  assert.ok(Math.abs(th.muc[0].p - (lo - w)) < 1e-9);
+  const day = Math.min(...thung.slice(wk2.thoat.i - 10).map((b) => b.l));
+  assert.ok(Math.abs(th.xaNhat - (lo - day) / w) < 1e-9, `xa nhat ${th.xaNhat}`);
+  assert.ok(th.muc.every((m) => m.daCham === day <= m.p));
+  const t1 = s1.thuoc;
+  assert.equal(t1.huong, 0);
+  assert.ok(t1.len.length === 3 && Math.abs(t1.len[2].p - (wk1.vung.hi + 3 * (wk1.vung.hi - wk1.vung.lo))) < 1e-9);
+  assert.ok(t1.xuong.every((m) => m.p > 0));
+}
+
+// ---- "nguyen nhan da cho ket qua bao xa": dem toi khi gia sang han dau kia
+{
+  const nen = [
+    { t: "a", h: 11, l: 10, c: 10.5 }, { t: "b", h: 12, l: 10, c: 11 }, { t: "c", h: 11, l: 9, c: 9.5 },
+    { t: "d", h: 9.8, l: 8, c: 8.2 }, { t: "e", h: 9, l: 6, c: 7 }, { t: "f", h: 13, l: 7, c: 12.5 }, { t: "g", h: 13, l: 2, c: 3 },
+  ];
+  const r = { lo: 10, hi: 12, iAR: 1, thoat: { huong: -1, i: 3 } };
+  // thung tu phien c (dong 9,5 < 10); day 6 => (10 - 6) / 2 = 2 lan; phien f dong 12,5 > tran nen dung, khong tinh day 2 ve sau
+  assert.equal(ketQuaVung(nen, r), 2);
+}
 
 assert.equal(soDoWyckoff(null, null), null);
 console.log("wyckoffSoDo OK");

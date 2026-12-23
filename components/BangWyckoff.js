@@ -1,10 +1,11 @@
 "use client";
 
 // Bang duoi bieu do cho lop "Wyckoff" (lib/wyckoff.js): ban chat 3 quy luat ap vao ma dang xem, pha, diem quan trong, dien bien co the.
-// Cac con so kiem dinh o day lay tu engine/dich-vu/nghienCuuWyckoffWeb.mjs (21/12/2026, 389 ma, 2014-2026) - khong duoc bo khi chinh giao dien.
+// Cac con so kiem dinh o day phai di kem giao dien: ti le 3 kich ban = lib/wyckoffTiLe.js (engine/dich-vu/kiemWyckoffTiLe.mjs); "dau hieu co doi huong thoat khong" =
+// engine/dich-vu/kiemWyckoffDauHieu.mjs (so voi duong gia ngau nhien, 23/12/2026); cac so con lai = nghienCuuWyckoff*.mjs (385-389 ma, 2014-2026).
 import { soVN, pctVN } from "@/lib/soVN";
 import { TI_LE_SAU_TANG } from "@/lib/wyckoff";
-import { SAU_THOAT } from "@/lib/wyckoffSoDo";
+import { SAU_THOAT, SO_MA, nhomRong, moTaNhom } from "@/lib/wyckoffTiLe";
 
 const VIEN = "var(--vien)";
 const MO = "var(--mo)";
@@ -95,7 +96,7 @@ function ChinBai({ cb, coTiLe }) {
       </ul>
       {coTiLe && (
         <p className="mt-2 text-[11.5px] leading-snug" style={{ color: MO }}>
-          Kiểm 389 mã, 2014–2026, cùng vị trí trong vùng: số bài đạt gần như không đổi hướng thoát, và hiếm khi đạt từ 5 bài (5,3% vùng sau đợt giảm, 1,9% vùng sau đợt tăng). Ba chỗ đáng biết, mẫu mỏng, mỗi chỗ ghi số của 2014–2021 rồi 2022–2026: (1) vùng sau đợt giảm, giá ở 1/3 trên, đạt từ 5 bài thì thoát lên 90% và 85% (đạt 0–2 bài: 79% và 76%; 78 và 47 mẫu); (2) vùng sau đợt giảm, giá ở 1/3 dưới, đạt nhiều bài không cứu được: đạt 3–4 bài thoát lên 17% và 19%, đạt từ 5 bài 0% và 27% (7 và 11 mẫu); (3) vùng sau đợt tăng, giá ở 1/3 dưới, đạt từ 5 bài bán thì thủng xuống 87% và 90% (đạt 0–2 bài: 65% và 78%; 38 và 31 mẫu). Bài 9 thực chất đo vị trí giá, đừng tin riêng nó: vùng sau đợt giảm, giá ở giữa vùng, đạt bài 9 thoát lên 47% và 38%, kém hơn khi không đạt (57% và 55%). Là danh sách để đọc, không phải tín hiệu.
+          Kiểm 385 mã, 2014–2026, so với đường giá đi ngẫu nhiên cùng vị trí trong vùng, cùng độ rộng, cùng độ biến động (hướng thoát đầu tiên trong 250 phiên): đạt nhiều bài (từ 5) hay ít bài (0–2) đều không làm lệch hướng thoát quá 3 điểm phần trăm ở cả hai giai đoạn. Cũng hiếm khi đạt từ 5 bài (5,3% vùng sau đợt giảm, 1,9% vùng sau đợt tăng). Bài 9 thực chất đo vị trí giá, đừng tin riêng nó. Là danh sách để đọc, không phải tín hiệu.
         </p>
       )}
     </section>
@@ -131,7 +132,8 @@ function ChuKy({ ck, dc, coTiLe, xemTongThe, tongThe }) {
           <b>Đang ở: {h.ten}</b> từ {thangNam(h.ngayTu)}.{" "}
           {laVung ? (
             <>
-              Vùng {gia(h.lo)} – {gia(h.hi)}, {h.soNen} tuần. {truocChu} Vùng này chưa xong (giá còn trong vùng), nên chưa thể sang giai đoạn sau.
+              Vùng {gia(h.lo)} – {gia(h.hi)}, {h.soNen} tuần. {truocChu} Vùng này chưa xong{" "}
+              {ck.giaCuoi < h.lo ? "(giá đang ở dưới vùng nhưng khung tuần chưa xác nhận đã rời)" : ck.giaCuoi > h.hi ? "(giá đang ở trên vùng nhưng khung tuần chưa xác nhận đã rời)" : "(giá còn trong vùng)"}, nên chưa thể sang giai đoạn sau.
             </>
           ) : (
             <>
@@ -157,16 +159,46 @@ function ChuKy({ ck, dc, coTiLe, xemTongThe, tongThe }) {
             <span>
               <b>{g.ten}</b> · {thangNam(g.ngayTu)}–{g.dangChay ? "nay" : thangNam(g.ngayDen)} ·{" "}
               {g.lo != null ? `${gia(g.lo)} – ${gia(g.hi)}` : `${gia(g.giaTu)} → ${gia(g.giaDen)} (${pctVN(g.doi * 100, 0)})`}
+              {g.daDi != null && ` · rời vùng rồi ${g.huong > 0 ? "lên" : "xuống"} xa nhất ${soVN(g.daDi, 1)} lần bề rộng`}
             </span>
           </li>
         ))}
       </ol>
       {coTiLe && (
         <p className="mt-2 text-[11.5px] leading-snug" style={{ color: MO }}>
-          Kiểm 389 mã, 2014–2026, cùng loại và cùng vị trí trong vùng: pha đã xong đến đâu và giai đoạn lớn đang ở đâu gần như không đổi hướng thoát. Ví dụ vùng sau đợt giảm, giá ở 1/3 trên, thoát lên 83%, 82%, 81%, 77% khi đang ở pha A, B, C, D (2014–2021) và 77%, 77%, 91%, 79% (2022–2026). Vùng ngày kiểu tích lũy nằm giữa một đợt tăng lớn (chỉ là nhịp điều chỉnh) thoát lên không nhất quán giữa hai giai đoạn: 76% rồi 45% ở giữa vùng, 92% rồi 74% ở 1/3 trên, so với 52% rồi 62% và 79% rồi 83% khi nằm giữa một đợt giảm lớn của khung tuần. Là thứ tự để đọc đúng bức tranh, không phải tín hiệu.
+          Kiểm 385 mã, 2014–2026, cùng loại và cùng vị trí trong vùng: pha đã xong đến đâu và giai đoạn lớn đang ở đâu gần như không đổi hướng thoát. Ví dụ vùng sau đợt giảm, giá ở 1/3 trên, thoát lên 83%, 82%, 81%, 77% khi đang ở pha A, B, C, D (2014–2021) và 77%, 77%, 91%, 79% (2022–2026). Vùng ngày kiểu tích lũy nằm giữa một đợt tăng lớn (chỉ là nhịp điều chỉnh) thoát lên không nhất quán giữa hai giai đoạn: 76% rồi 45% ở giữa vùng, 92% rồi 74% ở 1/3 trên, so với 52% rồi 62% và 79% rồi 83% khi nằm giữa một đợt giảm lớn của khung tuần. Là thứ tự để đọc đúng bức tranh, không phải tín hiệu.
         </p>
       )}
     </section>
+  );
+}
+
+// THUOC NHAN QUA 1-2-3 lan be rong (lib/wyckoffSoDo.js thuocNhanQua). Con so kiem dinh: nghienCuuDucTrong.mjs, 23/12/2026.
+function ThuocNhanQua({ thuoc, hien, doiHien, coTiLe }) {
+  const day = (ds) => ds.map((m) => `${m.k} lần ${gia(m.p)}${m.daCham ? " ✓" : ""}`).join(" · ");
+  return (
+    <>
+      <Dong d={0}>
+        {thuoc.huong ? (
+          <>
+            <b>Đã đi xa nhất {soVN(thuoc.xaNhat, 1)} lần bề rộng</b> kể từ lúc {thuoc.huong > 0 ? "vượt trần" : "thủng sàn"}
+            {thuoc.hienTai >= 0 ? `, hiện ở ${soVN(thuoc.hienTai, 1)} lần` : ", hiện đã quay vào vùng"}. Thước: {day(thuoc.muc)}.
+          </>
+        ) : (
+          <>
+            Thước nếu rời vùng. Lên: {day(thuoc.len)}. Xuống: {thuoc.xuong.length ? day(thuoc.xuong) : "vùng quá rộng so với giá, không đo được"}.
+          </>
+        )}
+      </Dong>
+      <li className="text-[11.5px] leading-snug" style={{ color: MO }}>
+        {coTiLe
+          ? "Kiểm 385 mã: giá quay đầu ở đúng 1, 2, 3 lần không nhiều hơn ở các mức lẻ (chiều giảm 50% và 49% so với 48% và 49%, chiều tăng 41% và 49% so với 41% và 49%, hai giai đoạn 2013–2021 và 2022–2026). Đây là thước để đo, không phải mức đỡ hay chặn."
+          : "Thước để đo, không phải mức đỡ hay chặn (khung hoặc mã này chưa kiểm riêng)."}{" "}
+        <button type="button" onClick={doiHien} aria-pressed={hien} className="font-semibold underline cursor-pointer" style={{ color: "var(--tim-chu)" }}>
+          {hien ? "Ẩn thước trên biểu đồ" : "Vẽ thước lên biểu đồ"}
+        </button>
+      </li>
+    </>
   );
 }
 
@@ -202,7 +234,7 @@ function BoiCanh({ bc, wk, ma, giaHT, coTiLe }) {
             )}
             {tw && !tw.thoat && !wk.thoat && (
               <Dong d={0}>
-                Giá hiện ở {soVN(Math.max(0, Math.min(1, (giaHT - tw.vung.lo) / (tw.vung.hi - tw.vung.lo))) * 100, 0)}% chiều cao vùng tuần ({gia(tw.vung.lo)} – {gia(tw.vung.hi)}).
+                Giá hiện {giaHT < tw.vung.lo ? "ở dưới đáy" : giaHT > tw.vung.hi ? "ở trên đỉnh" : `ở ${soVN(((giaHT - tw.vung.lo) / (tw.vung.hi - tw.vung.lo)) * 100, 0)}% chiều cao`} vùng tuần ({gia(tw.vung.lo)} – {gia(tw.vung.hi)}).
               </Dong>
             )}
             {tw && !tw.thoat && !wk.thoat && tw.loai !== wk.loai && (
@@ -214,7 +246,7 @@ function BoiCanh({ bc, wk, ma, giaHT, coTiLe }) {
         )}
         {coTiLe && (
           <li className="text-[11.5px] leading-snug" style={{ color: MO }}>
-            Kiểm 389 mã, 2014–2026: cùng vị trí trong vùng ngày, khung tuần đi lên chỉ nâng tỷ lệ thoát lên khoảng 8–14 điểm % ở vùng sau đợt tăng khi giá nằm 1/3 dưới (35% so với 21% giai đoạn 2014–2021; 21% so với 13% giai đoạn 2022–2026). Các ô còn lại chênh nhỏ hoặc không đều. Tuần đi lên không cứu được vùng nằm sát đáy: giai đoạn 2022–2026 vẫn có 77% thủng xuống. Là bối cảnh, không phải tín hiệu.
+            Kiểm 385 mã, 2014–2026, so với đường giá đi ngẫu nhiên cùng vị trí trong vùng, cùng độ rộng, cùng độ biến động (hướng thoát đầu tiên trong 250 phiên): khung tuần đi lên không đổi hướng thoát một cách ổn định. Khung tuần đi xuống thì vùng sau đợt tăng thoát lên kém mức chung 3–10 điểm phần trăm; vùng sau đợt giảm gần như không khác. Là bối cảnh, không phải tín hiệu.
           </li>
         )}
       </Khoi>
@@ -242,7 +274,7 @@ function BoiCanh({ bc, wk, ma, giaHT, coTiLe }) {
         )}
         {coTiLe && !laChiSo && (
           <li className="text-[11.5px] leading-snug" style={{ color: MO }}>
-            Kiểm 389 mã, 2014–2026: cùng vị trí trong vùng ngày, mạnh hơn VNINDEX trên 5 điểm % trong 60 phiên chỉ nâng tỷ lệ thoát lên khoảng 8–9 điểm % ở vùng sau đợt tăng khi giá nằm 1/3 dưới (vẫn có 64–77% thủng xuống); đường RS ở đỉnh 60 phiên nâng thêm khoảng 11–16 điểm % ở 1/3 trên của vùng sau đợt tăng. Các ô còn lại chênh nhỏ hoặc trái chiều. Là bối cảnh, không phải tín hiệu.
+            Kiểm 385 mã, 2014–2026, so với đường giá đi ngẫu nhiên cùng vị trí trong vùng, cùng độ rộng, cùng độ biến động (hướng thoát đầu tiên trong 250 phiên): mạnh hơn VNINDEX trên 5 điểm % trong 60 phiên, hay đường RS ở đỉnh 60 phiên, không làm lệch hướng thoát quá 3 điểm phần trăm ở cả hai giai đoạn. Yếu hơn VNINDEX ở vùng sau đợt tăng thì thoát lên kém mức chung 3–5 điểm. Là bối cảnh, không phải tín hiệu.
           </li>
         )}
       </Khoi>
@@ -259,7 +291,7 @@ const Dong = ({ d, children }) => (
   </li>
 );
 
-export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh, ckTuan, tongThe, xemTongThe, sach, doiSach, kbSoDo }) {
+export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh, ckTuan, tongThe, xemTongThe, sach, doiSach, kbSoDo, tiLe, uoc, thuoc, hienThuoc, doiThuoc }) {
   const khung = (children) => (
     <div className="px-3 py-3 border-t space-y-3" style={{ borderColor: VIEN, fontFamily: PHONG, color: CHU }} data-may="bang-wyckoff" aria-label="Đọc theo Wyckoff">
       {children}
@@ -280,10 +312,13 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
     );
 
   const { vung, moc, luat, pha, loai } = wk;
+  // loi doc cua engine viet theo nen ngay ("phien"); khung khac thi doi don vi cho dung
+  const donVi = nhanKhung === "tuần" || nhanKhung === "tháng" ? nhanKhung : nhanKhung === "ngày" ? "phiên" : "nến";
+  const doi = (s) => (donVi === "phiên" ? s : s.replace(/phiên/g, donVi).replace(/Phiên/g, donVi[0].toUpperCase() + donVi.slice(1)));
   const sau = loai === "tich" ? "giảm" : "tăng";
   const gc = vung.lo + vung.viTri * (vung.hi - vung.lo);
   const cach = (p) => pctVN((p / gc - 1) * 100, 1);
-  const viTri = vung.viTri < 1 / 3 ? "duoi" : vung.viTri > 2 / 3 ? "tren" : "giua";
+  const nhom = nhomRong(vung.bienDo); // ti le da kiem tach theo do rong vung
   const coSo = !!kbSoDo?.some((k) => k.dong[1]?.startsWith("Đã kiểm"));
   const phaDs = ["A", "B", "C", "D", "E"];
   const tenDich = (ma2) => (ma2 === "len" ? "len" : ma2 === "xuong" ? "xuong" : ma2 === "giu" ? (wk.thoat.huong > 0 ? "len" : "xuong") : null);
@@ -292,7 +327,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
     <>
       <header className="space-y-1.5">
         <h3 className="text-[15px] font-bold leading-snug">
-          Wyckoff · {ma} khung {nhanKhung}: {wk.ketLuan}
+          Wyckoff · {ma} khung {nhanKhung}: {doi(wk.ketLuan)}
         </h3>
         <div className="flex flex-wrap items-center gap-1" aria-label={`Đang ở ${pha === "vo" ? wk.tenPha : `pha ${pha}`}`}>
           {phaDs.map((p) => {
@@ -318,11 +353,11 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           )}
         </div>
         <p className="text-[12.5px] leading-relaxed">
-          <b>{pha === "vo" ? "Ý nghĩa" : wk.tenPha}:</b> {wk.nghiaPha}
+          <b>{pha === "vo" ? "Ý nghĩa" : wk.tenPha}:</b> {doi(wk.nghiaPha)}
           {wk.dangThu && " Vừa có một phép thử xuống dưới hỗ trợ nhưng giá chưa giữ được, nên chưa tính là sang pha C."}
           {vung.arTam && " Nhịp hồi đầu tiên chưa kết thúc nên biên trên còn tạm."}
           {wk.thuTu?.sosSom && !wk.thoat && " Đã có phiên mạnh theo chiều chờ đợi nhưng chưa qua phép thử cuối (pha C), nên chưa tính sang pha D."}
-          {wk.thoat && wk.thuTu?.thieu.length > 0 && ` Giá đã rời vùng nhưng chưa thấy: ${wk.thuTu.thieu.join(", ")}.`}
+          {wk.thoat && wk.thuTu?.thieu.length > 0 && ` Giá đã rời vùng nhưng chưa thấy: ${doi(wk.thuTu.thieu.join(", "))}.`}
         </p>
       </header>
 
@@ -332,18 +367,11 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
         <Luat so={1} ten="Cung và cầu" hoi="Bên nào đang ép được bên nào? Đọc qua khối lượng và đáy, đỉnh." huy={<Huy ben={luat.cungCau.ket} />}>
           {luat.cungCau.dong.map((x) => (
             <Dong key={x.chu} d={x.d}>
-              {x.chu}
+              {doi(x.chu)}
             </Dong>
           ))}
         </Luat>
-        <Luat so={2} ten="Nỗ lực và kết quả" hoi="Khối lượng là công bỏ ra, giá đi được là kết quả. Hai cái lệch nhau là có bên đang chặn." huy={<Huy ben={luat.noLuc.ket} />}>
-          {luat.noLuc.dong.map((x) => (
-            <Dong key={x.chu} d={x.d}>
-              {x.chu}
-            </Dong>
-          ))}
-        </Luat>
-        <Luat so={3} ten="Nguyên nhân và kết quả" hoi="Vùng đi ngang là lúc hàng đổi tay, chuẩn bị cho nhịp sau.">
+        <Luat so={2} ten="Nguyên nhân và kết quả" hoi="Vùng đi ngang là lúc hàng đổi tay, chuẩn bị cho nhịp sau.">
           <Dong d={0}>
             Đã đi ngang {vung.soNen} nến, bề rộng {soVN(vung.bienDo * 100, 0)}%.
           </Dong>
@@ -351,10 +379,11 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
             Đích đo bằng một chiều cao vùng (cách đơn giản, không phải đếm Point & Figure của sách): lên {gia(moc.dichLen)}
             {moc.dichXuong != null && <>, xuống {gia(moc.dichXuong)}</>}.
           </Dong>
+          {thuoc && <ThuocNhanQua thuoc={thuoc} hien={hienThuoc} doiHien={doiThuoc} coTiLe={coTiLe} />}
           {coTiLe && (
             <>
               <Dong d={0}>
-                Đo lúc giá vừa rời vùng cùng loại (hai giai đoạn 2014–2021 và 2022–2026), tới đích trong 120 phiên trước khi đi ngược hết vùng: thoát lên {SAU_THOAT.len[loai].toi.join("–")}%, thủng xuống {SAU_THOAT.xuong[loai].toi.join("–")}%.
+                Đo lúc giá vừa rời vùng cùng loại, cùng nhóm {moTaNhom[nhom]} như vùng này (hai giai đoạn 2014–2021 và 2022–2026), tới đích trong 120 phiên trước khi đi ngược hết vùng: thoát lên {SAU_THOAT.len[loai][nhom].toi.join("–")}%, thủng xuống {SAU_THOAT.xuong[loai][nhom].toi.join("–")}%.
               </Dong>
               <Dong d={0}>Đạt đích là giá có chạm tới, không phải giữ được: 2022–2026, mua sau khi thoát lên rồi giữ 60 phiên thì quá nửa số lần lỗ.</Dong>
               <Dong d={0}>
@@ -362,6 +391,13 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
               </Dong>
             </>
           )}
+        </Luat>
+        <Luat so={3} ten="Nỗ lực và kết quả" hoi="Khối lượng là công bỏ ra, giá đi được là kết quả. Hai cái lệch nhau là có bên đang chặn." huy={<Huy ben={luat.noLuc.ket} />}>
+          {luat.noLuc.dong.map((x) => (
+            <Dong key={x.chu} d={x.d}>
+              {doi(x.chu)}
+            </Dong>
+          ))}
         </Luat>
       </div>
 
@@ -383,7 +419,7 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
                   · {ngayCua(d.i)} · giá {gia(d.p)}
                 </span>
                 <br />
-                {d.doc}
+                {doi(d.doc)}
               </span>
             </li>
           ))}
@@ -410,8 +446,10 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           <p className="mb-1.5 text-[11.5px]" style={{ color: MO }}>
             {wk.thoat ? "Ba đường: đi tiếp tới đích, lưng chừng, hoặc thoát giả đi sang đầu kia." : "Ba đường: thoát lên, còn đi ngang, hoặc thủng xuống."}
             {coSo
-              ? ` Mỗi lần chỉ xảy ra một trong ba nên tỉ lệ cộng lại khoảng 100%. Mỗi khoảng số là hai giai đoạn 2014–2021 và 2022–2026 (389 mã, khung ngày, vùng cùng loại, ${wk.thoat ? "đo từ lúc giá vừa rời vùng, xét 120 phiên" : "giá cùng vị trí trong vùng, xét 60 phiên"}). Đường nét đứt đậm chỉ có khi một đường từ 40% trở lên và hơn hẳn hai đường kia, và đậm cũng không phải chắc chắn.`
-              : " Trường hợp này không có tỉ lệ đã kiểm nên không đường nào được tô đậm."}
+              ? ` Mỗi lần chỉ xảy ra một trong ba nên tỉ lệ cộng lại khoảng 100%. Mỗi khoảng số là hai giai đoạn 2014–2021 và 2022–2026 (${SO_MA} mã, khung ngày, vùng cùng loại và cùng độ rộng: vùng này rộng ${soVN(vung.bienDo * 100, 0)}%, nhóm ${moTaNhom[nhom]}${tiLe ? `, đếm được ${tiLe.n[0]} và ${tiLe.n[1]} lần` : ""}; ${wk.thoat ? "đo từ lúc giá vừa rời vùng, xét 120 phiên" : "giá cùng vị trí trong vùng, xét 60 phiên"}).${tiLe?.truoc > 10 ? ` Cú thoát đã qua ${tiLe.truoc} phiên, nên các số đo từ lúc vừa thoát chỉ còn để tham chiếu.` : ""} Đường nét đứt đậm chỉ có khi một đường từ 40% trở lên và hơn hẳn hai đường kia, và đậm cũng không phải chắc chắn.`
+              : uoc
+                ? " Đây là chỉ số, trong lịch sử có quá ít vùng giống để đếm thành tỉ lệ. Số phần trăm là ước tính: cho 2.000 đường giá đi ngẫu nhiên từ giá hiện tại, cùng độ biến động 250 phiên của chính nó, rồi đếm sau 60 phiên có bao nhiêu đường thoát lên, còn trong vùng, thủng xuống. Số phản ánh giá đang đứng gần đáy hay gần đỉnh vùng, không phải dự báo. Đường nét đứt đậm khi một số từ 40% trở lên và lớn hơn hai số kia."
+                : " Trường hợp này không có tỉ lệ đã kiểm nên không đường nào được tô đậm."}
             {" Đường vẽ chỉ minh họa hình dạng, không dự báo thời gian."}
           </p>
         )}
@@ -432,9 +470,9 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
                 {k.ten}
               </h5>
               <p>
-                <b>Cần thấy:</b> {k.can}
+                <b>Cần thấy:</b> {doi(k.can)}
               </p>
-              <p style={{ color: MO }}>{k.nghia}</p>
+              <p style={{ color: MO }}>{doi(k.nghia)}</p>
               {k.dich != null && (
                 <p className="tabular-nums">
                   Đích theo chiều cao vùng: <b>{gia(k.dich)}</b> ({cach(k.dich)})
@@ -443,21 +481,25 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
             </article>
           ))}
         </div>
-        {coSo && !wk.thoat && (
+        {coSo && (
           <p className="mt-2 text-[12px] leading-relaxed">
-            Tỉ lệ lệch về một phía chủ yếu do giá đang gần biên đó (đi ngẫu nhiên cũng cho kết quả tương tự), không phải dự báo.
+            Đã đối chiếu: đường giá đi ngẫu nhiên có cùng vị trí, độ rộng và độ biến động cho gần đúng các tỉ lệ này (một nửa số ô lệch không quá 5 điểm phần trăm, chín phần mười không quá 12). Nghĩa là tỉ lệ đến từ hình dạng của vùng và khoảng cách tới mốc, Wyckoff không đoán trước được hướng đi.
+          </p>
+        )}
+        {coTiLe && !wk.thoat && loai === "tich" && (
+          <p className="mt-2 text-[12px] leading-relaxed">
+            Vùng sau đợt giảm có thể là tích lũy (gom xong rồi tăng) hoặc tái phân phối (nghỉ rồi giảm tiếp); sách nói không phân biệt được bằng xu hướng trước đó.
           </p>
         )}
         {coTiLe && !wk.thoat && loai === "phan" && (
           <p className="mt-2 text-[12px] leading-relaxed">
-            Vùng sau đợt tăng có thể là phân phối hoặc tái tích lũy (nghỉ rồi tăng tiếp); sách nói không phân biệt được bằng xu hướng trước đó. Lần đầu thấy vùng loại này, 2014–2021: {TI_LE_SAU_TANG.truoc2022[0]}% thoát lên, {TI_LE_SAU_TANG.truoc2022[1]}% thủng xuống; từ 2022: {TI_LE_SAU_TANG.tu2022[0]}% thoát lên, {TI_LE_SAU_TANG.tu2022[1]}% thủng xuống.
+            Vùng sau đợt tăng có thể là phân phối hoặc tái tích lũy (nghỉ rồi tăng tiếp); sách nói không phân biệt được bằng xu hướng trước đó. Tính chung mọi vị trí và độ rộng, ngay lần đầu thấy vùng loại này, 2014–2021: {TI_LE_SAU_TANG.truoc2022[0]}% thoát lên, {TI_LE_SAU_TANG.truoc2022[1]}% thủng xuống; từ 2022: {TI_LE_SAU_TANG.tu2022[0]}% thoát lên, {TI_LE_SAU_TANG.tu2022[1]}% thủng xuống (tùy thị trường chung của từng giai đoạn).
           </p>
         )}
       </section>
 
       <p className="text-[11.5px] leading-relaxed" style={{ color: MO }}>
-        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Đã kiểm trên 389 mã, 2014–2026: cùng một vị trí giá trong vùng, Spring không làm tăng khả năng thoát lên; khối lượng cạn dần trong vùng cũng không báo trước thoát lên; SOS ở vùng sau giảm và SOW ở vùng sau tăng, khi nằm giữa vùng, chỉ nghiêng thêm khoảng 10 điểm phần trăm; phiên mạnh ngược chiều không cho thấy thêm gì rõ. Dùng để biết đang ở đâu và
-        canh mốc nào, không phải tín hiệu mua bán.{!coTiLe && " Khung hoặc mã đang xem chưa được kiểm riêng; khung phút, giờ còn nhiễu vì khối lượng đầu và cuối phiên."}
+        Máy đọc tự động theo quy tắc, người đọc Wyckoff khác có thể đánh dấu khác. Sách nói không phải vùng nào cũng có Spring hay UTAD (pha C có thể chỉ là một đáy cao hơn); máy chỉ ghi pha C khi thấy giá chọc qua đáy (hoặc đỉnh) trước rồi kéo lại, nên có vùng đã bật đi mà vẫn ghi pha B. Kiểm 385 mã, 2014–2026, so với đường giá đi ngẫu nhiên cùng vị trí trong vùng, cùng độ rộng, cùng độ biến động (hướng thoát đầu tiên trong 250 phiên): không dấu hiệu nào (Spring, SOS, SOW, LPS, UT, khối lượng cạn dần, pha A–D, số bài đạt, khung tuần, sức mạnh so VNINDEX) làm lệch hướng thoát quá 6 điểm phần trăm ở cả hai giai đoạn. Nghiêng rõ hơn cả, vẫn nhỏ, là các dấu hiệu yếu ở vùng sau đợt tăng (cung lấn, khung tuần đi xuống, yếu hơn VNINDEX): thoát lên kém mức chung 3–10 điểm. Dùng để biết đang ở đâu và canh mốc nào, không phải tín hiệu mua bán.{!coTiLe && " Khung hoặc mã đang xem chưa được kiểm riêng; khung phút, giờ còn nhiễu vì khối lượng đầu và cuối phiên."}
       </p>
     </>,
   );

@@ -124,7 +124,7 @@ export function TheKyThuat({ d, onSua, onTat, onBo, soKhop }) {
         giua={
           bang ? null : (
             <div role="group" aria-label="Khung thời gian" className="flex rounded-lg p-0.5" style={{ background: NEN_O, border: `1px solid ${VIEN}` }}>
-              {KHUNG.map((k) => (
+              {KHUNG.filter((k) => !def.khung || def.khung.includes(k.k)).map((k) => (
                 <button key={k.k} type="button" onClick={() => sua({ khung: k.k })} aria-pressed={d.khung === k.k} className="px-3 py-1 text-xs rounded-md" style={d.khung === k.k ? { background: PRIMARY, color: "#fff", fontWeight: 700, fontFamily: FONT } : { color: MUTED, fontFamily: FONT }}>
                   {k.nhan}
                 </button>
@@ -191,6 +191,11 @@ export function TheKyThuat({ d, onSua, onTat, onBo, soKhop }) {
         </div>
         )}
       </div>
+      {def.ghiChu && (
+        <p className="text-[11px] leading-snug" style={{ color: MUTED }}>
+          {def.ghiChu}
+        </p>
+      )}
       <p className="text-xs" style={{ color: MUTED }} role="status">
         {d.tat ? (
           "Đang tắt tạm, không lọc theo điều kiện này."

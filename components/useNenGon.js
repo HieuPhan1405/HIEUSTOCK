@@ -28,11 +28,11 @@ function khoKhung(kt) {
   return (KHO[kt] = { nen: new Map(), cho: new Set(), loi: new Set(), luc: Date.now() });
 }
 
-const moNen = (x) => ({ cuoi: x.cuoi, bars: x.t.map((t, i) => ({ t, h: x.h[i], l: x.l[i], c: x.c[i], v: x.v[i] })) });
+const moNen = (x) => ({ cuoi: x.cuoi, bars: x.t.map((t, i) => ({ t, o: x.o?.[i], h: x.h[i], l: x.l[i], c: x.c[i], v: x.v[i] })) });
 
 async function taiNhom(k, kt, nhom) {
   try {
-    const res = await fetch(`/api/nen-gon?kt=${kt}&ma=${nhom.join(",")}`);
+    const res = await fetch(`/api/nen-gon?v=2&kt=${kt}&ma=${nhom.join(",")}`);
     const d = await res.json();
     if (!res.ok || d.trangThai !== "ok") throw new Error(d.thongBao || "lỗi");
     for (const ma of nhom) {

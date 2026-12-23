@@ -26,6 +26,8 @@ import { docKhungTuan, sucManhTuongDoi } from "@/lib/wyckoffBoiCanh";
 import { chinBaiKiem } from "@/lib/wyckoffChinBai";
 import { docChuKy, doiChieuChuKy } from "@/lib/wyckoffChuKy";
 import { soDoWyckoff } from "@/lib/wyckoffSoDo";
+import { vungGocConHieuLuc } from "@/lib/vungCauGoc";
+import Link from "next/link";
 
 // VNINDEX khung ngay, dung chung cho bang Wyckoff (tai 1 lan, ghep voi moi ma theo ngay)
 const CHI_SO_NGAY = { nen: null };
@@ -178,6 +180,7 @@ const CONG_TAT = [
   { khoa: "mlst", nhan: "ML Adaptive SuperTrend", mau: "#00C9A7" }, // lib/adaptiveSuperTrend.js - so 1/2/3 = muc bien dong (kiem dinh 17/11/2026: tin hieu doi chieu khong hon SuperTrend thuong)
   { khoa: "wyckoff", nhan: "Wyckoff: pha, cung cầu, mốc", mau: "#A855F7" }, // lib/wyckoff.js + components/BangWyckoff.js - doc cau truc, KHONG phai tin hieu (kiem dinh 21/12/2026)
   { khoa: "cungCau", nhan: "Vùng cung cầu", mau: "#F59E0B" }, // lib/vungCungCau.js - tu video VT Markets 18/11/2026, chi la cong cu ve tham khao (chua kiem dinh)
+  { khoa: "vungGoc", nhan: "Cầu gốc / cung gốc", mau: "#0EA5E9" }, // lib/vungCauGoc.js - cach Duc Trong chon vung canh; kiem dinh 23/12/2026: khong hon muc gia bat ky
   { khoa: "autoFib", nhan: "Auto Fib Extension", mau: "#14B8A6" }, // lib/autoFib.js - chi la cong cu ve tham khao (kiem dinh 16/11/2026: khong du doan duoc dinh)
   { khoa: "autoFibHoi", nhan: "Auto Fib Retracement", mau: "#2962FF" }, // lib/autoFib.js autoFibHoi - chi la cong cu ve tham khao (ti le Fibonacci khong hon ti le bat ky)
   { khoa: "duPhong", nhan: "Dự phóng 10 nến", mau: "#8B5CF6" }, // lib/duPhong.js - vung 8/10 va muc dich 2 kich ban dung nhu kiem dinh; HUONG thi khong du doan duoc (~50/50)
@@ -903,7 +906,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const boQuaDenRef = useRef(0); // ms: den luc nay khong phat zoom (vua nhan tu o khac)
   const veRef = useRef(null);
   const [khungTG, setKhungTG] = useState(khungMacDinh);
-  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, autoFib: false, autoFibHoi: false, duPhong: false, wyckoff: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
+  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, vungGoc: false, autoFib: false, autoFibHoi: false, duPhong: false, wyckoff: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
   // AN / HIEN chi bao (con mat trong chu thich, kieu TradingView): chi bao bi an van con trong danh sach nhung khong ve; `bat` = bat va khong bi an
   const [an, setAn] = useState({});
   const bat = useMemo(() => {
@@ -2483,8 +2486,12 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const wk = useMemo(() => (bat.wyckoff && nen ? docWyckoff(nen) : null), [nen, bat.wyckoff]);
   const [wkDuong, setWkDuong] = useState(true); // ve duong dien bien len / xuong tren bieu do
   const [wkSach, setWkSach] = useState(true); // khi xem Wyckoff: tam an Ichimoku / can bang / duong trung binh cho de doc (khong doi cai dat da luu)
+  const [wkThuocChon, setWkThuoc] = useState(null); // thuoc 1-2-3 lan be rong: null = tu dong (hien khi gia da roi vung)
+  const wkThuoc = wkThuocChon ?? !!wk?.thoat;
+  // Cau goc / cung goc: chi khung ngay (swing 10%) va tuan (swing 20%); khung khac khong ve
+  const vungGoc = useMemo(() => (bat.vungGoc && nen && (khungTG === "D" || khungTG === "W") ? vungGocConHieuLuc(nen, khungTG === "D" ? 0.1 : 0.2) : null), [nen, bat.vungGoc, khungTG]);
   const soDo = useMemo(
-    () => (wk && nen ? soDoWyckoff(nen, wk, { ma, coTiLe: khungTG === "D" && laCoPhieu(ma), chiSo: !laCoPhieu(ma), donViThoiGian: khungTG === "W" ? "tuần" : khungTG === "MO" ? "tháng" : "phiên" }) : null),
+    () => (wk && nen ? soDoWyckoff(nen, wk, { ma, coTiLe: khungTG === "D" && laCoPhieu(ma), coUoc: khungTG === "D" && !laCoPhieu(ma), chiSo: !laCoPhieu(ma), donViThoiGian: khungTG === "W" ? "tuần" : khungTG === "MO" ? "tháng" : "phiên" }) : null),
     [wk, nen, ma, khungTG],
   );
   // Boi canh cho bang Wyckoff (chi khung ngay): nen tuan cua ma + VNINDEX ngay
@@ -2609,6 +2616,22 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         ds.push({ id: `_cc${z.loai}${z.i}`, loai: "vungCC", p1: { i: z.i, p: z.top }, p2: { i: z.i, p: z.bot }, mau: cau ? "#22C55E" : "#EF4444", alpha: z.soCham === 0 ? 0.2 : z.soCham === 1 ? 0.14 : 0.08, nhan });
       }
     }
+    // CAU GOC / CUNG GOC (lib/vungCauGoc.js): chan nhip tang da vuot dinh cu (cau) / dinh nhip giam da thung day cu (cung), con hieu luc
+    if (vungGoc) {
+      for (const [loai, ten, mau] of [["cau", "Cầu gốc", "#0EA5E9"], ["cung", "Cung gốc", "#F97316"]]) {
+        for (const z of vungGoc[loai]) {
+          const nhan = `${ten} ${soVN(z.lo, 2, true)} – ${soVN(z.hi, 2, true)} · từ ${nhanThoiGian(nen[z.i].t)} · ${z.lanVe ? `đã về ${z.lanVe} lần` : "chưa quay lại"}`;
+          ds.push({ id: `_vg${loai}${z.i}`, loai: "vungCC", p1: { i: z.i, p: z.hi }, p2: { i: z.i, p: z.lo }, mau, alpha: z.lanVe ? 0.1 : 0.18, nhan });
+        }
+      }
+      // keo truc gia cho thay vung gan nhat moi phia neu khong qua xa gia hien tai (25%)
+      const giaCuoi = nen[nen.length - 1].c;
+      const gan = [vungGoc.cau[0], vungGoc.cung[0]].filter((z) => z && Math.abs(z.lo / giaCuoi - 1) <= 0.25).flatMap((z) => [z.lo, z.hi]);
+      if (gan.length) {
+        const can = gan.concat(khoangFib ?? []);
+        khoangFib = [Math.min(...can), Math.max(...can)];
+      }
+    }
     // WYCKOFF TONG THE (khung tuan, lib/wyckoffChuKy.js): ca chuoi giai doan tren toan bo du lieu - hop cho vung di ngang, mui ten cho doan tang / giam
     if (tongThe && nen) {
       const n = nen.length;
@@ -2654,6 +2677,14 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       if (soDo.dich) {
         doan("_wkDich", iSC, soDo.dich.p, n + 40, soDo.dich.p, { mau: soDo.dich.mau, day: 1.2, net: [9, 4, 2, 4] });
         ds.push({ id: "_wkDichN", loai: "mhChu", anKhiHep: true, p1: { i: iSC, p: soDo.dich.p }, viTri: "tren", canh: "trai", lech: 2, kieu: "chu", mau: soDo.dich.mau, chu: soDo.dich.chu });
+      }
+      // THUOC NHAN QUA: muc 2, 3 lan be rong (muc 1 lan chinh la duong "Dich" o tren); khi con trong vung thi ve ca hai chieu
+      const th = wkThuoc ? soDo.thuoc : null;
+      const mucThuoc = !th ? [] : th.huong ? th.muc.filter((m) => !(m.k === 1 && soDo.dich)).map((m) => ({ ...m, len: th.huong > 0 })) : [...th.len.map((m) => ({ ...m, len: true })), ...th.xuong.map((m) => ({ ...m, len: false }))];
+      for (const m of mucThuoc) {
+        const id = `_wkThuoc${m.len ? "L" : "X"}${m.k}`;
+        doan(id, iSC, m.p, n + 40, m.p, { mau: "#94A3B8", day: 1, net: [2, 3] });
+        ds.push({ id: `${id}N`, loai: "mhChu", anKhiHep: true, p1: { i: iSC, p: m.p }, viTri: m.len ? "tren" : "duoi", canh: "trai", lech: 2, kieu: "chu", mau: "#94A3B8", chu: `${m.k} lần bề rộng ≈ ${soVN(m.p, 2, true)}${m.daCham ? " · đã tới" : ""}` });
       }
       if (wk.moc.hoTroB != null && !wk.thoat) {
         // nhan dat o DAU vach (ben trai): dau phai la cho ba duong kich ban di ra
@@ -2702,7 +2733,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       for (const d of soDo.nhan) ds.push({ id: `_wkD${d.khoa}${d.i}`, loai: "wkNhan", p1: { i: d.i, p: d.p }, tren: d.tren, mau: d.mau, dong: d.dong });
       ds.push(...nhanPha);
       const giaKB = wkDuong ? soDo.kichBan.flatMap((k) => k.pts.map((x) => x[1])) : [];
-      const tatCa = [lo, hi, ...giaKB, ...(soDo.dich ? [soDo.dich.p] : [])];
+      const tatCa = [lo, hi, ...giaKB, ...(soDo.dich ? [soDo.dich.p] : []), ...mucThuoc.map((m) => m.p)];
       const can = [Math.min(...tatCa) - 0.3 * (hi - lo), Math.max(...tatCa) + 0.3 * (hi - lo)].concat(khoangFib ?? []); // chua cho cho nhan moc va kich ban
       khoangFib = [Math.min(...can), Math.max(...can)];
     }
@@ -2782,7 +2813,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     apKhoang(khoangFib);
     s.lopVe.datHinhNgoai(ds);
-  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, wk, wkDuong, soDo, chinBai, chuKy, tongThe, ckTuan, nen, khungTG, kieuMau, songLonFib]);
+  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, vungGoc, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, wk, wkDuong, wkThuoc, soDo, chinBai, chuKy, tongThe, ckTuan, nen, khungTG, kieuMau, songLonFib]);
 
   // Du phong: khi vua bat / doi so nen / doi ma, khung thi truot khung nhin sang phai cho du thay (dien thoai chi chua san 12 o). KHONG lam khi du lieu tu lam moi.
   const dpZoomRef = useRef("");
@@ -3776,6 +3807,25 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       )}
       </div>
 
+      {bat.vungGoc && !toanMH && nen && (
+        <p className="px-3 py-2 border-t text-[11.5px] leading-relaxed" style={{ borderColor: VIEN, color: MUTED }} data-may="ghi-chu-vung-goc">
+          {!vungGoc
+            ? "Cầu gốc / cung gốc chỉ vẽ ở khung Ngày và Tuần."
+            : `Cầu gốc: chân nhịp tăng đã đóng cửa vượt đỉnh trước đó. Cung gốc: đỉnh nhịp giảm đã đóng cửa thủng đáy trước đó. Chỉ vẽ vùng chưa bị đóng cửa xuyên qua, tối đa 2 vùng mỗi phía${vungGoc.cau.length + vungGoc.cung.length ? "" : " (mã này hiện không có vùng nào)"}. `}
+          {khungTG === "D" && laCoPhieu(ma)
+            ? "Kiểm 385 mã (2013–2026): lần đầu quay về, giá đảo chiều tại vùng không nhiều hơn tại mức giá bất kỳ (cầu 53% so 54% và 44% so 46%; cung 41% so 41% và 45% so 47%, hai giai đoạn 2013–2021 và 2022–2026). Dùng để biết chỗ đáng theo dõi, không phải điểm mua bán."
+            : vungGoc ? "Khung hoặc mã này chưa kiểm riêng. Dùng để theo dõi, không phải điểm mua bán." : ""}
+          {vungGoc?.cau[0] && laCoPhieu(ma) && (
+            <>
+              {" "}
+              <Link href={`/so-kich-ban?ma=${ma}&lo=${vungGoc.cau[0].lo.toFixed(2)}&hi=${vungGoc.cau[0].hi.toFixed(2)}`} className="underline" style={{ color: "var(--tim-chu)" }}>
+                Ghi vùng cầu gần nhất vào sổ kịch bản
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
       {bat.wyckoff && !toanMH && nen && (
         <BangWyckoff
           ma={ma}
@@ -3788,6 +3838,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           doiVeDuong={() => setWkDuong((v) => !v)}
           sach={wkSach}
           kbSoDo={soDo?.kichBan}
+          tiLe={soDo?.tiLeDung}
+          uoc={soDo?.uocTinh}
+          thuoc={soDo?.thuoc}
+          hienThuoc={wkThuoc}
+          doiThuoc={() => setWkThuoc(!wkThuoc)}
           doiSach={() => setWkSach((v) => !v)}
           thieuNen={nen.length < 120}
           coTiLe={khungTG === "D" && laCoPhieu(ma)}
