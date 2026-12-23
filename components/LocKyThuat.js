@@ -103,6 +103,13 @@ function DauThe({ ten, nhanPhu, tat, onTat, onBo, giua = null }) {
 
 const khungThe = (tat) => ({ border: `1px solid ${tat ? VIEN : "rgba(108,92,231,0.55)"}`, background: tat ? "transparent" : "rgba(108,92,231,0.05)" });
 
+// gom dieu kien theo "nhom" (chi vai loai co, vd Wyckoff); loai khac tra ve 1 nhom khong ten
+function nhomDieuKien(ds) {
+  const m = new Map();
+  for (const c of ds) m.set(c.nhom ?? "", [...(m.get(c.nhom ?? "") ?? []), c]);
+  return [...m];
+}
+
 export function TheKyThuat({ d, onSua, onTat, onBo, soKhop }) {
   const def = LOAI[d.loai];
   const cond = timDieuKien(d.loai, d.dk);
@@ -136,11 +143,20 @@ export function TheKyThuat({ d, onSua, onTat, onBo, soKhop }) {
       <div style={d.tat ? { opacity: 0.55 } : undefined} className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <select value={d.dk} onChange={(e) => sua({ dk: e.target.value, x: undefined, y: undefined, dangGiam: false })} aria-label="Điều kiện" className={`h-9 px-2 text-sm rounded-lg outline-none flex-1 ${bang ? "min-w-[180px]" : "min-w-[250px]"}`} style={kieuO}>
-            {dsDieuKien(d.loai).map((c) => (
-              <option key={c.k} value={c.k}>
-                {c.nhan}
-              </option>
-            ))}
+            {nhomDieuKien(dsDieuKien(d.loai)).map(([nhom, ds]) => {
+              const muc = ds.map((c) => (
+                <option key={c.k} value={c.k}>
+                  {c.nhan}
+                </option>
+              ));
+              return nhom ? (
+                <optgroup key={nhom} label={nhom}>
+                  {muc}
+                </optgroup>
+              ) : (
+                muc
+              );
+            })}
           </select>
           {cond?.x && (
             <Truong nhan={cond.x.nhan}>

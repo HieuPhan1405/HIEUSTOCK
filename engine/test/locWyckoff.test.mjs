@@ -93,3 +93,54 @@ test("vung cau goc: bo khi da dong cua duoi day, hoac da ve mot lan truoc do", (
   const v = vungCauDangCanh(veRoiDi, 0.1);
   assert.ok(!v || Math.abs(v.L - 96 * 0.992) > 0.5, "lan ve thu hai khong tinh lai vung cu");
 });
+
+// ---- loc theo pha, su kien va thong so (23/12/2026) ----
+const N_PHA = [[66, 14, 900], [74, 14, 1000], [65, 14, 700], [72, 14, 900], [65, 8, 600]];
+const THU = [[57, 3, 700], [68, 6, 900]]; // thung ho tro roi keo lai
+const G_PHAN = [[60], [59, 70], [61, 40], [80, 30, 1200], [100, 4, 4000], [82, 15, 1500]];
+const N_PHAN = [[94, 14, 900], [86, 14, 1000], [95, 14, 700], [88, 14, 900], [95, 8, 600]];
+const THU_PHAN = [[104, 3, 700], [91, 6, 900]];
+const PHA = ["pha_a", "pha_b", "pha_c", "pha_d"];
+const phaKhop = (b) => PHA.filter((k) => danhGia(b, dk(k)).khop);
+
+test("loc theo pha: moi ma chi roi vao dung 1 pha, va khop voi lop Wyckoff tren bieu do", () => {
+  const ca = { pha_a: [...NEN_GIAM], pha_b: [...NEN_GIAM, ...N_PHA], pha_c: [...NEN_GIAM, ...N_PHA, ...THU], pha_d: [...NEN_GIAM, ...N_PHA, ...THU, [77, 2, 5000]] };
+  for (const [k, doan] of Object.entries(ca)) {
+    const b = dung(doan);
+    assert.equal(`pha_${docWyckoff(b).pha.toLowerCase()}`, k);
+    assert.deepEqual(phaKhop(b), [k]);
+    assert.match(hienKetQua(dk(k), danhGia(b, dk(k))).phu, new RegExp(`^pha ${k.slice(-1).toUpperCase()} · `));
+  }
+  const len = dung([...NEN_GIAM, ...N_PHA, [90, 8, 3000]]);
+  assert.equal(danhGia(len, dk("pha_e", { x: 10 })).khop, true);
+  assert.deepEqual(phaKhop(len), [], "da roi vung thi khong con o pha A-D");
+});
+
+test("su kien LPS / LPSY, SOW, UT", () => {
+  const lps = dung([...NEN_GIAM, ...N_PHA, ...THU, [77, 2, 5000], [68, 6, 400], [74, 6, 600]]);
+  assert.equal(danhGia(lps, dk("lps", { x: 15 })).khop, true);
+  assert.equal(danhGia(lps, dk("lps", { x: 3 })).khop, false, "qua lau");
+  const lpsy = dung([...G_PHAN, ...N_PHAN, ...THU_PHAN, [83, 2, 5000], [91, 6, 400], [86, 6, 600]]);
+  assert.equal(danhGia(lpsy, dk("lps", { x: 15 })).khop, true);
+  const sow = dung([...G_PHAN, ...N_PHAN, ...THU_PHAN, [83, 2, 5000]]);
+  assert.equal(danhGia(sow, dk("sow", { x: 10 })).khop, true);
+  assert.equal(danhGia(sow, dk("sos", { x: 10 })).khop, false, "sos chi tinh vung sau nhip giam");
+  const ut = dung([...G_PHAN, ...N_PHAN, ...THU_PHAN]);
+  assert.equal(danhGia(ut, dk("ut", { x: 30 })).khop, docWyckoff(ut).ru != null && ut.length - 1 - docWyckoff(ut).ru.i < 30);
+  assert.equal(danhGia(ut, dk("spring", { x: 30 })).khop, false, "spring chi tinh vung sau nhip giam");
+});
+
+test("thong so loc them: cung cau, do rong, thoi gian; bo loc da luu tu truoc van giu nguyen", () => {
+  const b = dung([...NEN_GIAM, ...N_PHA]);
+  const wk = docWyckoff(b);
+  const nhom = wk.vung.bienDo < 0.2 ? "hep" : wk.vung.bienDo < 0.35 ? "vua" : "rong";
+  const khop = (ts) => danhGia(b, dk("trong", { ts })).khop;
+  for (const v of ["cau", "cung", "can"]) assert.equal(khop({ ben: v }), wk.ben === v);
+  for (const v of ["hep", "vua", "rong"]) assert.equal(khop({ rong: v }), nhom === v);
+  assert.equal(khop({ dai: wk.vung.soNen }), true);
+  assert.equal(khop({ dai: wk.vung.soNen + 5 }), false);
+  const cu = chuanHoaDKKyThuat({ loai: "wyckoff", khung: "D", dk: "gan_day", x: 33, ts: { vung: "tich" } });
+  assert.deepEqual(cu.ts, { vung: "tich", ben: "ca", rong: "ca", dai: 0 });
+  assert.equal(nhanNgan(cu), "Wyckoff · Ngày: phần dưới vùng ≤ 33% (sau nhịp giảm)");
+  assert.equal(nhanNgan(dk("pha_c", { ts: { ben: "cau", rong: "hep", dai: 60 } })), "Wyckoff · Ngày: pha C (cầu lấn, vùng hẹp, ≥ 60 nến)");
+});
