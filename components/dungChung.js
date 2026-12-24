@@ -244,7 +244,9 @@ export function tinhVungLenh(row) {
   }
   // Sau khi cham TP2: goi y doi Stop-loss phan con lai ve gia mua (chi hien thi, khong doi tin hieu).
   const hoaVon = tp && tp.daCham >= 2 ? giaMua : null;
-  return { mua, sl, tp, hoaVon };
+  // goc: so lieu goc cua lenh cho duong cat duoi tren bieu do (lib/catDuoi.js)
+  const goc = { giaMua, catLo: stop > 0 ? stop : null, tp2: row.tp2 > 0 ? Number(row.tp2) : null, loaiVao: row.loai_vao || "" };
+  return { mua, sl, tp, hoaVon, goc };
 }
 
 // LY DO KET THUC LENH o phien BAN that su (cot ly_do_ban do AFL/engine xuat, chi co nghia khi tin = BAN): 5 = cham TP3 (chot du 30/30/40 = KET THUC lenh, khong con nam vi the ->

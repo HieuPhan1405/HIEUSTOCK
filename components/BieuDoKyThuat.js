@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import GiaiThichThem from "@/components/GiaiThichThem";
-import { createChart, createTextWatermark, createSeriesMarkers, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, PriceScaleMode } from "lightweight-charts";
-import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings } from "lucide-react";
+import { createChart, createTextWatermark, createSeriesMarkers, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, LineType, PriceScaleMode } from "lightweight-charts";
+import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings, SlidersHorizontal } from "lucide-react";
 import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuongLai, tinhCanBang, trungBinhDon, THAM_SO_MAC_DINH } from "@/lib/chiBaoKyThuat";
 import { ema, emaChuoi, wma, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
 import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
@@ -48,6 +48,7 @@ import PanelBenPhaiBieuDo from "@/components/PanelBenPhaiBieuDo";
 import { dangTrongPhienGiaoDich } from "@/lib/khungGioVaoLenh";
 import { docCanhBao, luuCanhBao, taoCanhBao, kiemTraCanhBao, hienThongBaoGia, KHOA_CANH_BAO, SU_KIEN_CANH_BAO } from "@/lib/canhBaoGia";
 import { soVN, pctVN } from "@/lib/soVN";
+import { tinhCatDuoi, muaOVungCao, CAT_DUOI_PCT } from "@/lib/catDuoi";
 
 // Mau cho phan GIAO DIEN (React) dung bien CSS de doi sang/toi; rieng bieu do ve bang canvas khong doc duoc bien CSS nen lay gia tri that qua mauTheoGiaoDien().
 const VIEN = "var(--vien)";
@@ -164,6 +165,7 @@ const nhanThoiGian = (t) => {
 const MAU_BB = "#F59E0B";
 const MAU_BB_NEN = "rgba(245,158,11,0.13)";
 const MAU_VWAP = "#E879F9";
+const MAU_CAT_DUOI = "#FF4FA3"; // duong cat duoi 15% cua lenh dang giu (lib/catDuoi.js)
 const MLST_LEN = "#22C55E"; // ML Adaptive SuperTrend: mau duong tang / giam (hex 6 so de ghep do trong suot)
 const MLST_XUONG = "#EF4444";
 const CONG_TAT = [
@@ -242,6 +244,11 @@ const HM_XANH = "#22C55E";
 const SO_NEN_DANH_DAU_HM = 300; // chi gan nhan tren ~300 nen cuoi cho do roi
 // RSI phan ky (lib/phanKyRSI.js): 2 day / dinh gia lien tiep nguoc chieu RSI - chi la DIEU KIEN THAM KHAO, nghien cuu 2026-10-16 tren 390 ma cho thay KHONG co loi the thong ke rieng le.
 const CHI_BAO_PK = { khoa: "phanKy", nhan: "RSI phân kỳ", mau: "#34D399" };
+// BANG CHI BAO HAI COT (24/12/2026, Hieu: "cach trinh bay bang chi bao web kia hay, hoc theo"): cot trai = lop rieng cua CloudStock, cot phai = chi bao co ban,
+// nhom chi de tham khao (dong tien, Homily, TradingView) gap lai phia duoi. Moi dong: gach mau, ten, cong tac gat; dang bat va co thong so thi co nut cai dat.
+const MENU_CO_BAN = ["ichimoku", "ma", "ema", "boll", "vwap", "chiaNgay", "footprint", "mlst", "rsi", "macd", "stoch", "mfi", "cvd", "adx"];
+const MENU_THEM = ["mcdx", "bkr", "dongTien", ...HOMILY_GIA.map((c) => c.khoa), ...HOMILY_PHU.map((c) => c.khoa), ...TV_GIA.map((c) => c.khoa)];
+const MENU_DAU = ["vung", "catDuoi", "diemB", "batDay", "canBang"]; // len dau cot trai, theo thu tu nay
 const SO_PK_HIEN = 8; // chi ve SO_PK_HIEN phan ky gan nhat moi loai (tranh roi bieu do)
 const SO_PK_SOM_HIEN = 3; // phan ky SOM (mau vang): chi ve 3 cai gan nhat moi loai
 const MAU_PK_SOM = "#FBBF24";
@@ -704,7 +711,7 @@ function timNenTruoc(nen, ngay) {
 const chuoiThoiGian = (t) => (typeof t === "object" && t ? `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}` : typeof t === "number" ? t : String(t));
 // SO CUA CHI BAO TREN CHU GIAI (03/12/2026, kieu TradingView: di chuot den nen nao hien so chi bao o nen do, khong tro chuot thi hien nen cuoi).
 // s.giaTriChinh / s.giaTriHM / s.giaTriPhu = [{ khoa, sr }] (khoa = khoa chi bao trong menu). Tra ve { khoa: [{ v: chuoi da dinh dang, mau }] }.
-const MAU_CHINH_CB = { ichimoku: ["tenkan", "kijun", "spanA", "spanB", "chikou"], canBang: ["cb1", "cb2"], ma: ["ma20", "ma50", "ma200"], ema: ["ema9", "ema21"], boll: ["bbTren", "bbMid", "bbDuoi"], vwap: ["vwap"], mlst: ["mlstDuong"] };
+const MAU_CHINH_CB = { ichimoku: ["tenkan", "kijun", "spanA", "spanB", "chikou"], canBang: ["cb1", "cb2"], ma: ["ma20", "ma50", "ma200"], ema: ["ema9", "ema21"], boll: ["bbTren", "bbMid", "bbDuoi"], vwap: ["vwap"], mlst: ["mlstDuong"], catDuoi: ["catDuoi"] };
 function docGiaTriChiBao(s, p) {
   const kq = {};
   if (!s) return kq;
@@ -906,7 +913,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const boQuaDenRef = useRef(0); // ms: den luc nay khong phat zoom (vua nhan tu o khac)
   const veRef = useRef(null);
   const [khungTG, setKhungTG] = useState(khungMacDinh);
-  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, vungGoc: false, autoFib: false, autoFibHoi: false, duPhong: false, wyckoff: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
+  const [batGoc, setBat] = useState(() => ({ ichimoku: true, canBang: true, ma: false, vung: true, catDuoi: true, ema: false, boll: false, vwap: false, footprint: false, chiaNgay: true, vp: false, htkc: false, mlst: false, cungCau: false, vungGoc: false, autoFib: false, autoFibHoi: false, duPhong: false, wyckoff: false, tuFib: false, tuHTKC: false, tuTL: false, tuKL: false, rsi: false, macd: false, stoch: false, mfi: false, cvd: false, adx: false, mcdx: false, dongTien: false, phanKy: false, mauHinh: false, nenNhat: false, diemB: true, batDay: true, ...(batMacDinh || {}) }));
   // AN / HIEN chi bao (con mat trong chu thich, kieu TradingView): chi bao bi an van con trong danh sach nhung khong ve; `bat` = bat va khong bi an
   const [an, setAn] = useState({});
   const bat = useMemo(() => {
@@ -1302,6 +1309,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       bbDuoi: dong(MAU_BB, 2, { visible: false }),
       vwap: dong(MAU_VWAP, 2, { visible: false }),
       mlstDuong: dong(MLST_LEN, 2, { visible: false }),
+      catDuoi: dong(MAU_CAT_DUOI, 2, { visible: false, lineType: LineType.WithSteps, lastValueVisible: true, title: "Cắt đuổi" }),
       phu: [], // series cua cac chi bao phu (RSI / MACD / Stochastic) dang ve o cua so rieng - tao lai moi khi bat / tat
       vol: chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false }),
       candle: chart.addSeries(CandlestickSeries, {
@@ -1320,6 +1328,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.candle.attachPrimitive(daiGia);
     s.candle.attachPrimitive(vachNgay);
     s.markers = createSeriesMarkers(s.candle, []);
+    s.markersCD = createSeriesMarkers(s.candle, []); // cham duong cat duoi
     s.markersPK = createSeriesMarkers(s.candle, []);
     s.markersNen = createSeriesMarkers(s.candle, []); // mau hinh NEN NHAT (chip "Mẫu hình nến")
     s.markersBanker = createSeriesMarkers(s.candle, []); // nhan TP / SL cua chi bao Dong tien (Banker Fund Flow) tren bieu do gia
@@ -2418,6 +2427,25 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.markers.setMarkers(nenMua ? [{ time: nenMua, position: "belowBar", color: mauTheoGiaoDien().xanh, shape: "arrowUp", text: "MUA" }] : []);
   }, [vung, ngayMua, nen, kieuMau, noiNgay, catTua]);
 
+  // 4'. CAT DUOI 15% (lib/catDuoi.js): chi lenh dang giu, khung Ngay, khong tua lai. Duong bac thang tu phien sau nen mua, keo them 1 phien = muc cho phien toi.
+  const catDuoi = useMemo(() => {
+    if (!nen || khungTG !== "D" || catTua != null || !vung?.goc || !ngayMua) return null;
+    const t = timNenTruoc(nen, new Date(ngayMua).toISOString().slice(0, 10));
+    const iMua = t == null ? -1 : nen.findIndex((b) => b.t === t);
+    const kq = iMua < 0 ? null : tinhCatDuoi(nen, iMua, vung.goc);
+    return kq && { ...kq, vungCao: muaOVungCao(nen, iMua), loaiVao: vung.goc.loaiVao, gia: nen[nen.length - 1].c, ngayCuoi: nen[nen.length - 1].t };
+  }, [nen, khungTG, catTua, vung, ngayMua]);
+  useEffect(() => {
+    const s = veRef.current;
+    if (!s) return;
+    const hien = !!catDuoi && bat.catDuoi;
+    const du = hien ? catDuoi.diem.map((p) => ({ time: p.t, value: p.v })) : [];
+    if (hien && catDuoi.mucToi) du.push({ time: ngayTuongLai(catDuoi.ngayCuoi, 1, false), value: catDuoi.mucToi });
+    s.catDuoi.setData(du);
+    s.catDuoi.applyOptions({ visible: hien, lastValueVisible: hien && !catDuoi.ban, title: hien && !catDuoi.ban ? "Cắt đuổi" : "" }); // da ban thi bo nhan tren truc gia
+    s.markersCD.setMarkers(hien && catDuoi.ban ? [{ time: catDuoi.ban.t, position: "aboveBar", color: MAU_CAT_DUOI, shape: "arrowDown", text: "Cắt đuổi" }] : []);
+  }, [catDuoi, bat.catDuoi]);
+
   // 4a. Diem B (mui ten tim "B") + diem bat day (cham be "Đáy") tren nen gia: moi su kien dat vao nen cung ngay (hoac nen tuan chua ngay do); chi khung Ngay / Tuan.
   const sk = diemSK.ma === ma ? diemSK : null;
   useEffect(() => {
@@ -3081,6 +3109,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const dsMenu = [
     ...CONG_TAT.filter((c) => !(noiNgay && c.khoa === "htkc") && !(!noiNgay && (c.khoa === "vwap" || c.khoa === "chiaNgay")) && !(c.khoa === "footprint" && !(noiNgay && ma === "VN30F1M"))).map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Lớp trên biểu đồ giá", may: `chip-${c.khoa}`, bam: c.khoa === "footprint" ? () => setBat((b) => ({ ...b, footprint: !b.footprint, ...(!b.footprint ? { ichimoku: false, canBang: false } : {}) })) : bamBat(c.khoa) })),
     conVung && { khoa: "vung", nhan: "Vùng lệnh", mau: XANH, nhom: "Tín hiệu hệ thống", may: "chip-vung", bam: bamBat("vung") },
+    catDuoi && { khoa: "catDuoi", nhan: `Cắt đuổi ${CAT_DUOI_PCT}%`, mau: MAU_CAT_DUOI, nhom: "Tín hiệu hệ thống", may: "chip-catDuoi", bam: bamBat("catDuoi") },
     !noiNgay && sk && sk.b.length > 0 && { khoa: "diemB", nhan: `Điểm B (${sk.b.length})`, mau: "var(--diem-b)", nhom: "Tín hiệu hệ thống", may: "chip-diemB", bam: bamBat("diemB") },
     !noiNgay && sk && sk.batDay.length > 0 && { khoa: "batDay", nhan: `Bắt đáy (${sk.batDay.length})`, mau: "var(--diem-day)", nhom: "Tín hiệu hệ thống", may: "chip-batDay", bam: bamBat("batDay") },
     ...TU_VE.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TU_VE, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
@@ -3155,11 +3184,42 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   );
   const moMenuChiBao = () => {
     const r = nutCBRef.current?.getBoundingClientRect();
-    if (r) setViTriCB({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - 336)) });
+    if (r) setViTriCB({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - Math.min(660, window.innerWidth - 16) - 8)) });
     setTimCB("");
     setMoChiBao((v) => !v);
   };
-  const nhomMenu = [...new Set(dsMenu.map((x) => x.nhom))];
+  const timMenu = timCB.trim().toLowerCase();
+  const dsTim = dsMenu.filter((x) => x.nhan.toLowerCase().includes(timMenu));
+  const thuTuDau = (x) => (MENU_DAU.includes(x.khoa) ? MENU_DAU.indexOf(x.khoa) : MENU_DAU.length);
+  const cotHeThong = dsTim.filter((x) => !MENU_CO_BAN.includes(x.khoa) && !MENU_THEM.includes(x.khoa)).sort((a, b) => thuTuDau(a) - thuTuDau(b));
+  const cotCoBan = dsTim.filter((x) => MENU_CO_BAN.includes(x.khoa));
+  const dsThem = dsTim.filter((x) => MENU_THEM.includes(x.khoa));
+  const moThem = !!timMenu || (nhomDong.them ?? dsThem.some((x) => x.bat));
+  const dongMenu = (x, i, ds) => (
+    <div key={x.khoa} className="flex items-center gap-1 min-h-9 rounded-lg pr-2 hover:bg-[color:var(--hover-nhe)]" style={i > 0 && ds[i - 1].nhom !== x.nhom ? { borderTop: `1px solid ${VIEN}`, borderRadius: 0 } : undefined}>
+      <span className="w-6 shrink-0 flex justify-center">
+        {x.bat && CO_CAI_DAT(x.khoa) && (
+          <button type="button" onClick={() => { setMoChiBao(false); setMoCaiDat(x.khoa); }} aria-label={`Cài đặt ${x.nhan}`} title={`Cài đặt ${x.nhan}`} className="w-6 h-6 rounded inline-flex items-center justify-center cursor-pointer hover:bg-[color:var(--hover-nhe)]" style={{ color: MUTED }}>
+            <SlidersHorizontal size={13} strokeWidth={2} />
+          </button>
+        )}
+      </span>
+      <button type="button" data-may={x.may} onClick={x.bam} role="switch" aria-checked={x.bat} className="flex-1 min-w-0 min-h-9 py-1 flex items-center gap-2.5 text-left cursor-pointer">
+        <span aria-hidden="true" className="w-3 h-[3px] rounded-full shrink-0" style={{ background: x.mau, opacity: x.bat ? 1 : 0.6 }} />
+        <span className="flex-1 min-w-0 text-[13px] leading-tight" style={{ color: x.bat ? TEXT : "var(--chu)", fontWeight: x.bat ? 600 : 500 }}>{x.nhan}</span>
+        <span aria-hidden="true" className="relative w-8 h-[18px] rounded-full shrink-0 transition-colors" style={{ background: x.bat ? PRIMARY : "var(--hover-nhe)", boxShadow: x.bat ? "none" : `inset 0 0 0 1px ${VIEN}` }}>
+          <span className="absolute top-[3px] w-3 h-3 rounded-full transition-[left]" style={{ left: x.bat ? 17 : 3, background: x.bat ? "#fff" : "var(--mo)" }} />
+        </span>
+      </button>
+    </div>
+  );
+  const cotMenu = (ten, ds) =>
+    ds.length > 0 && (
+      <section className="min-w-0" aria-label={ten}>
+        <h3 className="pl-7 pb-1 text-[12px] font-semibold" style={{ color: MUTED }}>{ten}</h3>
+        {ds.map(dongMenu)}
+      </section>
+    );
   const hienVe = toanMH || moVe || congCu != null;
 
   return (
@@ -3267,33 +3327,25 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         </div>
       </div>
       {moChiBao && createPortal(
-        <div ref={popCBRef} className="fixed z-[400] w-[320px] max-w-[calc(100vw-16px)] rounded-xl border shadow-2xl flex flex-col" style={{ top: viTriCB.top, left: viTriCB.left, background: NEN_CARD, borderColor: VIEN, maxHeight: "min(72vh, 560px)" }} role="dialog" aria-label="Chỉ báo">
-          <div className="p-2 border-b" style={{ borderColor: VIEN }}>
-            <input value={timCB} onChange={(e) => setTimCB(e.target.value)} placeholder="Tìm chỉ báo…" autoFocus className="w-full h-9 px-3 rounded-lg text-[13px] outline-none" style={{ background: "var(--hover-nhe)", color: "var(--chu)", border: `1px solid ${VIEN}`, fontFamily: "'Open Sans', sans-serif" }} />
+        <div ref={popCBRef} className="fixed z-[400] w-[660px] max-w-[calc(100vw-16px)] rounded-2xl border shadow-2xl flex flex-col" style={{ top: viTriCB.top, left: viTriCB.left, background: NEN_CARD, borderColor: VIEN, maxHeight: `min(76vh, 640px, calc(100vh - ${viTriCB.top + 8}px))`, fontFamily: "'Open Sans', sans-serif" }} role="dialog" aria-label="Chỉ báo">
+          <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+            <h2 className="text-[16px] font-bold" style={{ color: TEXT }}>Chỉ báo</h2>
+            <input value={timCB} onChange={(e) => setTimCB(e.target.value)} placeholder="Tìm chỉ báo…" autoFocus aria-label="Tìm chỉ báo" className="w-44 sm:w-52 h-8 px-3 rounded-lg text-[13px] outline-none" style={{ background: "var(--hover-nhe)", color: "var(--chu)", border: `1px solid ${VIEN}` }} />
           </div>
-          <div className="overflow-y-auto py-1">
-            {nhomMenu.map((nhom) => {
-              const ds = dsMenu.filter((x) => x.nhom === nhom && x.nhan.toLowerCase().includes(timCB.trim().toLowerCase()));
-              if (!ds.length) return null;
-              const dong = !!nhomDong[nhom] && !timCB.trim();
-              const soBat = ds.filter((x) => x.bat).length;
-              return (
-                <div key={nhom}>
-                  <button type="button" onClick={() => setNhomDong((c) => ({ ...c, [nhom]: !c[nhom] }))} aria-expanded={!dong} className="w-full flex items-center gap-2 px-3 h-8 text-[12px] cursor-pointer hover:bg-[color:var(--hover-nhe)] text-left" style={{ color: MUTED, fontFamily: "'Open Sans', sans-serif", fontWeight: 600 }}>
-                    <ChevronDown size={14} strokeWidth={2.5} style={{ transform: dong ? "rotate(-90deg)" : undefined, transition: "transform .15s" }} />
-                    <span className="flex-1">{nhom}</span>
-                    {soBat > 0 && <span className="text-[10px] px-1.5 rounded-full" style={{ background: "rgba(108,92,231,0.28)", color: TEXT }}>{soBat}</span>}
-                  </button>
-                  {!dong && ds.map((x) => (
-                    <button key={x.khoa} type="button" data-may={x.may} onClick={x.bam} aria-pressed={x.bat} className="w-full flex items-center gap-3 px-3 h-9 text-[13px] cursor-pointer hover:bg-[color:var(--hover-nhe)] text-left" style={{ color: x.bat ? TEXT : "var(--chu)", fontFamily: "'Open Sans', sans-serif", fontWeight: x.bat ? 600 : 400 }}>
-                      <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ background: x.mau, opacity: x.bat ? 1 : 0.45 }} />
-                      <span className="flex-1 truncate">{x.nhan}</span>
-                      {x.bat && <Check size={16} strokeWidth={2.5} style={{ color: PRIMARY }} />}
-                    </button>
-                  ))}
-                </div>
-              );
-            })}
+          <div className="overflow-y-auto px-2 pb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 items-start">
+              {cotMenu("Của CloudStock", cotHeThong)}
+              {cotMenu("Cơ bản", cotCoBan)}
+            </div>
+            {dsThem.length > 0 && (
+              <div className="mt-2 border-t pt-1" style={{ borderColor: VIEN }}>
+                <button type="button" onClick={() => setNhomDong((c) => ({ ...c, them: !moThem }))} aria-expanded={moThem} className="w-full flex items-center gap-1 h-8 pl-1 rounded-lg text-[12px] font-semibold cursor-pointer text-left hover:bg-[color:var(--hover-nhe)]" style={{ color: MUTED }}>
+                  <ChevronDown size={14} strokeWidth={2.5} style={{ transform: moThem ? undefined : "rotate(-90deg)", transition: "transform .15s" }} />
+                  Tham khảo thêm, chưa thấy lợi thế ({dsThem.length})
+                </button>
+                {moThem && <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 items-start">{[0, 1].map((k) => <div key={k} className="min-w-0">{dsThem.filter((_, i) => (i < Math.ceil(dsThem.length / 2)) === (k === 0)).map((x) => dongMenu(x, 0, []))}</div>)}</div>}
+              </div>
+            )}
           </div>
         </div>,
         document.body
@@ -3807,6 +3859,28 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       )}
       </div>
 
+      {bat.catDuoi && catDuoi && !toanMH && (
+        <div className="px-3 py-2 border-t text-[12px] leading-relaxed space-y-0.5" style={{ borderColor: VIEN, color: MUTED, fontFamily: "'Open Sans', sans-serif" }} data-may="ghi-chu-cat-duoi">
+          <p style={{ color: TEXT }}>
+            <b style={{ color: MAU_CAT_DUOI }}>Cắt đuổi {CAT_DUOI_PCT}%: </b>
+            {catDuoi.ban
+              ? <>theo cách này lệnh đã bán ngày {nhanThoiGian(catDuoi.ban.t)}, khoảng <b>{fmt(catDuoi.ban.gia)}</b>.</>
+              : catDuoi.choBanSom
+                ? <>giá đã thủng cắt lỗ khi hàng chưa về: bán ở phiên đầu tiên bán được.</>
+                : <>mức cho phiên tới <b>{fmt(catDuoi.mucToi)}</b>{catDuoi.gia > 0 && catDuoi.mucToi ? ` (cách giá hiện tại ${pctVN(((catDuoi.mucToi - catDuoi.gia) / catDuoi.gia) * 100, 1)})` : ""}, {catDuoi.theo === "duoi" ? <>bằng đỉnh {fmt(catDuoi.dinh)} trừ {CAT_DUOI_PCT}%</> : catDuoi.theo === "hoaVon" ? "đang là giá mua, vì giá đã chạm TP2" : "đang là mức cắt lỗ của hệ"}. Giá chạm mức này thì bán; mức chỉ đi lên, không chốt lời từng phần.</>}
+          </p>
+          <p>
+            {catDuoi.loaiVao
+              ? "Đây là lệnh mua lại / mua muộn: cách này chưa được thử cho loại lệnh đó."
+              : catDuoi.vungCao === false
+                ? "Lúc mua, giá không ở vùng cao biên độ 6 tháng: cách này chỉ được thử cho lệnh ở vùng cao (★), lệnh này nằm ngoài nhóm đó."
+                : catDuoi.vungCao
+                  ? "Lúc mua, giá ở vùng cao biên độ 6 tháng (★): đúng nhóm lệnh đã thử."
+                  : "Chưa đủ dữ liệu để biết lúc mua giá có ở vùng cao biên độ 6 tháng không."}
+            {" "}Thử trên các lệnh MUA có ★ (không tính mua lại, mua muộn) 2015–2026, danh mục 10 mã: cắt đuổi {CAT_DUOI_PCT}% khoảng 18,9%/năm, sụt sâu nhất 15%; cách chốt đang hiện trên web khoảng 7,8%/năm, sụt 12%. Cách được chọn trên chính dữ liệu đó nên thực tế có thể thấp hơn. Chỉ để tham khảo, không phải khuyến nghị.
+          </p>
+        </div>
+      )}
       {bat.vungGoc && !toanMH && nen && (
         <p className="px-3 py-2 border-t text-[11.5px] leading-relaxed" style={{ borderColor: VIEN, color: MUTED }} data-may="ghi-chu-vung-goc">
           {!vungGoc
