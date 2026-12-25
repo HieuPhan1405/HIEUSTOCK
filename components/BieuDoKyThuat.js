@@ -8,13 +8,10 @@ import { createChart, createTextWatermark, createSeriesMarkers, AreaSeries, BarS
 import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings, SlidersHorizontal, Camera, Copy, Download, ChevronsRight, RotateCcw } from "lucide-react";
 import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuongLai, tinhCanBang, trungBinhDon, THAM_SO_MAC_DINH } from "@/lib/chiBaoKyThuat";
 import { ema, emaChuoi, wma, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
-import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
 import { bankerRhythm } from "@/lib/bankerRhythm";
 import { CO_BAN_GIA, CO_BAN_PHU, tinhCoBan } from "@/lib/chiBaoCoBan";
 import { thamSo, kieuNet, hexRgba, nhanDong, docLuuTru, ghiLuuTru, CO_CAI_DAT, datThamSo, SONG_NHO, SONG_LON } from "@/lib/caiDatChiBao";
 import CaiDatChiBao from "@/components/CaiDatChiBao";
-import { liquidityTrap } from "@/lib/liquidityTrap";
-import { avpt } from "@/lib/avpt";
 import { phanKyRSI, phanKyRSISom, phanKyRSIXa } from "@/lib/phanKyRSI";
 import { autoFibExt, autoFibHoi } from "@/lib/autoFib";
 import { duPhong, tiLeKichBan, tiLeVungDuPhong, LUA_CHON_SO_NEN } from "@/lib/duPhong";
@@ -46,7 +43,8 @@ import BangThongTinBieuDo from "@/components/BangThongTinBieuDo";
 import ThongTinMaBieuDo from "@/components/ThongTinMaBieuDo";
 import DongTienPhienGon from "@/components/DongTienPhienGon";
 import OChonMaPhongTo, { ghiGiuPhongTo, kiemGiuPhongTo, xoaGiuPhongTo } from "@/components/OChonMaPhongTo";
-import PanelBenPhaiBieuDo from "@/components/PanelBenPhaiBieuDo";
+import PanelBenPhaiBieuDo, { SU_KIEN_MO_PHUONG_PHAP } from "@/components/PanelBenPhaiBieuDo";
+import BangPhuongPhap from "@/components/BangPhuongPhap";
 import { dangTrongPhienGiaoDich } from "@/lib/khungGioVaoLenh";
 import { AN_THAN_NEN, KHOA_LOAI_BIEU_DO, LOAI_BIEU_DO, dinhDayKhungNhin, heikinAshi } from "@/lib/loaiBieuDo";
 import { anhBieuDo, gioChupVN, taiXuong, chiaSe, khungHinh } from "@/lib/xuatAnh";
@@ -238,41 +236,11 @@ const CHI_BAO_PHU = [
   { khoa: "bkr", nhan: "Banker Rhythm", mau: "#3B82F6" }, // lib/bankerRhythm.js: "2 rau" chi do vi tri gia trong bien do 15 phien (KHONG phai dong tien that); kiem dinh 21/11/2026: khong co loi the rieng
   { khoa: "dongTien", nhan: "Dòng tiền", mau: "#22C55E" }, // Banker Fund Flow (lib/dongTienBanker.js): chi la chi bao hien thi, KHONG phai tin hieu mua / ban
 ];
-// HOMILY CHART (21/11/2026): bo chi bao phong theo ma cong khai cua phan mem Homily (lib/homily.js, nguon o Desktop/Homily-Code). Chi la chi bao HIEN THI / THAM KHAO:
-// kiem dinh 389 ma cho thay mau nen DE / TE, giao cat, J cat 50, Taichi... khong co loi the thong ke rieng le (xem memory project_homily_kiem_dinh). Mau theo quy uoc Homily: DO = tien vao / tang, XANH LA = tien ra / giam.
-const NHOM_HOMILY = "Homily Chart (tham khảo, chưa có lợi thế)";
-const HOMILY_GIA = [
-  { khoa: "hmTE", nhan: "TE 趋势王 (xu hướng)", mau: "#D946EF" },
-  { khoa: "hmJinChu", nhan: "进出 (EMA 8 · 20)", mau: "#EAB308" },
-  { khoa: "hmCaiHong", nhan: "彩虹 (16 đường EMA)", mau: "#F97316" },
-  { khoa: "hmTongDao", nhan: "通道 (Bollinger 10)", mau: "#38BDF8" },
-  { khoa: "hmStrong", nhan: "强势信号 (J cắt 50)", mau: "#3B82F6" },
-  { khoa: "hmYeuThe", nhan: "弱势抄底", mau: "#06B6D4" },
-  { khoa: "hmThaoBan", nhan: "操盘王 (买 / 卖)", mau: "#FB923C" },
-  { khoa: "hmTaichi", nhan: "Taichi (RSI 9: 20 / 80)", mau: "#FACC15" },
-];
-const HOMILY_PHU = [
-  { khoa: "hmDE", nhan: "DE 背离王 (dòng tiền)", mau: "#EF4444" }, // Deviation Expert: nen do = tien vao, xanh = tien ra; da doi chieu so voi phan mem Homily (PLX 20/11/2026 = -2,987)
-  { khoa: "hmKDJ", nhan: "KDJ 9·3·3 (强势信号)", mau: "#3B82F6" },
-];
-// CHI BAO TRADINGVIEW DA KIEM DINH (21/11/2026): viet lai bang JS tu logic cong khai (MPL 2.0), chi la chi bao HIEN THI / THAM KHAO - ca hai KHONG co loi the khi dung de vao lenh (xem memory project_pine_liquidity_fibo_flip, project_he_thong_danh_ngan).
-// Khong dua "Fibonacci Swing Flip [MarkitTick]" len vi giay phep CC BY-NC-SA 4.0 (phi thuong mai) khong hop voi trang co thu phi.
-const NHOM_TV = "Chỉ báo TradingView đã kiểm định (tham khảo)";
-const TV_GIA = [
-  { khoa: "tvTrap", nhan: "Liquidity Trap Radar (quét thanh khoản)", mau: "#A3E635" },
-  { khoa: "tvAvpt", nhan: "Anchored VWAP Pullback (AVPT)", mau: "#00E6A8" },
-];
-const TV_XANH = "#00E6A8";
-const TV_DO = "#FF3B69";
-const HM_DO = "#EF4444";
-const HM_XANH = "#22C55E";
-const SO_NEN_DANH_DAU_HM = 300; // chi gan nhan tren ~300 nen cuoi cho do roi
 // RSI phan ky (lib/phanKyRSI.js): 2 day / dinh gia lien tiep nguoc chieu RSI - chi la DIEU KIEN THAM KHAO, nghien cuu 2026-10-16 tren 390 ma cho thay KHONG co loi the thong ke rieng le.
 const CHI_BAO_PK = { khoa: "phanKy", nhan: "RSI phân kỳ", mau: "#34D399" };
 // BANG CHI BAO HAI COT (24/12/2026, Hieu: "cach trinh bay bang chi bao web kia hay, hoc theo"): cot trai = lop rieng cua CloudStock, cot phai = chi bao co ban,
-// nhom chi de tham khao (dong tien, Homily, TradingView) gap lai phia duoi. Moi dong: gach mau, ten, cong tac gat; dang bat va co thong so thi co nut cai dat.
-const MENU_CO_BAN = ["ichimoku", "ma", "ema", "boll", "vwap", "chiaNgay", "footprint", "mlst", "rsi", "macd", "stoch", "mfi", "cvd", "adx", ...[...CO_BAN_GIA, ...CO_BAN_PHU].map((c) => c.khoa)];
-const MENU_THEM = ["mcdx", "bkr", "dongTien", ...HOMILY_GIA.map((c) => c.khoa), ...HOMILY_PHU.map((c) => c.khoa), ...TV_GIA.map((c) => c.khoa)];
+// Moi dong: gach mau, ten, cong tac gat; dang bat va co thong so thi co nut cai dat. 25/12/2026 (Hieu): bo nhom Homily + 2 chi bao TradingView, phan con lai cua nhom "Tham khao them" len cot co ban.
+const MENU_CO_BAN = ["ichimoku", "ma", "ema", "boll", "vwap", "chiaNgay", "footprint", "mlst", "rsi", "macd", "stoch", "mfi", "cvd", "adx", "mcdx", "bkr", "dongTien", ...[...CO_BAN_GIA, ...CO_BAN_PHU].map((c) => c.khoa)];
 const MENU_DAU = ["vung", "catDuoi", "diemB", "batDay", "canBang"]; // len dau cot trai, theo thu tu nay
 const SO_PK_HIEN = 8; // chi ve SO_PK_HIEN phan ky gan nhat moi loai (tranh roi bieu do)
 const SO_PK_SOM_HIEN = 3; // phan ky SOM (mau vang): chi ve 3 cai gan nhat moi loai
@@ -583,49 +551,12 @@ function tinhChiBaoPhu(nen, cd, cvdThat = null) {
   const deltaThat = cvdThat && ngayNen ? nen.map((b, i) => (cvdThat.ngay.has(ngayNen[i]) ? cvdThat.delta.get(b.t) ?? 0 : null)) : null;
   const cvdTinh = cvd(barsV, { khoaNgay: ngayNen && tC.datLai >= 1 ? ngayNen : null, n: tC.n, deltaGoc: deltaThat });
   const noiNgay = typeof nen[0]?.t === "number"; // VWAP chi co nghia o khung trong ngay (bat dau lai moi phien)
-  // HOMILY CHART (lib/homily.js)
+  // BANKER RHYTHM (lib/bankerRhythm.js)
   const mo = nen.map((b) => b.o ?? b.c);
   const cao = nen.map((b) => b.h);
   const thap = nen.map((b) => b.l);
-  const hmDE = homilyDE(close, { forcastN: T("hmDE").forcastN });
-  const hmTE = homilyTE(mo, cao, thap, close);
-  const hmKDJ = homilyKDJ(cao, thap, close, T("hmKDJ").n);
-  const hmTB = homilyThaoBan(mo, cao, thap, close);
-  const tK = T("bkr"), tL = T("tvTrap"), tV = T("tvAvpt"), tJ = T("hmJinChu"), tD = T("hmTongDao"), tT = T("hmTaichi");
+  const tK = T("bkr");
   const bkr = bankerRhythm(mo, cao, thap, close, { bienDo: tK.bienDo, bridge: tK.bridge, trend: tK.trend });
-  const ltr = liquidityTrap(mo, cao, thap, close, { lookback: tL.lookback, cooldown: tL.cooldown, atrBuffer: tL.atrBuffer });
-  const avp = avpt(mo, cao, thap, close, nen.map((b) => b.v ?? 0), { profile: tV.profile, swing: tV.swing, minImpulseAtr: tV.minImpulse });
-  const cuoiT = nen[nen.length - 1].t;
-  // muc lenh cua tin hieu CUOI: [{ gia, mau, nhan, kieu }] + khoang thoi gian (tu nen tin hieu den nen ket thuc / nen cuoi)
-  const mucLenh = (s, iKet, kieuTP) => {
-    if (!s) return null;
-    const den = iKet != null ? nen[Math.min(iKet, nen.length - 1)].t : cuoiT;
-    if (den === nen[s.i].t) return null;
-    const ds = [{ gia: s.entry, mau: "#60A5FA", ten: "Entry" }, { gia: s.sl, mau: TV_DO, ten: "SL" }, { gia: s.tp1, mau: TV_XANH, ten: "TP1" }, { gia: s.tp2, mau: TV_XANH, ten: "TP2" }];
-    if (kieuTP === 3) ds.push({ gia: s.tp3, mau: TV_XANH, ten: "TP3" });
-    return { tu: nen[s.i].t, den, ds };
-  };
-  const tuTv = nen.length - SO_NEN_DANH_DAU_HM;
-  const ltrCuoi = ltr.signals.length ? ltr.signals[ltr.signals.length - 1] : null;
-  const avpCuoi = avp.signals.length ? avp.signals[avp.signals.length - 1] : null;
-  const hmE8 = ema(close, tJ.nhanh);
-  const hmE20 = ema(close, tJ.cham);
-  const hmBB10 = bollinger(close, tD.n, tD.k);
-  const hmR9 = rsi(close, tT.n);
-  const tuNen = nen.length - SO_NEN_DANH_DAU_HM;
-  const danhDau = (chiSo, position, shape, color, text) => chiSo.filter((i) => i >= tuNen).map((i) => ({ time: nen[i].t, position, shape, color, text }));
-  const kdCat = diemCat(hmKDJ.j, 50);
-  const yeuThe = [];
-  for (let i = 1; i < nen.length; i++) if (hmKDJ.k[i] > hmKDJ.d[i] && hmKDJ.k[i - 1] < hmKDJ.d[i - 1] && hmKDJ.d[i - 1] < hmKDJ.d[i] && hmKDJ.d[i] < 50) yeuThe.push(i);
-  const tbCat = diemCat(hmTB.b, hmTB.d);
-  const jcCat = diemCat(hmE8, hmE20);
-  const r20 = [];
-  const r80 = [];
-  for (let i = 1; i < nen.length; i++) {
-    if (hmR9[i] == null || hmR9[i - 1] == null) continue;
-    if (hmR9[i - 1] <= tT.duoi && hmR9[i] > tT.duoi) r20.push(i);
-    if (hmR9[i - 1] >= tT.tren && hmR9[i] < tT.tren) r80.push(i);
-  }
   // Dong tien (Banker Fund Flow) hien thi giong Pine: nen giua trend va bull/bear (mau theo trang thai), nen vang "Banker In", nen mo theo trang thai, duong trend doi mau, nhan IN / OUT / ...
   const bk = tinhBankerHienThi({ open: nen.map((b) => b.o ?? b.c), high: nen.map((b) => b.h), low: nen.map((b) => b.l), close, volume: nen.map((b) => b.v ?? 0) });
   const soNenNhan = 300; // chi gan nhan tren ~300 nen cuoi cho do roi
@@ -672,8 +603,6 @@ function tinhChiBaoPhu(nen, cd, cvdThat = null) {
     mdi: dong(ad.mdi),
     mcdxB: dong(mcdx(close, { chuKy: tX.bankerChuKy, goc: tX.bankerGoc, nhay: tX.bankerNhay })),
     mcdxH: dong(mcdx(close, { chuKy: tX.hotChuKy, goc: tX.hotGoc, nhay: tX.hotNhay })),
-    // HOMILY: DE (nen khong rau tu towerc phien truoc den towerc phien nay, do = tien vao), KDJ, TE (7 duong + nen thap), 进出, 彩虹, 通道 BB10, cac nhan
-    hmDE: hmDE.tw.map((v, i) => (v == null || i === 0 || hmDE.tw[i - 1] == null ? null : { time: nen[i].t, open: hmDE.tw[i - 1], high: Math.max(v, hmDE.tw[i - 1]), low: Math.min(v, hmDE.tw[i - 1]), close: v, color: hmDE.len[i] ? HM_DO : HM_XANH, borderColor: hmDE.len[i] ? HM_DO : HM_XANH, wickColor: hmDE.len[i] ? HM_DO : HM_XANH })).filter(Boolean),
     // BANKER RHYTHM: 2 rau doi xung (b / bot1), BridgeT +/- (mau theo tang / giam), cot Buy2 +/-30, nhan Buy1
     bkrTren: dong(bkr.rauTren),
     bkrDuoi: dong(bkr.rauDuoi),
@@ -682,32 +611,6 @@ function tinhChiBaoPhu(nen, cd, cvdThat = null) {
     bkrA: bkr.buyA.map((v, i) => (v > 0 ? { time: nen[i].t, value: 30, color: "rgba(34,197,94,0.6)" } : null)).filter(Boolean),
     bkrAAm: bkr.buyA.map((v, i) => (v > 0 ? { time: nen[i].t, value: -30, color: "rgba(34,197,94,0.6)" } : null)).filter(Boolean),
     bkrB: bkr.buyB.map((v, i) => (v ? { time: nen[i].t, position: "belowBar", shape: "square", color: "#22C55E", text: "" } : null)).filter(Boolean),
-    // LIQUIDITY TRAP RADAR + AVPT (lib/liquidityTrap.js, lib/avpt.js)
-    tvTrapMui: ltr.signals.filter((s) => s.i >= tuTv).map((s) => ({ time: nen[s.i].t, position: s.dir === 1 ? "belowBar" : "aboveBar", shape: s.dir === 1 ? "arrowUp" : "arrowDown", color: s.dir === 1 ? "#A3E635" : TV_DO, text: s.dir === 1 ? "TRAP BUY" : "TRAP SELL" })),
-    tvTrapMuc: mucLenh(ltrCuoi, null, 2),
-    tvAvwap: avp.avwap.map((v, i) => (v == null ? null : { time: nen[i].t, value: v, color: avp.bias[i] === -1 ? TV_DO : TV_XANH })).filter(Boolean),
-    tvBandTren: dong(avp.bandTren),
-    tvBandDuoi: dong(avp.bandDuoi),
-    tvBandDai: nen.map((b, i) => (avp.bandTren[i] == null ? null : { time: b.t, a: avp.bandTren[i], b: avp.bandDuoi[i] })).filter(Boolean),
-    tvAvptMui: avp.signals.filter((s) => s.i >= tuTv).map((s) => ({ time: nen[s.i].t, position: s.dir === 1 ? "belowBar" : "aboveBar", shape: s.dir === 1 ? "arrowUp" : "arrowDown", color: s.dir === 1 ? TV_XANH : TV_DO, text: `${s.dir === 1 ? "BUY" : "SELL"} ${Math.round(s.q)}%` })),
-    tvAvptMuc: mucLenh(avpCuoi, avpCuoi?.iKetThuc ?? null, 3),
-    hmK: dong(hmKDJ.k),
-    hmD: dong(hmKDJ.d),
-    hmJ: dong(hmKDJ.j),
-    hmTEDuong: hmTE.duong.map((d) => d.map((v, i) => (v == null ? null : { time: nen[i].t, value: v, color: i > 0 && d[i - 1] != null && v < d[i - 1] ? HM_XANH : "#D946EF" })).filter(Boolean)),
-    hmTEThap: hmTE.thap.map((v, i) => (v == null || i === 0 || hmTE.thap[i - 1] == null ? null : { time: nen[i].t, open: hmTE.thap[i - 1], high: Math.max(v, hmTE.thap[i - 1]), low: Math.min(v, hmTE.thap[i - 1]), close: v, color: hmTE.len[i] ? "rgba(239,68,68,0.45)" : "rgba(34,197,94,0.45)", borderColor: hmTE.len[i] ? "rgba(239,68,68,0.45)" : "rgba(34,197,94,0.45)", wickColor: hmTE.len[i] ? "rgba(239,68,68,0.45)" : "rgba(34,197,94,0.45)" })).filter(Boolean),
-    hmE8: dong(hmE8),
-    hmE20: dong(hmE20),
-    hmJinChuDai: nen.map((b, i) => (hmE8[i] == null || hmE20[i] == null ? null : { time: b.t, a: hmE8[i], b: hmE20[i] })).filter(Boolean),
-    hmJinChuMui: [...danhDau(jcCat.len, "belowBar", "arrowUp", HM_DO, "Thêm"), ...danhDau(jcCat.xuong, "aboveBar", "arrowDown", HM_XANH, "Thoát")],
-    hmCaiHong: CAI_HONG.flatMap((nhom) => nhom.chuKy.map((n) => ({ mau: nhom.mau, du: dong(ema(close, n)) }))),
-    hmBBTren: dong(hmBB10.tren),
-    hmBBMid: dong(hmBB10.mid),
-    hmBBDuoi: dong(hmBB10.duoi),
-    hmStrongMui: [...danhDau(kdCat.len, "belowBar", "arrowUp", "#3B82F6", "J50"), ...danhDau(kdCat.xuong, "aboveBar", "arrowDown", "#94A3B8", "J50")],
-    hmYeuTheMui: danhDau(yeuThe, "belowBar", "circle", "#06B6D4", "抄底"),
-    hmThaoBanMui: [...danhDau(tbCat.len, "belowBar", "arrowUp", "#FB923C", "买"), ...danhDau(tbCat.xuong, "aboveBar", "arrowDown", "#94A3B8", "卖")],
-    hmTaichiMui: [...danhDau(r20, "belowBar", "circle", "#3B82F6", "T20"), ...danhDau(r80, "aboveBar", "circle", "#FACC15", "T80")],
     vwap: noiNgay ? dong(vwapTrongNgay(nen.map((b) => ({ t: b.t, h: b.h, l: b.l, c: b.c, v: b.v ?? 0 })))) : [],
   };
 }
@@ -743,7 +646,7 @@ const gonSo = (v) => {
 };
 const chuoiThoiGian = (t) => (typeof t === "object" && t ? `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}` : typeof t === "number" ? t : String(t));
 // SO CUA CHI BAO TREN CHU GIAI (03/12/2026, kieu TradingView: di chuot den nen nao hien so chi bao o nen do, khong tro chuot thi hien nen cuoi).
-// s.giaTriChinh / s.giaTriHM / s.giaTriPhu = [{ khoa, sr }] (khoa = khoa chi bao trong menu). Tra ve { khoa: [{ v: chuoi da dinh dang, mau }] }.
+// s.giaTriChinh / s.giaTriCoBan / s.giaTriPhu = [{ khoa, sr }] (khoa = khoa chi bao trong menu). Tra ve { khoa: [{ v: chuoi da dinh dang, mau }] }.
 const MAU_CHINH_CB = { ichimoku: ["tenkan", "kijun", "spanA", "spanB", "chikou"], canBang: ["cb1", "cb2"], ma: ["ma20", "ma50", "ma200"], ema: ["ema9", "ema21"], boll: ["bbTren", "bbMid", "bbDuoi"], vwap: ["vwap"], mlst: ["mlstDuong"], catDuoi: ["catDuoi"] };
 function docGiaTriChiBao(s, p) {
   const kq = {};
@@ -754,7 +657,7 @@ function docGiaTriChiBao(s, p) {
     tCuoi = dsNen.length ? dsNen[dsNen.length - 1].time : null;
     if (tCuoi == null) return kq;
   }
-  const ds = [...(s.giaTriChinh ?? []), ...(s.giaTriHM ?? []), ...(s.giaTriPhu ?? []), ...(s.giaTriCoBan ?? [])];
+  const ds = [...(s.giaTriChinh ?? []), ...(s.giaTriPhu ?? []), ...(s.giaTriCoBan ?? [])];
   for (const { khoa, sr } of ds) {
     try {
       const op = sr.options();
@@ -1034,7 +937,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const khungVeRef = useRef("D");
   const hinhKhungKhacRef = useRef([]); // hinh cua ma nay nhung khong hien o khung hien tai (giu nguyen khi luu)
   const [chonVeMoiKhung, setChonVeMoiKhung] = useState(false); // hinh dang chon co hien o moi khung khong
-  const [nhomDong, setNhomDong] = useState({});
   const [timCB, setTimCB] = useState("");
   const [viTriCB, setViTriCB] = useState({ top: 0, left: 0 });
   const nutCBRef = useRef(null);
@@ -1069,6 +971,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const [thangGia, setThangGia] = useState("thuong"); // thuong | log | pct
   const [loaiNen, setLoaiNen] = useState("nen"); // lib/loaiBieuDo.js, nho theo trinh duyet
   const khuChupRef = useRef(null); // vung bieu do dua vao anh chup
+  const ppDuoiRef = useRef(null); // bang Phuong phap duoi bieu do (man hep)
   const yConTroRef = useRef(null);
   const [thongBaoAnh, setThongBaoAnh] = useState("");
   const [goNhanh, setGoNhanh] = useState(null); // { kieu: "ma" | "khung", dau } - hop go nhanh kieu TradingView
@@ -1237,7 +1140,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const [chonMH, setChonMH] = useState({ khoa: "", idx: 0 });
   const idxMH = chonMH.khoa === khoa ? chonMH.idx : 0; // doi ma / khung -> ve lai mau hinh moi nhat
   const mauHinhVe = bat.mauHinh && idxMH >= 0 && idxMH < dsMauHinh.length ? dsMauHinh[idxMH] : null;
-  const soPhu = (bat.rsi ? 1 : 0) + (bat.macd ? 1 : 0) + (bat.stoch ? 1 : 0) + (bat.mfi ? 1 : 0) + (bat.cvd ? 1 : 0) + (bat.adx ? 1 : 0) + (bat.mcdx ? 1 : 0) + (bat.bkr ? 1 : 0) + (bat.hmDE ? 1 : 0) + (bat.hmKDJ ? 1 : 0) + (bat.dongTien ? 1 : 0) + CO_BAN_PHU.filter((c) => bat[c.khoa]).length;
+  const soPhu = (bat.rsi ? 1 : 0) + (bat.macd ? 1 : 0) + (bat.stoch ? 1 : 0) + (bat.mfi ? 1 : 0) + (bat.cvd ? 1 : 0) + (bat.adx ? 1 : 0) + (bat.mcdx ? 1 : 0) + (bat.bkr ? 1 : 0) + (bat.dongTien ? 1 : 0) + CO_BAN_PHU.filter((c) => bat[c.khoa]).length;
   // Khoa luu hinh ve cua ma + khung hien tai: cap nhat trong effect (khong ghi ref luc render). Dat TRUOC cac effect khoi tao / nap hinh ve nen chay truoc chung trong cung 1 lan cap nhat.
   useEffect(() => {
     khoaVeRef.current = { ma, khoa: `${ma}|${khungTG}` };
@@ -1401,19 +1304,10 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.markersNen = createSeriesMarkers(s.candle, []); // mau hinh NEN NHAT (chip "Mẫu hình nến")
     s.markersBanker = createSeriesMarkers(s.candle, []); // nhan TP / SL cua chi bao Dong tien (Banker Fund Flow) tren bieu do gia
     s.markersSK = createSeriesMarkers(s.candle, []); // diem B (mua phuc hoi) + diem bat day
+    s.markersPP = createSeriesMarkers(s.candle, []); // lenh cua phuong phap dang chon (bang "Phương pháp")
     s.markersST = createSeriesMarkers(s.candle, []); // mui ten doi chieu ML Adaptive SuperTrend
-    s.markersHM = createSeriesMarkers(s.candle, []); // nhan cua bo chi bao Homily (强势信号, 弱势抄底, 操盘王, Taichi, 进出)
-    s.markersTV = createSeriesMarkers(s.candle, []); // nhan Liquidity Trap Radar + AVPT
     s.markersHop = createSeriesMarkers(s.candle, []); // cham "giu" va mui ten pha vo cua hop khoi luong lon
     s.markersDD = createSeriesMarkers(s.candle, []); // nhan gia cao nhat / thap nhat trong khung dang xem
-    s.tv = []; // series cua Liquidity Trap / AVPT tren cua so gia (duong AVWAP, dai, muc lenh) - tao lai moi khi bat / tat
-    s.tvDai = new DaiMay({ mauTren: "rgba(167,139,250,0.12)", mauDuoi: "rgba(167,139,250,0.12)" }); // dai gia tri AVWAP +- sigma
-    s.tvDai.datHien(false);
-    s.candle.attachPrimitive(s.tvDai);
-    s.homily = []; // series cua cac chi bao Homily tren cua so gia (TE, 进出, 彩虹, 通道) - tao lai moi khi bat / tat
-    s.homilyDai = new DaiMay({ mauTren: "rgba(239,68,68,0.14)", mauDuoi: "rgba(34,197,94,0.14)" }); // dai 进出: do khi EMA8 > EMA20 (lam mua), xanh khi nguoc lai
-    s.homilyDai.datHien(false);
-    s.candle.attachPrimitive(s.homilyDai);
     s.mlstDai = new DaiMay({ mauTren: "rgba(34,197,94,0.10)", mauDuoi: "rgba(239,68,68,0.10)" });
     s.mlstDai.datHien(false);
     s.mlstSo = new NhanSo();
@@ -2091,108 +1985,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.vachNgay.datHien(bat.chiaNgay && noiNgay);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bat.ema, bat.boll, bat.vwap, bat.chiaNgay, noiNgay, caiDat.kieu]);
-  // 3b''. HOMILY tren cua so gia (TE, 进出, 彩虹, 通道 + cac nhan): tao lai series moi khi bat / tat hoac doi du lieu.
-  useEffect(() => {
-    const s = veRef.current;
-    if (!s) return;
-    for (const x of s.homily) {
-      try {
-        s.chart.removeSeries(x);
-      } catch {
-        /* da bi go cung bieu do */
-      }
-    }
-    s.homily = [];
-    s.giaTriHM = [];
-    const cp = chiBaoPhu;
-    s.homilyDai.datDuLieu(bat.hmJinChu && cp ? cp.hmJinChuDai : []);
-    s.homilyDai.datHien(!!bat.hmJinChu);
-    if (!cp) {
-      s.markersHM.setMarkers([]);
-      return;
-    }
-    const khongVe = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
-    const duong = (du, mau, rong = 1, them = {}) => {
-      const sr = s.chart.addSeries(LineSeries, { color: mau, lineWidth: rong, ...khongVe, ...them });
-      sr.setData(du);
-      s.homily.push(sr);
-      return sr;
-    };
-    if (bat.hmCaiHong) for (const x of cp.hmCaiHong) duong(x.du, x.mau);
-    if (bat.hmTongDao) {
-      const kDai = kieuNet(caiDat, "hmTongDao", "dai");
-      s.giaTriHM.push(
-        { khoa: "hmTongDao", sr: duong(cp.hmBBTren, kDai.mau, kDai.day, { visible: kDai.hien }) },
-        { khoa: "hmTongDao", sr: duong(cp.hmBBMid, kDai.mau, 1, { lineStyle: LineStyle.Dashed, visible: kDai.hien }) },
-        { khoa: "hmTongDao", sr: duong(cp.hmBBDuoi, kDai.mau, kDai.day, { visible: kDai.hien }) },
-      );
-    }
-    if (bat.hmJinChu) {
-      const kN = kieuNet(caiDat, "hmJinChu", "nhanh"), kC = kieuNet(caiDat, "hmJinChu", "cham");
-      s.giaTriHM.push({ khoa: "hmJinChu", sr: duong(cp.hmE8, kN.mau, kN.day, { visible: kN.hien }) }, { khoa: "hmJinChu", sr: duong(cp.hmE20, kC.mau, kC.day, { visible: kC.hien }) });
-    }
-    if (bat.hmTE) {
-      const thap = s.chart.addSeries(CandlestickSeries, { borderVisible: true, wickVisible: true, ...khongVe });
-      thap.setData(cp.hmTEThap);
-      s.homily.push(thap);
-      cp.hmTEDuong.forEach((d, k) => duong(d, "#D946EF", k === cp.hmTEDuong.length - 1 ? 2 : 1, { lineStyle: k === cp.hmTEDuong.length - 1 ? LineStyle.Solid : LineStyle.Dotted }));
-    }
-    const dau = [];
-    if (bat.hmJinChu) dau.push(...cp.hmJinChuMui);
-    if (bat.hmStrong) dau.push(...cp.hmStrongMui);
-    if (bat.hmYeuThe) dau.push(...cp.hmYeuTheMui);
-    if (bat.hmThaoBan) dau.push(...cp.hmThaoBanMui);
-    if (bat.hmTaichi) dau.push(...cp.hmTaichiMui);
-    dau.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
-    s.markersHM.setMarkers(dau);
-  }, [chiBaoPhu, bat.hmTE, bat.hmJinChu, bat.hmCaiHong, bat.hmTongDao, bat.hmStrong, bat.hmYeuThe, bat.hmThaoBan, bat.hmTaichi, caiDat]);
-  // 3b'''. LIQUIDITY TRAP RADAR + AVPT tren cua so gia: tao lai series moi khi bat / tat hoac doi du lieu.
-  useEffect(() => {
-    const s = veRef.current;
-    if (!s) return;
-    for (const x of s.tv) {
-      try {
-        s.chart.removeSeries(x);
-      } catch {
-        /* da bi go cung bieu do */
-      }
-    }
-    s.tv = [];
-    const cp = chiBaoPhu;
-    s.tvDai.datDuLieu(bat.tvAvpt && cp ? cp.tvBandDai : []);
-    s.tvDai.datHien(!!bat.tvAvpt);
-    if (!cp) {
-      s.markersTV.setMarkers([]);
-      return;
-    }
-    const khongVe = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
-    const duong = (du, mau, rong = 1, them = {}) => {
-      const sr = s.chart.addSeries(LineSeries, { color: mau, lineWidth: rong, ...khongVe, ...them });
-      sr.setData(du);
-      s.tv.push(sr);
-      return sr;
-    };
-    // muc lenh cua tin hieu cuoi: moi muc 1 doan ngang tu nen tin hieu den nen ket thuc / nen cuoi
-    const muc = (m) => {
-      if (!m) return;
-      for (const d of m.ds) duong([{ time: m.tu, value: d.gia }, { time: m.den, value: d.gia }], d.mau, d.ten === "Entry" ? 1 : 1, { lineStyle: d.ten === "SL" ? LineStyle.Solid : LineStyle.Dashed, lastValueVisible: true, title: d.ten });
-    };
-    const dau = [];
-    if (bat.tvTrap) {
-      dau.push(...cp.tvTrapMui);
-      muc(cp.tvTrapMuc);
-    }
-    if (bat.tvAvpt) {
-      const kAv = kieuNet(caiDat, "tvAvpt", "avwap");
-      duong(cp.tvAvwap.map((d) => (d.color === TV_XANH ? { ...d, color: kAv.mau } : d)), kAv.mau, kAv.day, { title: "AVWAP", visible: kAv.hien });
-      duong(cp.tvBandTren, "rgba(167,139,250,0.55)");
-      duong(cp.tvBandDuoi, "rgba(167,139,250,0.55)");
-      dau.push(...cp.tvAvptMui);
-      muc(cp.tvAvptMuc);
-    }
-    dau.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
-    s.markersTV.setMarkers(dau);
-  }, [chiBaoPhu, bat.tvTrap, bat.tvAvpt, caiDat]);
   // 3b'. FOOTPRINT (chi VN30F1M, khung trong ngay): tai /api/footprint khi bat chip, gian nen ra >= 64 px de doc duoc tung muc gia.
   const coFootprint = !!bat.footprint && noiNgay && ma === "VN30F1M";
   useEffect(() => {
@@ -2530,29 +2322,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       vach(sr, 0, "rgba(148,163,184,0.5)");
       createSeriesMarkers(sr, cp.bkrB);
     }
-    if (bat.hmDE) {
-      // HOMILY DE 背离王 (lib/homily.js): nen khong rau tu towerc phien truoc den towerc phien nay; DO = tien vao (towerc >= phien truoc), XANH LA = tien ra; vach 0.
-      const o = cuaSo++;
-      const kUp = kieuNet(caiDat, "hmDE", "len"), kDown = kieuNet(caiDat, "hmDE", "xuong");
-      const sr = s.chart.addSeries(CandlestickSeries, { upColor: kUp.mau, downColor: kDown.mau, borderVisible: false, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, title: "DE (đỏ = tiền vào)" }, o);
-      ghiCua("hmDE", sr);
-      sr.setData(cp.hmDE.map((d) => { const m = d.color === HM_DO ? kUp.mau : kDown.mau; return { ...d, color: m, borderColor: m, wickColor: m }; }));
-      s.phu.push(sr);
-      dsSo.push({ o, sr });
-      sr.createPriceLine({ price: 0, color: "rgba(148,163,184,0.7)", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: "" });
-    }
-    if (bat.hmKDJ) {
-      // KDJ 9,3,3 cua Tongdaxin: J cat len 50 = "强势信号" cua Homily; vach 50 (manh / yeu), 20 / 80.
-      const o = cuaSo++;
-      const kJ = kieuNet(caiDat, "hmKDJ", "j"), kKk = kieuNet(caiDat, "hmKDJ", "k"), kDd = kieuNet(caiDat, "hmKDJ", "d");
-      const sr = dong(kJ.mau, cp.hmJ, o, { title: `J (KDJ ${thamSo(caiDat, "hmKDJ").n}·3·3)`, lineWidth: kJ.day, visible: kJ.hien });
-      ghiCua("hmKDJ", sr);
-      dong(kKk.mau, cp.hmK, o, { title: "K", lineWidth: kKk.day, visible: kKk.hien });
-      dong(kDd.mau, cp.hmD, o, { title: "D", lineWidth: kDd.day, visible: kDd.hien });
-      vach(sr, 50, "rgba(148,163,184,0.7)");
-      vach(sr, 80, "rgba(239,68,68,0.45)");
-      vach(sr, 20, "rgba(34,197,94,0.45)");
-    }
     if (bat.dongTien) {
       // GIONG PINE ([blackcat] L3 Banker Fund Flow): nen mo theo trang thai (xanh / do), vung 10-20 va 80-90 to mau, nen vang "Banker In", nen giua trend va bull/bear,
       // duong trend doi mau, vach cham 80 / 20 / 10 / 90, nhan Banker In / IN / OUT / SI / SO / RL / RS tren cua so nay, nhan TP / SL tren bieu do gia.
@@ -2623,7 +2392,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3.2 : 1));
     s.lopVe?.datCuaSo(cuaSoVe);
     s.giaTriPhu = dsSo.filter((x) => khoaTheoO[x.o]).map((x) => ({ khoa: khoaTheoO[x.o], sr: x.sr }));
-  }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.hmDE, bat.hmKDJ, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, phanKyXa, nen, caiDat, coBan]);
+  }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, phanKyXa, nen, caiDat, coBan]);
 
   // 3d. So chi bao tren chu giai khi KHONG tro chuot = so cua nen cuoi; tinh lai moi khi chi bao / du lieu / cai dat / an hien doi (tro chuot thi crosshair tu cap nhat).
   useEffect(() => {
@@ -2632,6 +2401,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     setGiaTriCB(docGiaTriChiBao(s, null));
   }, [chiBaoPhu, coBan, bat, an, caiDat, nen]);
 
+  // PHUONG PHAP dang chon (components/BangPhuongPhap.js): ve lenh cua rieng no, tam an cac mui ten MUA / B / Đáy cho do roi.
+  const [ppGoc, setPpChon] = useState(null);
+  const pp = ppGoc && ppGoc.ma === ma ? ppGoc : null;
+  const ppVe = !!pp && !noiNgay;
+
   // 4. Vung lenh + diem MUA.
   useEffect(() => {
     const s = veRef.current;
@@ -2639,8 +2413,29 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.daiGia.datDuLieu(catTua != null ? [] : daiTuVung(vung), nen ? nen[nen.length - 1].c : null);
     const ngay = ngayMua ? new Date(ngayMua).toISOString().slice(0, 10) : null;
     const nenMua = nen && ngay && !noiNgay && !(catTua != null && ngay > nen[nen.length - 1].t) ? timNenTruoc(nen, ngay) : null;
-    s.markers.setMarkers(nenMua ? [{ time: nenMua, position: "belowBar", color: mauTheoGiaoDien().xanh, shape: "arrowUp", text: "MUA" }] : []);
-  }, [vung, ngayMua, nen, kieuMau, noiNgay, catTua]);
+    s.markers.setMarkers(nenMua && !ppVe ? [{ time: nenMua, position: "belowBar", color: mauTheoGiaoDien().xanh, shape: "arrowUp", text: "MUA" }] : []);
+  }, [vung, ngayMua, nen, kieuMau, noiNgay, catTua, ppVe]);
+
+  useEffect(() => {
+    const s = veRef.current;
+    if (!s || !s.markersPP) return;
+    if (!nen || !ppVe) return s.markersPP.setMarkers([]);
+    const m = mauTheoGiaoDien();
+    const cuoiTua = catTua != null ? nen[nen.length - 1].t : null;
+    const ds = [];
+    const them = (ngay, kieu) => {
+      if (!ngay || (cuoiTua != null && ngay > cuoiTua)) return;
+      const t = timNenTruoc(nen, ngay);
+      if (t) ds.push({ time: t, ...kieu });
+    };
+    for (const l of pp.lenh) {
+      them(l.mua, { position: "belowBar", color: m.xanh, shape: "arrowUp", text: l.ban ? "" : "Đang giữ" });
+      them(l.ban, { position: "aboveBar", color: l.lai > 0 ? m.xanh : m.do, shape: "arrowDown", text: pctVN(l.lai, 1) });
+    }
+    const thuTu = (t) => (typeof t === "number" ? t : Date.parse(`${t}T00:00:00Z`));
+    ds.sort((a, c) => thuTu(a.time) - thuTu(c.time));
+    s.markersPP.setMarkers(ds);
+  }, [pp, ppVe, nen, kieuMau, catTua]);
 
   // 4'. CAT DUOI 15% (lib/catDuoi.js): chi lenh dang giu, khung Ngay, khong tua lai. Duong bac thang tu phien sau nen mua, keo them 1 phien = muc cho phien toi.
   const catDuoi = useMemo(() => {
@@ -2653,20 +2448,20 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   useEffect(() => {
     const s = veRef.current;
     if (!s) return;
-    const hien = !!catDuoi && bat.catDuoi;
+    const hien = !!catDuoi && bat.catDuoi && !ppVe;
     const du = hien ? catDuoi.diem.map((p) => ({ time: p.t, value: p.v })) : [];
     if (hien && catDuoi.mucToi) du.push({ time: ngayTuongLai(catDuoi.ngayCuoi, 1, false), value: catDuoi.mucToi });
     s.catDuoi.setData(du);
     s.catDuoi.applyOptions({ visible: hien, lastValueVisible: hien && !catDuoi.ban, title: hien && !catDuoi.ban ? "Cắt đuổi" : "" }); // da ban thi bo nhan tren truc gia
     s.markersCD.setMarkers(hien && catDuoi.ban ? [{ time: catDuoi.ban.t, position: "aboveBar", color: MAU_CAT_DUOI, shape: "arrowDown", text: "Cắt đuổi" }] : []);
-  }, [catDuoi, bat.catDuoi]);
+  }, [catDuoi, bat.catDuoi, ppVe]);
 
   // 4a. Diem B (mui ten tim "B") + diem bat day (cham be "Đáy") tren nen gia: moi su kien dat vao nen cung ngay (hoac nen tuan chua ngay do); chi khung Ngay / Tuan.
   const sk = diemSK.ma === ma ? diemSK : null;
   useEffect(() => {
     const s = veRef.current;
     if (!s || !s.markersSK) return;
-    if (!nen || !sk || noiNgay) return s.markersSK.setMarkers([]);
+    if (!nen || !sk || noiNgay || ppVe) return s.markersSK.setMarkers([]);
     const m = mauTheoGiaoDien();
     const ds = [];
     const cuoiTua = catTua != null ? nen[nen.length - 1].t : null;
@@ -2692,7 +2487,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       );
     }
     s.markersSK.setMarkers(nhan);
-  }, [sk, nen, bat.diemB, bat.batDay, noiNgay, kieuMau, ma, catTua]);
+  }, [sk, nen, bat.diemB, bat.batDay, noiNgay, kieuMau, ma, catTua, ppVe]);
 
   // An / khoa tat ca hinh ve (nut mat / o khoa o thanh ben trai)
   useEffect(() => {
@@ -3247,8 +3042,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const mau = alpha < 1 ? hexRgba(x.mau, alpha) : x.mau;
       for (const [id, chiMau] of ids) s[id].applyOptions({ visible: !!bang && x.hien, color: x.daSua || khoa !== "ma" || k !== "ma3" ? mau : mauTheoGiaoDien().ma200, ...(chiMau ? {} : { lineWidth: x.day }), ...goc });
     };
-    // xem Wyckoff dang so do: tam an cac duong khac cho de doc (cai dat cua nguoi dung giu nguyen)
-    const sach = bat.wyckoff && wkSach;
+    // xem Wyckoff dang so do, hoac dang xem lenh cua mot phuong phap: tam an cac duong khac cho de doc (cai dat cua nguoi dung giu nguyen)
+    const sach = (bat.wyckoff && wkSach) || ppVe;
     const ichi = bat.ichimoku && !sach, canB = bat.canBang && !sach, tbinh = bat.ma && !sach;
     dat("ichimoku", "tenkan", ichi, [["tenkan"], ["ttTenkan", 1]]);
     dat("ichimoku", "kijun", ichi, [["kijun"], ["ttKijun", 1]]);
@@ -3262,9 +3057,9 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     dat("ma", "ma1", tbinh, [["ma20"]]);
     dat("ma", "ma2", tbinh, [["ma50"]]);
     dat("ma", "ma3", tbinh, [["ma200"]]);
-    s.daiGia.datHien(bat.vung);
+    s.daiGia.datHien(bat.vung && !ppVe);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bat, caiDat.kieu, wkSach]);
+  }, [bat, caiDat.kieu, wkSach, ppVe]);
 
   function datKhoang(soNen) {
     const s = veRef.current;
@@ -3440,6 +3235,15 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
 
   const chieuNgang = boCucRong || veTrai; // than bieu do chiem het chieu ngang con lai ben canh thanh ve // thanh cong cu ve doc ben trai (may tinh; ca khi xem toan man hinh)
   const benPhai = boCucRong && !toanMH; // o thong tin ma ben phai (man >= 1280px)
+  const coPhuongPhap = boCucRong && !!thongTinMa && !CHI_SO.has(ma); // bang Phuong phap: chi co phieu o trang Bieu do
+  // Man rong: chuyen khung ben phai sang tab Phuong phap. Man hep (khong co khung ben phai): mo bang o duoi bieu do va cuon toi.
+  const [moPPDuoi, setMoPPDuoi] = useState(false);
+  const moPhuongPhap = () => {
+    if (window.matchMedia(toanMH ? "(min-width: 768px)" : "(min-width: 1280px)").matches) return window.dispatchEvent(new Event(SU_KIEN_MO_PHUONG_PHAP));
+    if (toanMH) setToanMH(false);
+    setMoPPDuoi(true);
+    setTimeout(() => ppDuoiRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   // Noi dung O THONG TIN MA: dung chung cho o ben phai (boCucRong) va khung ben phai khi xem toan man hinh.
   const noiDungThongTin = (
     <>
@@ -3488,8 +3292,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     ...TU_VE.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TU_VE, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...CHI_BAO_PHU.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Chỉ báo phụ (cửa sổ riêng)", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...CO_BAN_PHU.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Chỉ báo phụ (cửa sổ riêng)", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
-    ...[...HOMILY_PHU, ...HOMILY_GIA].map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_HOMILY, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
-    ...TV_GIA.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TV, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     { khoa: "mauHinh", nhan: "Mẫu hình giá", mau: "#F6C544", nhom: "Nhận diện tự động", may: "mau-hinh", bam: bamBat("mauHinh") },
     { khoa: "nenNhat", nhan: "Mẫu hình nến", mau: "#38BDF8", nhom: "Nhận diện tự động", may: "mau-hinh-nen", bam: bamBat("nenNhat") },
     { khoa: "phanKy", nhan: CHI_BAO_PK.nhan, mau: CHI_BAO_PK.mau, nhom: "Nhận diện tự động", may: "chip-phanKy", bam: () => setBat((b) => ({ ...b, phanKy: !b.phanKy, rsi: !b.phanKy ? true : b.rsi })) },
@@ -3592,10 +3394,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const timMenu = timCB.trim().toLowerCase();
   const dsTim = dsMenu.filter((x) => x.nhan.toLowerCase().includes(timMenu));
   const thuTuDau = (x) => (MENU_DAU.includes(x.khoa) ? MENU_DAU.indexOf(x.khoa) : MENU_DAU.length);
-  const cotHeThong = dsTim.filter((x) => !MENU_CO_BAN.includes(x.khoa) && !MENU_THEM.includes(x.khoa)).sort((a, b) => thuTuDau(a) - thuTuDau(b));
+  const cotHeThong = dsTim.filter((x) => !MENU_CO_BAN.includes(x.khoa)).sort((a, b) => thuTuDau(a) - thuTuDau(b));
   const cotCoBan = dsTim.filter((x) => MENU_CO_BAN.includes(x.khoa));
-  const dsThem = dsTim.filter((x) => MENU_THEM.includes(x.khoa));
-  const moThem = !!timMenu || (nhomDong.them ?? dsThem.some((x) => x.bat));
   const dongMenu = (x, i, ds) => (
     <div key={x.khoa} className="flex items-center gap-1 min-h-9 rounded-lg pr-2 hover:bg-[color:var(--hover-nhe)]" style={i > 0 && ds[i - 1].nhom !== x.nhom ? { borderTop: `1px solid ${VIEN}`, borderRadius: 0 } : undefined}>
       <span className="w-6 shrink-0 flex justify-center">
@@ -3682,6 +3482,19 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
             ))}
           </form>
         )}
+        {coPhuongPhap && (
+          <span className="inline-flex items-center">
+            <button type="button" onClick={moPhuongPhap} data-may="nut-phuong-phap" title="Các phương pháp mô phỏng trên mã này" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: pp ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
+              <Target size={16} strokeWidth={2} />
+              <span className={pp ? "" : "hidden lg:inline"}>{pp ? pp.ten : "Phương pháp"}</span>
+            </button>
+            {pp && (
+              <button type="button" onClick={() => setPpChon(null)} aria-label="Bỏ vẽ lệnh của phương pháp" title="Bỏ vẽ lệnh của phương pháp" className="h-8 w-6 rounded-md cursor-pointer inline-flex items-center justify-center hover:bg-[color:var(--hover-nhe)]" style={{ color: MUTED }}>
+                <X size={13} strokeWidth={2} />
+              </button>
+            )}
+          </span>
+        )}
         {!toanMH && !boCucRong && (
           <button type="button" onClick={() => setMoVe((v) => !v)} aria-expanded={moVe || congCu != null} className="md:hidden h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5" style={{ background: moVe || congCu != null ? "rgba(108,92,231,0.22)" : undefined, color: moVe || congCu != null ? TEXT : "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
             <PenLine size={15} strokeWidth={2} /> Công cụ vẽ
@@ -3727,15 +3540,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
               {cotMenu("Của CloudStock", cotHeThong)}
               {cotMenu("Cơ bản", cotCoBan)}
             </div>
-            {dsThem.length > 0 && (
-              <div className="mt-2 border-t pt-1" style={{ borderColor: VIEN }}>
-                <button type="button" onClick={() => setNhomDong((c) => ({ ...c, them: !moThem }))} aria-expanded={moThem} className="w-full flex items-center gap-1 h-8 pl-1 rounded-lg text-[12px] font-semibold cursor-pointer text-left hover:bg-[color:var(--hover-nhe)]" style={{ color: MUTED }}>
-                  <ChevronDown size={14} strokeWidth={2.5} style={{ transform: moThem ? undefined : "rotate(-90deg)", transition: "transform .15s" }} />
-                  Tham khảo thêm, chưa thấy lợi thế ({dsThem.length})
-                </button>
-                {moThem && <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 items-start">{[0, 1].map((k) => <div key={k} className="min-w-0">{dsThem.filter((_, i) => (i < Math.ceil(dsThem.length / 2)) === (k === 0)).map((x) => dongMenu(x, 0, []))}</div>)}</div>}
-              </div>
-            )}
           </div>
         </div>,
         document.body
@@ -4253,19 +4057,28 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       </div>
       {benPhai && (
         <aside className="hidden xl:flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto border-l p-3" style={{ borderColor: VIEN, height: chieuCaoTong }} aria-label="Thông tin mã">
-          <PanelBenPhaiBieuDo ma={ma}>{noiDungThongTin}</PanelBenPhaiBieuDo>
+          <PanelBenPhaiBieuDo ma={ma} ppChon={pp} onChonPP={coPhuongPhap ? setPpChon : null}>{noiDungThongTin}</PanelBenPhaiBieuDo>
         </aside>
       )}
       {toanMH && (
         <aside className="hidden md:flex w-[300px] shrink-0 flex-col gap-3 overflow-y-auto border-l p-3" style={{ borderColor: VIEN }} aria-label="Thông tin mã">
-          <PanelBenPhaiBieuDo ma={ma} phongTo>{noiDungThongTin}</PanelBenPhaiBieuDo>
+          <PanelBenPhaiBieuDo ma={ma} phongTo ppChon={pp} onChonPP={coPhuongPhap ? setPpChon : null}>{noiDungThongTin}</PanelBenPhaiBieuDo>
           <p className="text-[11px] leading-relaxed" style={{ color: MUTED }}>Esc: thu nhỏ. Chỉ để tham khảo, không phải khuyến nghị mua bán.</p>
         </aside>
       )}
       </div>
       <ThanhDuoi khoang={noiNgay ? khoangNoiNgay(khungTG) : KHOANG} onKhoang={datKhoang} onDenNgay={denNgay} thangGia={thangGia} onThang={setThangGia} onTuDong={() => veRef.current?.chart.priceScale("right").applyOptions({ autoScale: true })} />
+      {coPhuongPhap && !toanMH && moPPDuoi && (
+        <div ref={ppDuoiRef} className="xl:hidden px-3 py-3 border-t" style={{ borderColor: VIEN }}>
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-[14px] font-bold" style={{ color: TEXT }}>Phương pháp</h2>
+            <button type="button" onClick={() => setMoPPDuoi(false)} className="text-[12px] cursor-pointer" style={{ color: MUTED }}>Đóng</button>
+          </div>
+          <BangPhuongPhap ma={ma} chon={pp?.khoa ?? null} onChon={setPpChon} />
+        </div>
+      )}
 
-      {bat.catDuoi && catDuoi && !toanMH && (
+      {bat.catDuoi && catDuoi && !toanMH && !ppVe && (
         <div className="px-3 py-2 border-t text-[12px] leading-relaxed space-y-0.5" style={{ borderColor: VIEN, color: MUTED, fontFamily: "'Open Sans', sans-serif" }} data-may="ghi-chu-cat-duoi">
           <p style={{ color: TEXT }}>
             <b style={{ color: MAU_CAT_DUOI }}>Cắt đuổi {CAT_DUOI_PCT}%: </b>

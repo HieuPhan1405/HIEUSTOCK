@@ -17,7 +17,7 @@ ok("ngoai khoang bi ep ve khoang: RSI 5000 -> 200, 0 -> 2", thamSo(datThamSo(nul
 ok("so thap phan dau phay: Bollinger 2,5 -> 2.5", thamSo(datThamSo(null, "boll", "k", "2,5"), "boll").k === 2.5);
 ok("so nguyen lam tron: 13,7 -> 14", lamSachThamSo(DINH_NGHIA.rsi.thamSo[0], "13,7") === 14);
 ok("chuoi rac -> mac dinh", lamSachThamSo(DINH_NGHIA.rsi.thamSo[0], "abc") === 14 && lamSachThamSo(DINH_NGHIA.rsi.thamSo[0], "") === 14);
-ok("lua chon AVPT: gia tri la -> Balanced", thamSo(datThamSo(null, "tvAvpt", "profile", "Xyz"), "tvAvpt").profile === "Balanced" && thamSo(datThamSo(null, "tvAvpt", "profile", "Shallow"), "tvAvpt").profile === "Shallow");
+ok("lua chon: gia tri la -> mac dinh", thamSo(datThamSo(null, "duPhong", "so", "Xyz"), "duPhong").so === "10" && thamSo(datThamSo(null, "duPhong", "so", "30"), "duPhong").so === "30");
 ok("khoa khong ton tai khong gay loi", Object.keys(thamSo(null, "khongCo")).length === 0 && datThamSo(null, "khongCo", "x", 1) != null);
 
 const cd2 = datKieu(null, "ma", "ma1", { mau: "#112233", day: 3, hien: false });
