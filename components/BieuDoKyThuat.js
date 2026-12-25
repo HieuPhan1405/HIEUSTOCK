@@ -10,6 +10,7 @@ import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuong
 import { ema, emaChuoi, wma, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
 import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
 import { bankerRhythm } from "@/lib/bankerRhythm";
+import { CO_BAN_GIA, CO_BAN_PHU, tinhCoBan } from "@/lib/chiBaoCoBan";
 import { thamSo, kieuNet, hexRgba, nhanDong, docLuuTru, ghiLuuTru, CO_CAI_DAT, datThamSo, SONG_NHO, SONG_LON } from "@/lib/caiDatChiBao";
 import CaiDatChiBao from "@/components/CaiDatChiBao";
 import { liquidityTrap } from "@/lib/liquidityTrap";
@@ -270,7 +271,7 @@ const SO_NEN_DANH_DAU_HM = 300; // chi gan nhan tren ~300 nen cuoi cho do roi
 const CHI_BAO_PK = { khoa: "phanKy", nhan: "RSI phân kỳ", mau: "#34D399" };
 // BANG CHI BAO HAI COT (24/12/2026, Hieu: "cach trinh bay bang chi bao web kia hay, hoc theo"): cot trai = lop rieng cua CloudStock, cot phai = chi bao co ban,
 // nhom chi de tham khao (dong tien, Homily, TradingView) gap lai phia duoi. Moi dong: gach mau, ten, cong tac gat; dang bat va co thong so thi co nut cai dat.
-const MENU_CO_BAN = ["ichimoku", "ma", "ema", "boll", "vwap", "chiaNgay", "footprint", "mlst", "rsi", "macd", "stoch", "mfi", "cvd", "adx"];
+const MENU_CO_BAN = ["ichimoku", "ma", "ema", "boll", "vwap", "chiaNgay", "footprint", "mlst", "rsi", "macd", "stoch", "mfi", "cvd", "adx", ...[...CO_BAN_GIA, ...CO_BAN_PHU].map((c) => c.khoa)];
 const MENU_THEM = ["mcdx", "bkr", "dongTien", ...HOMILY_GIA.map((c) => c.khoa), ...HOMILY_PHU.map((c) => c.khoa), ...TV_GIA.map((c) => c.khoa)];
 const MENU_DAU = ["vung", "catDuoi", "diemB", "batDay", "canBang"]; // len dau cot trai, theo thu tu nay
 const SO_PK_HIEN = 8; // chi ve SO_PK_HIEN phan ky gan nhat moi loai (tranh roi bieu do)
@@ -734,6 +735,12 @@ function timNenTruoc(nen, ngay) {
   return kq;
 }
 
+// so lon (CVD, OBV): k = nghin, tr = trieu, ty = ty
+const gonSo = (v) => {
+  const a = Math.abs(v);
+  const d = (x) => String(Math.round(x * 100) / 100).replace(".", ",");
+  return a >= 1e9 ? `${d(v / 1e9)} tỷ` : a >= 1e6 ? `${d(v / 1e6)} tr` : a >= 1e3 ? `${d(v / 1e3)}k` : d(v);
+};
 const chuoiThoiGian = (t) => (typeof t === "object" && t ? `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}` : typeof t === "number" ? t : String(t));
 // SO CUA CHI BAO TREN CHU GIAI (03/12/2026, kieu TradingView: di chuot den nen nao hien so chi bao o nen do, khong tro chuot thi hien nen cuoi).
 // s.giaTriChinh / s.giaTriHM / s.giaTriPhu = [{ khoa, sr }] (khoa = khoa chi bao trong menu). Tra ve { khoa: [{ v: chuoi da dinh dang, mau }] }.
@@ -747,7 +754,7 @@ function docGiaTriChiBao(s, p) {
     tCuoi = dsNen.length ? dsNen[dsNen.length - 1].time : null;
     if (tCuoi == null) return kq;
   }
-  const ds = [...(s.giaTriChinh ?? []), ...(s.giaTriHM ?? []), ...(s.giaTriPhu ?? [])];
+  const ds = [...(s.giaTriChinh ?? []), ...(s.giaTriHM ?? []), ...(s.giaTriPhu ?? []), ...(s.giaTriCoBan ?? [])];
   for (const { khoa, sr } of ds) {
     try {
       const op = sr.options();
@@ -765,7 +772,7 @@ function docGiaTriChiBao(s, p) {
       }
       const v = d ? (d.value ?? d.close) : null;
       if (v == null || !Number.isFinite(v)) continue;
-      const mau = d.color && d.color !== "transparent" ? d.color : (op.color ?? op.upColor ?? "#94A3B8");
+      const mau = d.color && d.color !== "transparent" && d.color !== "rgba(0,0,0,0)" ? d.color : (op.color ?? op.upColor ?? "#94A3B8");
       // so kieu Viet Nam (27,85) nhu truc gia; series co dinh dang rieng (CVD: k / tr / ty) thi dung dinh dang do
       const chuoi = op.priceFormat?.type === "custom" && typeof op.priceFormat.formatter === "function" ? op.priceFormat.formatter(v) : soVN(v, 2, true);
       (kq[khoa] ??= []).push({ v: chuoi, mau });
@@ -1193,6 +1200,14 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const cvdThat = cvdThatCan && cvdThatTai && cvdThatTai.khoa === `${ma}|${khungTG}` ? cvdThatTai : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- caiDat.thamSo chi doi qua khoaThamSo
   const chiBaoPhu = useMemo(() => (nen && nen.length >= 30 ? tinhChiBaoPhu(nen, caiDat, cvdThat) : null), [nen, khoaThamSo, cvdThat]);
+  // BO CHI BAO CO BAN: chi tinh nhung cai dang bat
+  const khoaCoBan = [...CO_BAN_GIA, ...CO_BAN_PHU].filter((c) => bat[c.khoa]).map((c) => c.khoa).join();
+  const coBan = useMemo(() => {
+    if (!nen || nen.length < 2 || !khoaCoBan) return {};
+    const bars = nen.map((b) => ({ h: b.h, l: b.l, c: b.c, v: b.v ?? 0 }));
+    return Object.fromEntries(khoaCoBan.split(",").map((k) => [k, tinhCoBan(k, bars, thamSo(caiDat, k))]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- caiDat.thamSo chi doi qua khoaThamSo
+  }, [nen, khoaCoBan, khoaThamSo]);
   const phanKy = useMemo(() => {
     if (!nen || nen.length < 60) return [];
     return phanKyRSI(nen.map((b) => ({ h: b.h, l: b.l, c: b.c })), rsi(nen.map((b) => b.c), 14), { k: 2 });
@@ -1222,7 +1237,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const [chonMH, setChonMH] = useState({ khoa: "", idx: 0 });
   const idxMH = chonMH.khoa === khoa ? chonMH.idx : 0; // doi ma / khung -> ve lai mau hinh moi nhat
   const mauHinhVe = bat.mauHinh && idxMH >= 0 && idxMH < dsMauHinh.length ? dsMauHinh[idxMH] : null;
-  const soPhu = (bat.rsi ? 1 : 0) + (bat.macd ? 1 : 0) + (bat.stoch ? 1 : 0) + (bat.mfi ? 1 : 0) + (bat.cvd ? 1 : 0) + (bat.adx ? 1 : 0) + (bat.mcdx ? 1 : 0) + (bat.bkr ? 1 : 0) + (bat.hmDE ? 1 : 0) + (bat.hmKDJ ? 1 : 0) + (bat.dongTien ? 1 : 0);
+  const soPhu = (bat.rsi ? 1 : 0) + (bat.macd ? 1 : 0) + (bat.stoch ? 1 : 0) + (bat.mfi ? 1 : 0) + (bat.cvd ? 1 : 0) + (bat.adx ? 1 : 0) + (bat.mcdx ? 1 : 0) + (bat.bkr ? 1 : 0) + (bat.hmDE ? 1 : 0) + (bat.hmKDJ ? 1 : 0) + (bat.dongTien ? 1 : 0) + CO_BAN_PHU.filter((c) => bat[c.khoa]).length;
   // Khoa luu hinh ve cua ma + khung hien tai: cap nhat trong effect (khong ghi ref luc render). Dat TRUOC cac effect khoi tao / nap hinh ve nen chay truoc chung trong cung 1 lan cap nhat.
   useEffect(() => {
     khoaVeRef.current = { ma, khoa: `${ma}|${khungTG}` };
@@ -1307,7 +1322,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       rightPriceScale: { borderColor: m.vien, scaleMargins: { top: 0.06, bottom: 0.22 } },
       timeScale: { borderColor: m.vien, rightOffset: 4, minBarSpacing: 0.3 }, // 0.3: thu nho duoc de thay ca ~12 nam nen tuan / ~4 nam nen ngay
       // Gia kieu Viet Nam tren truc gia / nhan gia (25,50 thay vi 25.50).
-      localization: { locale: "vi-VN", priceFormatter: (p) => soVN(p, 2, true), percentageFormatter: (p) => `${p > 0 ? "+" : ""}${soVN(p, 2, true)}%` },
+      localization: { locale: "vi-VN", priceFormatter: (p) => (Math.abs(p) >= 1e5 ? gonSo(p) : soVN(p, 2, true)), percentageFormatter: (p) => `${p > 0 ? "+" : ""}${soVN(p, 2, true)}%` },
     });
     // Series AN (gia dong cua) tao DAU TIEN: lam goc cho thang % (xem effect THANG GIA).
     const goc = chart.addSeries(LineSeries, { visible: false, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
@@ -1361,6 +1376,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       vwap: dong(MAU_VWAP, 2, { visible: false }),
       mlstDuong: dong(MLST_LEN, 2, { visible: false }),
       catDuoi: dong(MAU_CAT_DUOI, 2, { visible: false, lineType: LineType.WithSteps, lastValueVisible: true, title: "Cắt đuổi" }),
+      coBan: [], // series cua bo chi bao co ban tren cua so gia (lib/chiBaoCoBan.js) - tao lai moi khi bat / tat
+      giaTriCoBan: [],
       phu: [], // series cua cac chi bao phu (RSI / MACD / Stochastic) dang ve o cua so rieng - tao lai moi khi bat / tat
       vol: chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false }),
       candle: chart.addSeries(CandlestickSeries, {
@@ -2286,6 +2303,49 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     };
   }, [nen, chiBao, catTua, khoa, kieuMau, loaiNen]);
 
+  // 3b'. BO CHI BAO CO BAN tren cua so gia (SuperTrend, Parabolic SAR, Donchian, Keltner): tao lai series moi khi bat / tat hoac doi du lieu / cai dat.
+  useEffect(() => {
+    const s = veRef.current;
+    if (!s) return;
+    for (const x of s.coBan) {
+      try {
+        s.chart.removeSeries(x);
+      } catch {
+        /* da bi go cung bieu do */
+      }
+    }
+    s.coBan = [];
+    s.giaTriCoBan = [];
+    if (!nen) return;
+    for (const { khoa: k } of CO_BAN_GIA) {
+      for (const d of coBan[k]?.duong ?? []) {
+        const kieu = kieuNet(caiDat, k, d.net);
+        const kieuGiam = d.netGiam ? kieuNet(caiDat, k, d.netGiam) : null;
+        const sr = s.chart.addSeries(LineSeries, {
+          color: kieu.mau,
+          lineWidth: kieu.day,
+          visible: kieu.hien,
+          lastValueVisible: false,
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+          ...(d.cham ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1 + kieu.day * 0.6 } : {}),
+        });
+        sr.setData(
+          nen.map((b, i) => {
+            const v = d.so[i];
+            if (v == null) return { time: b.t };
+            if (!d.tang) return { time: b.t, value: v };
+            // duong 2 mau: doan noi 2 nen lay mau cua nen truoc, nen ngay truoc luc doi chieu de trong suot (khong ve doan nhay)
+            const doiSau = d.tang[i + 1] != null && d.tang[i + 1] !== d.tang[i];
+            return { time: b.t, value: v, color: doiSau ? "rgba(0,0,0,0)" : d.tang[i] ? kieu.mau : kieuGiam.mau };
+          }),
+        );
+        s.coBan.push(sr);
+        s.giaTriCoBan.push({ khoa: k, sr });
+      }
+    }
+  }, [coBan, nen, caiDat]);
+
   // 3c. Chi bao phu o CUA SO RIENG (RSI / MACD / Stochastic): tao lai cac series moi khi bat / tat hoac doi du lieu.
   useEffect(() => {
     const s = veRef.current;
@@ -2414,11 +2474,6 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const ngayCuoiKey = Math.floor((nen[nen.length - 1].t + 7 * 3600) / 86400);
       const maxKey = cvdThat ? Math.max(...cvdThat.ngay) : null;
       const tieuDeCvd = !cvdThat ? nhanDong("cvd", caiDat, "CVD (ước lượng)") : cvdThat.ngay.has(ngayCuoiKey) ? "CVD (tick thật; phiên chưa có tick dùng ước lượng)" : `CVD (ước lượng; tick thật chỉ đến ${new Date(maxKey * 86400e3).toISOString().slice(8, 10)}/${new Date(maxKey * 86400e3).toISOString().slice(5, 7)})`;
-      const gonSo = (v) => {
-        const a = Math.abs(v);
-        const d = (x) => String(Math.round(x * 100) / 100).replace(".", ",");
-        return a >= 1e9 ? `${d(v / 1e9)} tỷ` : a >= 1e6 ? `${d(v / 1e6)} tr` : a >= 1e3 ? `${d(v / 1e3)}k` : d(v);
-      };
       const dinhDang = { priceFormat: { type: "custom", minMove: 1, formatter: gonSo } }; // truc / nhan gia gon: k = nghin, tr = trieu, ty = ty (co phieu / hop dong)
       const sr = dong(kC.mau, cp.cvd, o, { title: tieuDeCvd, lineWidth: kC.day, visible: kC.hien, ...dinhDang });
       ghiCua("cvd", sr);
@@ -2541,19 +2596,41 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     } else {
       s.markersBanker.setMarkers([]);
     }
+    // BO CHI BAO CO BAN o cua so rieng (Stochastic RSI, CCI, Williams %R, ROC, ATR, OBV, CMF)
+    for (const c of CO_BAN_PHU) {
+      const kq = coBan[c.khoa];
+      if (!kq) continue;
+      const o = cuaSo++;
+      const them = {
+        ...(kq.khoang ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: kq.khoang[0], maxValue: kq.khoang[1] } }) } : {}),
+        ...(kq.khoiLuong ? { priceFormat: { type: "custom", minMove: 1, formatter: gonSo } } : {}),
+      };
+      let chinh = null;
+      for (const d of kq.duong) {
+        const kieu = kieuNet(caiDat, c.khoa, d.net);
+        const du = [];
+        d.so.forEach((v, i) => {
+          if (v != null && nen?.[i]) du.push({ time: nen[i].t, value: v });
+        });
+        const sr = dong(kieu.mau, du, o, { lineWidth: kieu.day, visible: kieu.hien, ...(chinh ? {} : { title: nhanDong(c.khoa, caiDat, c.nhan) }), ...them });
+        chinh ??= sr;
+      }
+      ghiCua(c.khoa, chinh);
+      for (const g of kq.vach ?? []) vach(chinh, g, "rgba(148,163,184,0.55)");
+    }
     // cua so gia lon hon cac cua so chi bao
     const panes = s.chart.panes();
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3.2 : 1));
     s.lopVe?.datCuaSo(cuaSoVe);
     s.giaTriPhu = dsSo.filter((x) => khoaTheoO[x.o]).map((x) => ({ khoa: khoaTheoO[x.o], sr: x.sr }));
-  }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.hmDE, bat.hmKDJ, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, phanKyXa, nen, caiDat]);
+  }, [bat.rsi, bat.macd, bat.stoch, bat.mfi, bat.cvd, cvdThat, bat.adx, bat.mcdx, bat.bkr, bat.hmDE, bat.hmKDJ, bat.dongTien, bat.phanKy, chiBaoPhu, phanKy, phanKySom, phanKyXa, nen, caiDat, coBan]);
 
   // 3d. So chi bao tren chu giai khi KHONG tro chuot = so cua nen cuoi; tinh lai moi khi chi bao / du lieu / cai dat / an hien doi (tro chuot thi crosshair tu cap nhat).
   useEffect(() => {
     const s = veRef.current;
     if (!s || dangTroRef.current) return;
     setGiaTriCB(docGiaTriChiBao(s, null));
-  }, [chiBaoPhu, bat, an, caiDat, nen]);
+  }, [chiBaoPhu, coBan, bat, an, caiDat, nen]);
 
   // 4. Vung lenh + diem MUA.
   useEffect(() => {
@@ -3407,8 +3484,10 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     catDuoi && { khoa: "catDuoi", nhan: `Cắt đuổi ${CAT_DUOI_PCT}%`, mau: MAU_CAT_DUOI, nhom: "Tín hiệu hệ thống", may: "chip-catDuoi", bam: bamBat("catDuoi") },
     !noiNgay && sk && sk.b.length > 0 && { khoa: "diemB", nhan: `Điểm B (${sk.b.length})`, mau: "var(--diem-b)", nhom: "Tín hiệu hệ thống", may: "chip-diemB", bam: bamBat("diemB") },
     !noiNgay && sk && sk.batDay.length > 0 && { khoa: "batDay", nhan: `Bắt đáy (${sk.batDay.length})`, mau: "var(--diem-day)", nhom: "Tín hiệu hệ thống", may: "chip-batDay", bam: bamBat("batDay") },
+    ...CO_BAN_GIA.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Lớp trên biểu đồ giá", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...TU_VE.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TU_VE, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...CHI_BAO_PHU.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Chỉ báo phụ (cửa sổ riêng)", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
+    ...CO_BAN_PHU.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: "Chỉ báo phụ (cửa sổ riêng)", may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...[...HOMILY_PHU, ...HOMILY_GIA].map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_HOMILY, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     ...TV_GIA.map((c) => ({ khoa: c.khoa, nhan: c.nhan, mau: c.mau, nhom: NHOM_TV, may: `chip-${c.khoa}`, bam: bamBat(c.khoa) })),
     { khoa: "mauHinh", nhan: "Mẫu hình giá", mau: "#F6C544", nhom: "Nhận diện tự động", may: "mau-hinh", bam: bamBat("mauHinh") },
@@ -4271,7 +4350,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         <p style={{ color: MUTED }}>
         {bat.duPhong && <>Dự phóng {soDP} nến: hai đường nét đứt cho biết nếu giá tăng (hoặc giảm) thì đến từng phiên thường ở đâu, tính từ mọi đoạn quá khứ của mã đang xem; vùng mờ là khoảng giá đóng cửa đã rơi vào khoảng {tiLeVungDuPhong(khungTG, soDP)} lần khi kiểm trên quá khứ. {tlDP ? "Phần trăm là tỷ lệ tăng / giảm đo trên quá khứ của gần 390 mã, không tính riêng cho mã đang xem (phần còn lại là đứng giá)." : "Khung phút / giờ chưa đủ dữ liệu dài nên không ghi phần trăm."} Không biết trước kịch bản nào xảy ra. </>}
         Giá đã điều chỉnh cổ tức/thưởng cổ phiếu (giống dữ liệu AmiBroker), khối lượng khớp lệnh; chỉ báo tính giống hệ thống tín hiệu (Ichimoku 9-17-33, mây dịch 26
-        phiên, đường cân bằng dài hạn 65/129); EMA, Bollinger, RSI, MACD, Stochastic là chỉ báo tham khảo thông dụng. RSI phân kỳ (PK↑ đáy sau thấp hơn nhưng RSI cao hơn; PK↓ đỉnh sau cao hơn nhưng RSI thấp hơn) chỉ xác nhận sau 2 nến (màu xanh / đỏ); nét đứt MÀU VÀNG PK↑? / PK↓? là phân kỳ SỚM: ít điều kiện hơn (RSI chỉ cần cao hơn đáy trước, không cần ≤ 40) hoặc đáy / đỉnh mới chưa đủ 2 nến xác nhận, dễ báo sai hơn. Nét đứt dài MÀU XANH DA TRỜI PK↑ xa / PK↓ xa là phân kỳ XA: so với đáy / đỉnh cách 15–60 nến chứ không chỉ cái sát trước, nên bắt được ca có một đáy / đỉnh nhỏ nằm giữa (cần giá chênh ≥ 2% và RSI chênh ≥ 3 điểm). Cả ba chỉ là điều kiện tham khảo, không phải tín hiệu mua bán: thống kê 390 mã cho thấy không có lợi thế riêng lẻ rõ rệt (phân kỳ xa nghiêng nhẹ đúng chiều nhưng chưa đủ ý nghĩa thống kê). Volume Profile là ước lượng: khối lượng mỗi nến chia đều theo khoảng giá của nến đó (dùng nến 1 giờ khi có, từ khoảng 10/2023; trước đó dùng nến của biểu đồ), không phải dữ liệu khớp lệnh theo từng mức giá. Hỗ trợ / Kháng cự (KL) là các vùng giá có khối lượng giao dịch lớn trong khoảng 6 tháng gần nhất (nét đậm = vùng lớn), chỉ để tham khảo: kiểm tra lịch sử cho thấy giá giữ được ở các mức này khoảng một nửa số lần. Hình vẽ lưu trên trình duyệt này theo từng mã và khung thời gian. Trong phiên, nến hôm nay cập nhật theo giá khớp thực tế, web tự làm mới mỗi 30 giây, không dùng để đặt lệnh khớp từng giây.
+        phiên, đường cân bằng dài hạn 65/129); EMA, Bollinger, SuperTrend, Parabolic SAR, Donchian, Keltner, RSI, MACD, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, ATR, OBV, CMF là chỉ báo tham khảo thông dụng (các chỉ báo từ SuperTrend đến Keltner và từ Stochastic RSI đến CMF dùng thông số mặc định của TradingView). RSI phân kỳ (PK↑ đáy sau thấp hơn nhưng RSI cao hơn; PK↓ đỉnh sau cao hơn nhưng RSI thấp hơn) chỉ xác nhận sau 2 nến (màu xanh / đỏ); nét đứt MÀU VÀNG PK↑? / PK↓? là phân kỳ SỚM: ít điều kiện hơn (RSI chỉ cần cao hơn đáy trước, không cần ≤ 40) hoặc đáy / đỉnh mới chưa đủ 2 nến xác nhận, dễ báo sai hơn. Nét đứt dài MÀU XANH DA TRỜI PK↑ xa / PK↓ xa là phân kỳ XA: so với đáy / đỉnh cách 15–60 nến chứ không chỉ cái sát trước, nên bắt được ca có một đáy / đỉnh nhỏ nằm giữa (cần giá chênh ≥ 2% và RSI chênh ≥ 3 điểm). Cả ba chỉ là điều kiện tham khảo, không phải tín hiệu mua bán: thống kê 390 mã cho thấy không có lợi thế riêng lẻ rõ rệt (phân kỳ xa nghiêng nhẹ đúng chiều nhưng chưa đủ ý nghĩa thống kê). Volume Profile là ước lượng: khối lượng mỗi nến chia đều theo khoảng giá của nến đó (dùng nến 1 giờ khi có, từ khoảng 10/2023; trước đó dùng nến của biểu đồ), không phải dữ liệu khớp lệnh theo từng mức giá. Hỗ trợ / Kháng cự (KL) là các vùng giá có khối lượng giao dịch lớn trong khoảng 6 tháng gần nhất (nét đậm = vùng lớn), chỉ để tham khảo: kiểm tra lịch sử cho thấy giá giữ được ở các mức này khoảng một nửa số lần. Hình vẽ lưu trên trình duyệt này theo từng mã và khung thời gian. Trong phiên, nến hôm nay cập nhật theo giá khớp thực tế, web tự làm mới mỗi 30 giây, không dùng để đặt lệnh khớp từng giây.
         </p>
       </GiaiThichThem>
       </div>
