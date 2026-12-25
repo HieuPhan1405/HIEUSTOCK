@@ -8,15 +8,18 @@ import ChonChiSo from "@/components/ChonChiSo";
 import XemNhanhDanhSach from "@/components/XemNhanhDanhSach";
 import { tinhVungLenh } from "@/components/dungChung";
 import { tenCongTy } from "@/lib/tenMa";
-import { taoMeta } from "@/lib/seo";
+import { taoMeta, TEN_WEB } from "@/lib/seo";
+import GiuTieuDe from "@/components/GiuTieuDe";
 
 export const dynamic = "force-dynamic";
 const maTuTham = (tham) => String(Array.isArray(tham?.ma) ? tham.ma[0] : tham?.ma || "VNINDEX").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "VNINDEX";
 
+const tieuDeTrang = (ma) => `Biểu đồ đa khung ${ma}`;
+
 export async function generateMetadata({ searchParams }) {
   const ma = maTuTham(await searchParams);
   return taoMeta({
-    tieuDe: `Biểu đồ đa khung ${ma}`,
+    tieuDe: tieuDeTrang(ma),
     moTa: `Xem ${ma} ở nhiều khung thời gian (tháng, tuần, ngày, 1 giờ, 15 phút, 5 phút) trên cùng một màn hình.`,
     duongDan: `/bieu-do/da-khung?ma=${ma}`,
   });
@@ -43,6 +46,7 @@ export default async function TrangDaKhung({ searchParams }) {
 
   return (
     <div className="px-3 sm:px-4 py-3" style={{ color: TEXT }}>
+      <GiuTieuDe tieuDe={`${tieuDeTrang(ma)} | ${TEN_WEB}`} />
       <h1 className="sr-only">Biểu đồ đa khung {ma}</h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
         <OTimMaDaKhung ma={ma} />

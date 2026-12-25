@@ -14,16 +14,21 @@ import { laChiSoNganh, CHI_SO_CHINH_THUC } from "@/lib/chiSoNhom";
 import { NGANH_NHAN } from "@/lib/nganh";
 import { layChiBaoKyThuat } from "@/lib/chiBaoLocDb";
 import { layPhanTichMa } from "@/lib/phanTichCoBanDb";
-import { taoMeta } from "@/lib/seo";
+import { taoMeta, TEN_WEB } from "@/lib/seo";
+import GiuTieuDe from "@/components/GiuTieuDe";
 
 export const dynamic = "force-dynamic";
+// Dung chung cho generateMetadata va GiuTieuDe (2 noi phai ra cung 1 chu).
+const tieuDeTrang = (ma) => {
+  const t = tenCongTy(ma);
+  return ma === "VNINDEX" ? "Biểu đồ kỹ thuật VN-Index" : `Biểu đồ ${ma}${t ? ` – ${t.ngan || t.ten}` : ""}`;
+};
 // Tieu de theo MA dang xem (11/11/2026: truoc moi ma deu la "Bieu do ky thuat" - tab trinh duyet / link chia se khong biet dang xem ma nao).
 export async function generateMetadata({ searchParams }) {
   const tham = await searchParams;
   const ma = String(Array.isArray(tham?.ma) ? tham.ma[0] : tham?.ma || "VNINDEX").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "VNINDEX";
-  const t = tenCongTy(ma);
   return taoMeta({
-    tieuDe: ma === "VNINDEX" ? "Biểu đồ kỹ thuật VN-Index" : `Biểu đồ ${ma}${t ? ` – ${t.ngan || t.ten}` : ""}`,
+    tieuDe: tieuDeTrang(ma),
     moTa: `Biểu đồ nến ${ma === "VNINDEX" ? "VN-Index" : ma} kèm Ichimoku, đường cân bằng dài hạn, MA, khối lượng, công cụ vẽ và thông tin mã.`,
     duongDan: ma === "VNINDEX" ? "/bieu-do" : `/bieu-do?ma=${ma}`,
   });
@@ -98,6 +103,7 @@ export default async function TrangBieuDo({ searchParams }) {
   // 10/11/2026 bo cuc kieu FireAnt Charts: bo tieu de to + dong huong dan, gom O TIM MA + XEM NHANH + TEN MA vao 1 HANG cong cu, bieu do rong het chieu ngang va cao toi sat day man hinh.
   return (
     <div className="px-3 sm:px-4 py-3" style={{ color: TEXT }}>
+      <GiuTieuDe tieuDe={`${tieuDeTrang(ma)} | ${TEN_WEB}`} />
       <h1 className="sr-only">Biểu đồ kỹ thuật {ma}</h1>
       <TabMaBieuDo ma={ma} idOTim="o-tim-ma-bieu-do" />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-2">
