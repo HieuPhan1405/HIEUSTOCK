@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import GiaiThichThem from "@/components/GiaiThichThem";
-import { createChart, createTextWatermark, createSeriesMarkers, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, LineType, PriceScaleMode } from "lightweight-charts";
-import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings, SlidersHorizontal } from "lucide-react";
+import { createChart, createTextWatermark, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, LineType, PriceScaleMode } from "lightweight-charts";
+import { MousePointer2, TrendingUp, MoveUpRight, Minus, SeparatorVertical, Square, Ruler, Trash2, Magnet, PenLine, Undo2, Redo2, ArrowUpRight, Type, Equal, Lock, LockOpen, Spline, BarChartHorizontal, Maximize2, Minimize2, Eraser, Waypoints, Activity, Check, ChevronRight, ChevronDown, ChevronUp, Info, Slash, Compass, ArrowRight, Crosshair, ChartLine, Layers, Frame, Network, Radar, AlignJustify, Columns3, CircleDot, Orbit, Rainbow, Clock, Grid3x3, ChartSpline, Triangle, AudioWaveform, Mountain, Waves, TrendingDown, Target, ChartCandlestick, CornerUpRight, Anchor, RectangleHorizontal, CalendarRange, Scaling, Brush, Highlighter, Rotate3d, Circle, Pentagon, LineSquiggle, StickyNote, Tag, Pin, MessageSquare, MessageCircle, Signpost, Flag, ArrowBigUp, ArrowBigDown, Smile, Eye, EyeOff, LockKeyhole, Repeat, History, Play, Pause, StepForward, X, Bell, BellPlus, Settings, SlidersHorizontal, Camera, Copy, Download, ChevronsRight, RotateCcw } from "lucide-react";
 import { tinhIchimoku, tinhIchimokuTuongLai, SO_BUOC_TUONG_LAI, tinhCanBangTuongLai, tinhCanBang, trungBinhDon, THAM_SO_MAC_DINH } from "@/lib/chiBaoKyThuat";
 import { ema, emaChuoi, wma, rsi, macd, bollinger, stochastic, mfi, adx, vwapTrongNgay, mcdx, cvd } from "@/lib/chiBaoPhu";
 import { homilyDE, homilyTE, homilyKDJ, homilyThaoBan, diemCat, CAI_HONG } from "@/lib/homily";
@@ -43,9 +44,12 @@ import { fmt } from "@/components/dungChung";
 import BangThongTinBieuDo from "@/components/BangThongTinBieuDo";
 import ThongTinMaBieuDo from "@/components/ThongTinMaBieuDo";
 import DongTienPhienGon from "@/components/DongTienPhienGon";
-import OChonMaPhongTo, { kiemGiuPhongTo, xoaGiuPhongTo } from "@/components/OChonMaPhongTo";
+import OChonMaPhongTo, { ghiGiuPhongTo, kiemGiuPhongTo, xoaGiuPhongTo } from "@/components/OChonMaPhongTo";
 import PanelBenPhaiBieuDo from "@/components/PanelBenPhaiBieuDo";
 import { dangTrongPhienGiaoDich } from "@/lib/khungGioVaoLenh";
+import { AN_THAN_NEN, KHOA_LOAI_BIEU_DO, LOAI_BIEU_DO, dinhDayKhungNhin, heikinAshi } from "@/lib/loaiBieuDo";
+import { anhBieuDo, gioChupVN, taiXuong, chiaSe, khungHinh } from "@/lib/xuatAnh";
+import { ChonLoaiNen, NutChupAnh, ThanhDuoi, HopNhapNhanh, MenuChuotPhai, usePhimTatTV } from "@/components/ThanhKieuTV";
 import { docCanhBao, luuCanhBao, taoCanhBao, kiemTraCanhBao, hienThongBaoGia, KHOA_CANH_BAO, SU_KIEN_CANH_BAO } from "@/lib/canhBaoGia";
 import { soVN, pctVN } from "@/lib/soVN";
 import { tinhCatDuoi, muaOVungCao, CAT_DUOI_PCT } from "@/lib/catDuoi";
@@ -79,10 +83,30 @@ function apDungMau(s) {
   s.footprint?.datMauChu(m.chu);
 }
 
-// Mau nen: binh thuong to dac; khi bat FOOTPRINT chi giu VIEN than + rau de thay cac muc gia ben trong.
+// Mau nen theo LOAI BIEU DO (lib/loaiBieuDo.js). Khi bat FOOTPRINT luon la nen chi giu VIEN than + rau de thay cac muc gia ben trong.
 function mauNen(s, m = mauTheoGiaoDien()) {
   const fp = !!s.footprintBat;
-  s.candle.applyOptions({ upColor: fp ? "rgba(0,0,0,0)" : m.xanh, downColor: fp ? "rgba(0,0,0,0)" : m.do, borderVisible: fp, borderUpColor: m.xanh, borderDownColor: m.do, wickUpColor: m.xanh, wickDownColor: m.do });
+  const kieu = fp ? "nen" : s.loaiNen ?? "nen";
+  const an = AN_THAN_NEN.has(kieu); // thanh / duong / vung: nen trong suot, chuoi phu ve thay
+  const T = "rgba(0,0,0,0)";
+  const nhanGiaCuoi = !an && kieu !== "ha"; // Heikin Ashi: gia cuoi cua nen HA khong phai gia that -> dung duong "Gia that" rieng
+  s.candle.applyOptions({
+    upColor: an || fp || kieu === "rong" ? T : m.xanh,
+    downColor: an || fp ? T : m.do,
+    borderVisible: !an && (fp || kieu === "rong"),
+    borderUpColor: m.xanh,
+    borderDownColor: m.do,
+    wickVisible: !an,
+    wickUpColor: m.xanh,
+    wickDownColor: m.do,
+    lastValueVisible: nhanGiaCuoi,
+    priceLineVisible: nhanGiaCuoi,
+  });
+  if (s.giaPhu) {
+    if (s.giaPhuLoai === "thanh") s.giaPhu.applyOptions({ upColor: m.xanh, downColor: m.do });
+    else if (s.giaPhuLoai === "duong") s.giaPhu.applyOptions({ color: "#8B7CF6" });
+    else s.giaPhu.applyOptions({ lineColor: "#8B7CF6", topColor: "rgba(139,124,246,0.35)", bottomColor: "rgba(139,124,246,0.02)" });
+  }
 }
 
 // Kieu "cham tron" cho duong tuong lai: tat duong noi, chi hien diem.
@@ -255,6 +279,8 @@ const MAU_PK_SOM = "#FBBF24";
 const SO_PK_XA_HIEN = 3; // phan ky XA (xanh da troi, net dut dai): 2 day / dinh KHONG lien ke, chi ve 3 cai gan nhat moi loai
 const MAU_PK_XA = "#38BDF8";
 const CHIEU_CAO_PHU = 140;
+const CHI_SO = new Set(["VNINDEX", "VN30", "VN30F1M", "HNXINDEX", "UPCOMINDEX"]);
+const CHIEU_CAO_THANH_DUOI = 33; // thanh khoang thoi gian duoi day (components/ThanhKieuTV.js)
 
 // Bieu tuong Fibonacci thoai lui (4 vach ngang + duong cheo net dut) - lucide khong co
 function IconFib({ size = 16, strokeWidth = 2 }) {
@@ -1034,6 +1060,31 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const [tua, setTua] = useState(null); // { khoa, cut, chay, tocDo }
   const [chonTua, setChonTua] = useState(false); // dang cho bam chon nen bat dau tua lai
   const [thangGia, setThangGia] = useState("thuong"); // thuong | log | pct
+  const [loaiNen, setLoaiNen] = useState("nen"); // lib/loaiBieuDo.js, nho theo trinh duyet
+  const khuChupRef = useRef(null); // vung bieu do dua vao anh chup
+  const yConTroRef = useRef(null);
+  const [thongBaoAnh, setThongBaoAnh] = useState("");
+  const [goNhanh, setGoNhanh] = useState(null); // { kieu: "ma" | "khung", dau } - hop go nhanh kieu TradingView
+  const [menuPhai, setMenuPhai] = useState(null); // { x, y, gia } - menu chuot phai
+  const [xaCuoi, setXaCuoi] = useState(false); // nen moi nhat dang nam ngoai khung nhin -> hien nut ve cuoi
+  const viecPhimRef = useRef(null);
+  const duongDan = usePathname();
+  const router = useRouter();
+  usePhimTatTV(viecPhimRef);
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        const k = localStorage.getItem(KHOA_LOAI_BIEU_DO);
+        if (LOAI_BIEU_DO.some((l) => l.khoa === k)) setLoaiNen(k);
+      } catch {}
+    });
+  }, []);
+  const doiLoaiNen = (k) => {
+    setLoaiNen(k);
+    try {
+      localStorage.setItem(KHOA_LOAI_BIEU_DO, k);
+    } catch {}
+  };
   const [ssMa, setSsMa] = useState([]); // cac ma dang so sanh (toi da 4)
   const [ssDuLieu, setSsDuLieu] = useState({}); // "MA|KHUNG" -> nen
   const [ssPct, setSsPct] = useState({}); // % thay doi trong khung nhin: "" = ma chinh, MA = ma so sanh
@@ -1212,7 +1263,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     setChonVeMoiKhung(h.khung === "*");
     lop._xong();
   };
-  const caoGoc = layDayManHinh ? Math.max(chieuCao, caoManHinh - truCao) : chieuCao; // trang Bieu do: bieu do cao toi sat day man hinh thay vi co dinh (truCao = phan dau trang + thanh cong cu phia tren bieu do)
+  const caoGoc = layDayManHinh ? Math.max(chieuCao, caoManHinh - truCao - CHIEU_CAO_THANH_DUOI) : chieuCao; // trang Bieu do: bieu do cao toi sat day man hinh thay vi co dinh (truCao = phan dau trang + thanh cong cu phia tren bieu do)
   // caoCoDinh (03/12/2026, trang Da khung keo doi kich co o): TONG chieu cao vung ve co dinh, cac khung chi bao phu chia theo ti le (setStretchFactor) thay vi cong them 140px moi khung
   const chieuCaoTong = caoCoDinh != null ? Math.max(120, caoCoDinh) : caoGoc + soPhu * CHIEU_CAO_PHU;
 
@@ -1337,6 +1388,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.markersHM = createSeriesMarkers(s.candle, []); // nhan cua bo chi bao Homily (强势信号, 弱势抄底, 操盘王, Taichi, 进出)
     s.markersTV = createSeriesMarkers(s.candle, []); // nhan Liquidity Trap Radar + AVPT
     s.markersHop = createSeriesMarkers(s.candle, []); // cham "giu" va mui ten pha vo cua hop khoi luong lon
+    s.markersDD = createSeriesMarkers(s.candle, []); // nhan gia cao nhat / thap nhat trong khung dang xem
     s.tv = []; // series cua Liquidity Trap / AVPT tren cua so gia (duong AVWAP, dai, muc lenh) - tao lai moi khi bat / tat
     s.tvDai = new DaiMay({ mauTren: "rgba(167,139,250,0.12)", mauDuoi: "rgba(167,139,250,0.12)" }); // dai gia tri AVWAP +- sigma
     s.tvDai.datHien(false);
@@ -1399,9 +1451,16 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         if (ct) window.dispatchEvent(new CustomEvent("cs-dong-bo-con", { detail: { nhom: dongBoRef.current, nguon: idDongBoRef.current, ...ct } }));
       }
       dangTroRef.current = !!p.time;
+      yConTroRef.current = p.point && (p.paneIndex ?? 0) === 0 ? p.point.y : null;
       setGiaTriCB(docGiaTriChiBao(s, p.time ? p : null));
       if (!p.time) return setChuThich(null);
-      const c = p.seriesData.get(s.candle);
+      let c = p.seriesData.get(s.candle);
+      if (c && s.loaiNen === "ha") {
+        // nen Heikin Ashi la gia da lam muot: chu giai van hien gia that cua phien do
+        const ds = nenHienRef.current ?? [];
+        const b = ds[p.logical]?.t === p.time ? ds[p.logical] : ds.find((x) => x.t === p.time);
+        if (b) c = { open: b.o, high: b.h, low: b.l, close: b.c };
+      }
       const v = p.seriesData.get(s.vol);
       setChuThich(c ? { t: chuoiThoiGian(p.time), o: c.open, h: c.high, l: c.low, c: c.close, v: v?.value ?? 0 } : null);
     });
@@ -2147,6 +2206,85 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       huy = true;
     };
   }, [coFootprint, ma, khungTG]);
+
+  // 3b". LOAI BIEU DO: chay SAU effect do du lieu (cung `nen`) nen ghi de du lieu nen khi can; khong dong toi khung nhin.
+  useEffect(() => {
+    const s = veRef.current;
+    if (!s || !nen?.length) return;
+    const kieu = coFootprint ? "nen" : loaiNen;
+    s.loaiNen = kieu;
+    if (s.giaPhu && s.giaPhuLoai !== kieu) {
+      s.chart.removeSeries(s.giaPhu);
+      s.giaPhu = null;
+    }
+    s.candle.setData(kieu === "ha" ? heikinAshi(nen) : nen.map((b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+    if (AN_THAN_NEN.has(kieu)) {
+      if (!s.giaPhu) {
+        const Loai = kieu === "thanh" ? BarSeries : kieu === "duong" ? LineSeries : AreaSeries;
+        s.giaPhu = s.chart.addSeries(Loai, { priceFormat: { type: "price", precision: 2, minMove: 0.01 }, ...(kieu === "thanh" ? { thinBars: false } : { lineWidth: 2 }) });
+        s.giaPhuLoai = kieu;
+      }
+      s.giaPhu.setData(kieu === "thanh" ? nen.map((b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })) : nen.map((b) => ({ time: b.t, value: b.c })));
+    }
+    if (s.dongThat) {
+      s.candle.removePriceLine(s.dongThat);
+      s.dongThat = null;
+    }
+    if (kieu === "ha") s.dongThat = s.candle.createPriceLine({ price: nen[nen.length - 1].c, color: "#8B7CF6", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Giá thật" });
+    mauNen(s);
+  }, [loaiNen, coFootprint, nen, chiBao, catTua, khoa, kieuMau]);
+
+  useEffect(() => {
+    if (!thongBaoAnh || thongBaoAnh.endsWith("…")) return; // "Dang tao anh…" giu toi khi xong
+    const t = setTimeout(() => setThongBaoAnh(""), 3500);
+    return () => clearTimeout(t);
+  }, [thongBaoAnh]);
+
+  // nut "ve nen moi nhat": hien khi nen cuoi nam ngoai khung nhin
+  useEffect(() => {
+    const s = veRef.current;
+    if (!s || !nen?.length) return;
+    const ts = s.chart.timeScale();
+    const xet = (r) => setXaCuoi(!!r && r.to < nen.length - 2);
+    queueMicrotask(() => xet(ts.getVisibleLogicalRange()));
+    ts.subscribeVisibleLogicalRangeChange(xet);
+    return () => ts.unsubscribeVisibleLogicalRangeChange(xet);
+  }, [nen, khoa]);
+
+  // 3b"'. NHAN GIA CAO NHAT / THAP NHAT trong khung dang xem (cap nhat khi keo / thu phong).
+  useEffect(() => {
+    const s = veRef.current;
+    if (!s?.markersDD || !nen?.length) return;
+    const ts = s.chart.timeScale();
+    let hen = null;
+    const capNhat = () => {
+      const r = ts.getVisibleLogicalRange();
+      // kieu Duong / Vung chi ve gia dong cua: nhan cao / thap theo rau nen se lo lung nen an di
+      const kq = r && loaiNen !== "duong" && loaiNen !== "vung" && dinhDayKhungNhin(nen, r.from, r.to);
+      if (!kq) return s.markersDD.setMarkers([]);
+      const mau = mauTheoGiaoDien().mo;
+      // chu nam giua cay nen: nen sat mep thi them khoang trang de day chu vao trong, khong bi cat mat so dau
+      const nhan = (i, vi, gia) => {
+        const chu = soVN(gia, 2, true);
+        const x = ts.logicalToCoordinate(i) ?? 0;
+        const nua = chu.length * 3.5 + 2; // nua be rong chu (uoc luong)
+        const dem = (thieu) => " ".repeat(Math.ceil((2 * Math.max(0, thieu)) / 3.3));
+        return { time: nen[i].t, position: vi, shape: "circle", size: 0, color: mau, text: dem(nua - x) + chu + dem(x + nua - ts.width()) };
+      };
+      const ds = [nhan(kq.cao, "aboveBar", nen[kq.cao].h), nhan(kq.thap, "belowBar", nen[kq.thap].l)];
+      s.markersDD.setMarkers(kq.cao <= kq.thap ? ds : [ds[1], ds[0]]);
+    };
+    const khiDoi = () => {
+      clearTimeout(hen);
+      hen = setTimeout(capNhat, 120);
+    };
+    khiDoi();
+    ts.subscribeVisibleLogicalRangeChange(khiDoi);
+    return () => {
+      clearTimeout(hen);
+      ts.unsubscribeVisibleLogicalRangeChange(khiDoi);
+    };
+  }, [nen, chiBao, catTua, khoa, kieuMau, loaiNen]);
 
   // 3c. Chi bao phu o CUA SO RIENG (RSI / MACD / Stochastic): tao lai cac series moi khi bat / tat hoac doi du lieu.
   useEffect(() => {
@@ -3066,6 +3204,163 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   const doiPct = hienTai && truoc ? ((hienTai.c - truoc) / truoc) * 100 : null;
   const mauDoi = doiPct == null ? MUTED : doiPct >= 0 ? XANH : DO;
   const veDoc = boCucRong || toanMH || veTrai; // veTrai: thanh cong cu ve doc cho o nho (trang Da khung) ma khong can o thong tin ben phai
+  // CHUP ANH BIEU DO (lib/xuatAnh.js anhBieuDo): ghep cac lop ve + chu giai, them dai tieu de (ma, khung, loai) va chan trang ghi nguon.
+  const tenKhungAnh = KHUNG_CHON.find((k) => k.khoa === khungTG)?.nhan ?? khungTG;
+  const chupBieuDo = async () => {
+    const node = khuChupRef.current;
+    if (!node) throw new Error("Không tìm thấy biểu đồ");
+    veRef.current?.chart.clearCrosshairPosition();
+    await khungHinh(); // doi bieu do ve lai khong con duong tam ngam
+    await khungHinh();
+    const m = mauTheoGiaoDien();
+    const goc = getComputedStyle(document.documentElement);
+    const nenAnh = goc.getPropertyValue("--card").trim() || m.nen;
+    const mauThat = (c) => (String(c).startsWith("var(") ? goc.getPropertyValue(c.slice(4, -1).split(",")[0].trim()).trim() || m.chu : c);
+    const mo = m.mo;
+    const chu = m.chu;
+    const dongChu = [];
+    // gia: nen moi nhat (khong phai nen dang tro, vi duong tam ngam da xoa)
+    const cuoi = nen?.at(-1);
+    if (cuoi) {
+      const truocDo = nen.at(-2)?.c;
+      const pct = truocDo ? ((cuoi.c - truocDo) / truocDo) * 100 : null;
+      const mauGia = mauThat(pct == null ? MUTED : pct >= 0 ? XANH : DO);
+      const cap = (nhan, gia, mau = chu) => [{ chu: nhan, mau: mo, cach: 3 }, { chu: gia, mau, dam: true, cach: 11 }];
+      dongChu.push({
+        y: 18,
+        doan: [
+          { chu: ma, mau: chu, dam: true, cach: 11 },
+          { chu: nhanThoiGian(cuoi.t), mau: mo, cach: 11 },
+          ...cap("M", fmt(cuoi.o)),
+          ...cap("C", fmt(cuoi.h)),
+          ...cap("T", fmt(cuoi.l)),
+          ...cap("Đ", fmt(cuoi.c), mauGia),
+          ...(pct == null ? [] : [{ chu: pctVN(pct, 2), mau: mauGia, dam: true, cach: 11 }]),
+          ...cap("KL", chuoiKL(cuoi.v)),
+        ],
+      });
+    }
+    // chi bao: ten + gia tri (o nen moi nhat), dung cho dang hien tren man hinh
+    const giaTri = veRef.current ? docGiaTriChiBao(veRef.current, null) : {};
+    const dongCB = (x, y) => ({ y, doan: [{ chu: "●", mau: mauThat(x.mau), cach: 5 }, { chu: x.nhan, mau: mo, cach: 7 }, ...(giaTri[x.khoa] ?? []).map((g) => ({ chu: g.v, mau: mauThat(g.mau), dam: true, cach: 6 }))] });
+    let y = 40;
+    if (moCG) for (const x of dsChuGiaiChinh) if (!x.an) { dongChu.push(dongCB(x, y)); y += 18; }
+    for (const v of viTriO) {
+      const x = dsDangBat.find((i) => i.khoa === v.khoa);
+      if (x && !x.an) dongChu.push(dongCB(x, v.tren + 15));
+    }
+    const kieu = LOAI_BIEU_DO.find((l) => l.khoa === loaiNen);
+    return anhBieuDo(node, {
+      dongChu,
+      tieuDe: `${ma} · Khung ${tenKhungAnh.toLowerCase()}${loaiNen !== "nen" && kieu ? ` · ${kieu.nhan}` : ""}`,
+      phai: tenMa ?? "",
+      chanTrai: "CloudStock · cloudstock.id.vn",
+      chanPhai: `Chụp lúc ${gioChupVN()} · Không phải khuyến nghị đầu tư`,
+      nen: nenAnh,
+      chu,
+      mo,
+      phong: getComputedStyle(document.body).fontFamily,
+    });
+  };
+
+  const xuatAnhBD = async (kieu) => {
+    const tenTep = `${ma}-${khungTG}.png`;
+    setThongBaoAnh("Đang tạo ảnh…");
+    try {
+      // sao chep: dua thang loi hua anh cho bo nho tam ngay luc bam (Safari / Chrome doi thao tac cua nguoi dung)
+      if (kieu === "chep") await navigator.clipboard.write([new ClipboardItem({ "image/png": chupBieuDo() })]);
+      else {
+        const blob = await chupBieuDo();
+        if (kieu === "chiaSe") await chiaSe(blob, tenTep, `${ma} · CloudStock`);
+        else taiXuong(blob, tenTep);
+      }
+      setThongBaoAnh(kieu === "chep" ? "Đã sao chép ảnh — dán thẳng vào Facebook / Messenger" : kieu === "tai" ? "Đã tải ảnh về máy" : "");
+    } catch (e) {
+      setThongBaoAnh(e?.name === "AbortError" ? "" : kieu === "chep" ? "Trình duyệt không cho sao chép ảnh — hãy dùng Tải ảnh" : "Không tạo được ảnh");
+    }
+  };
+
+  // doi ma tai cho: giu dung trang dang xem
+  const doiMa = (m) => {
+    if (m === ma) return;
+    if (toanMH) ghiGiuPhongTo();
+    router.push(duongDan?.startsWith("/bieu-do/da-khung") ? `/bieu-do/da-khung?ma=${m}` : duongDan?.startsWith("/ma/") && !CHI_SO.has(m) ? `/ma/${m}` : `/bieu-do?ma=${m}`);
+  };
+
+  const soNenHien = chiBao?.n ?? 0;
+  const choTuongLai = () => (chiBao?.dich ?? THAM_SO_MAC_DINH.dichMay) + SO_BUOC_TUONG_LAI.spanB + 2;
+  // Dat lai bieu do: khung nhin mac dinh luc mo + truc gia tu co
+  const datLaiNhin = () => {
+    const s = veRef.current;
+    if (!s || !soNenHien) return;
+    const hep = window.innerWidth < 640;
+    danhDauTuongTac(tuongTacDenRef);
+    s.chart.priceScale("right").applyOptions({ autoScale: true });
+    s.chart.timeScale().setVisibleLogicalRange({ from: Math.max(-2, soNenHien - (hep ? SO_NEN_DIEN_THOAI : 150)), to: soNenHien + (hep ? Math.min(choTuongLai(), O_TRONG_DIEN_THOAI) : choTuongLai()) });
+  };
+  // Ve nen moi nhat, giu nguyen do thu phong
+  const veCuoi = () => {
+    const ts = veRef.current?.chart.timeScale();
+    const r = ts?.getVisibleLogicalRange();
+    if (!r || !soNenHien) return;
+    const rong = r.to - r.from;
+    const den = soNenHien + Math.min(choTuongLai(), rong * 0.2);
+    danhDauTuongTac(tuongTacDenRef);
+    ts.setVisibleLogicalRange({ from: den - rong, to: den });
+  };
+  const denNgay = (chuoi) => {
+    const ts = veRef.current?.chart.timeScale();
+    const r = ts?.getVisibleLogicalRange();
+    if (!r || !nen?.length) return;
+    const dich = Date.parse(`${chuoi}T00:00:00Z`);
+    let i = nen.findIndex((b) => msNen(b.t) >= dich);
+    if (i < 0) i = nen.length - 1;
+    const rong = Math.min(r.to - r.from, 260);
+    danhDauTuongTac(tuongTacDenRef);
+    ts.setVisibleLogicalRange({ from: i - rong / 2, to: i + rong / 2 });
+  };
+  const themCanhBaoTai = (gia) => {
+    if (gia == null) return;
+    luuCanhBao([...docCanhBao(), taoCanhBao(ma, gia, nen?.at(-1)?.c)]);
+    setThongBaoAnh(`Đã đặt cảnh báo ${ma} tại ${soVN(gia, 2, true)}`);
+    if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+  };
+
+  const giaTaiY = (y) => {
+    const s = veRef.current;
+    const h = s?.chart.paneSize?.(0)?.height;
+    if (!s || y == null || y < 0 || (h && y > h)) return null;
+    const g = s.candle.coordinateToPrice(y);
+    return g == null || g <= 0 ? null : Math.round(g * 100) / 100;
+  };
+  const moMenuPhai = (e) => {
+    // hinh ve da tu xu ly chuot phai cua no (chan su kien truoc khi toi day); man hinh cam ung giu nguyen thao tac giu de xem tam ngam
+    if (e.defaultPrevented || !window.matchMedia("(pointer: fine)").matches || e.target.closest?.("button, input, [role='dialog']")) return;
+    e.preventDefault();
+    const r = khungRef.current.getBoundingClientRect();
+    setMenuPhai({ x: e.clientX, y: e.clientY, muc: mucMenuPhai(giaTaiY(e.clientY - r.top)) });
+  };
+  const dongMenuPhai = useCallback(() => setMenuPhai(null), []);
+  const mucMenuPhai = (gia) => {
+    const chuGia = gia == null ? "" : soVN(gia, 2, true);
+    return [
+      { icon: <RotateCcw size={15} />, nhan: "Đặt lại biểu đồ", phim: "Alt+R", onClick: datLaiNhin },
+      ...(gia == null
+        ? []
+        : [
+            "-",
+            { icon: <Bell size={15} />, nhan: `Đặt cảnh báo tại ${chuGia}`, phim: "Alt+A", onClick: () => themCanhBaoTai(gia) },
+            { icon: <Minus size={15} />, nhan: `Vẽ đường ngang tại ${chuGia}`, onClick: () => veRef.current?.lopVe.themNgang(gia) },
+            { icon: <Copy size={15} />, nhan: `Sao chép giá ${chuGia}`, onClick: () => navigator.clipboard?.writeText(chuGia) },
+          ]),
+      "-",
+      { icon: <Camera size={15} />, nhan: "Sao chép ảnh biểu đồ", phim: "Ctrl+Shift+S", onClick: () => xuatAnhBD("chep") },
+      { icon: <Download size={15} />, nhan: "Tải ảnh biểu đồ", phim: "Ctrl+Alt+S", onClick: () => xuatAnhBD("tai") },
+      { icon: toanMH ? <Minimize2 size={15} /> : <Maximize2 size={15} />, nhan: toanMH ? "Thu nhỏ" : "Toàn màn hình", onClick: () => setToanMH((v) => !v) },
+      ...(dsDangBat.length ? ["-", { icon: anHetChiBao ? <Eye size={15} /> : <EyeOff size={15} />, nhan: anHetChiBao ? "Hiện lại chỉ báo" : "Ẩn tất cả chỉ báo", onClick: () => datAnNhieu(dsDangBat.map((x) => x.khoa), !anHetChiBao) }] : []),
+    ];
+  };
+
   const chieuNgang = boCucRong || veTrai; // than bieu do chiem het chieu ngang con lai ben canh thanh ve // thanh cong cu ve doc ben trai (may tinh; ca khi xem toan man hinh)
   const benPhai = boCucRong && !toanMH; // o thong tin ma ben phai (man >= 1280px)
   // Noi dung O THONG TIN MA: dung chung cho o ben phai (boCucRong) va khung ben phai khi xem toan man hinh.
@@ -3169,15 +3464,15 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           })}
         </span>
       )}
-      <button type="button" onClick={() => doiAn(x.khoa)} aria-pressed={!x.an} aria-label={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan}`} title={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan} (vẫn giữ trong danh sách)`} className={`inline-flex ${nutCG}`} style={{ color: x.an ? "#F59E0B" : TEXT }}>
+      <button type="button" data-khong-chup onClick={() => doiAn(x.khoa)} aria-pressed={!x.an} aria-label={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan}`} title={x.an ? `Bật lại ${x.nhan}` : `Tắt tạm ${x.nhan} (vẫn giữ trong danh sách)`} className={`inline-flex ${nutCG}`} style={{ color: x.an ? "#F59E0B" : TEXT }}>
         {x.an ? <EyeOff size={14} strokeWidth={2} /> : <Eye size={14} strokeWidth={2} />}
       </button>
       {CO_CAI_DAT(x.khoa) && (
-        <button type="button" onClick={() => setMoCaiDat(x.khoa)} aria-label={`Cài đặt ${x.nhan}`} title={`Cài đặt thông số ${x.nhan}`} className={nutPhuCG}>
+        <button type="button" data-khong-chup onClick={() => setMoCaiDat(x.khoa)} aria-label={`Cài đặt ${x.nhan}`} title={`Cài đặt thông số ${x.nhan}`} className={nutPhuCG}>
           <Settings size={13} strokeWidth={2} />
         </button>
       )}
-      <button type="button" onClick={x.bam} aria-label={`Gỡ ${x.nhan}`} title={`Gỡ ${x.nhan} khỏi biểu đồ`} className={nutPhuCG}>
+      <button type="button" data-khong-chup onClick={x.bam} aria-label={`Gỡ ${x.nhan}`} title={`Gỡ ${x.nhan} khỏi biểu đồ`} className={nutPhuCG}>
         <X size={13} strokeWidth={2} />
       </button>
     </span>
@@ -3188,6 +3483,33 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     setTimCB("");
     setMoChiBao((v) => !v);
   };
+  // viec cho phim tat (usePhimTatTV doc qua ref nen luon thay gia tri moi nhat)
+  useEffect(() => {
+    viecPhimRef.current = {
+      dangHoat: () => toanMH || boCucRong || !!veRef.current?.lopVe?.hoat,
+      hoatRo: () => toanMH || !!veRef.current?.lopVe?.hoat,
+      congCu: (k) => setCongCuState(k),
+      datLai: datLaiNhin,
+      canhBao: () => {
+        const y = yConTroRef.current;
+        if (y == null) return setDatCB(true); // chua tro vao bieu do: chuyen sang che do bam de dat
+        themCanhBaoTai(giaTaiY(y));
+      },
+      log: () => setThangGia((t) => (t === "log" ? "thuong" : "log")),
+      phanTram: () => setThangGia((t) => (t === "pct" ? "thuong" : "pct")),
+      taiAnh: () => xuatAnhBD("tai"),
+      chepAnh: () => xuatAnhBD("chep"),
+      cuon: (n) => {
+        const ts = veRef.current?.chart.timeScale();
+        const r = ts?.getVisibleLogicalRange();
+        if (!r) return;
+        danhDauTuongTac(tuongTacDenRef);
+        ts.setVisibleLogicalRange({ from: r.from + n, to: r.to + n });
+      },
+      goNhanh: (kieu, dau) => setGoNhanh((g) => ({ kieu, dau, lan: (g?.lan ?? 0) + 1 })),
+    };
+  });
+
   const timMenu = timCB.trim().toLowerCase();
   const dsTim = dsMenu.filter((x) => x.nhan.toLowerCase().includes(timMenu));
   const thuTuDau = (x) => (MENU_DAU.includes(x.khoa) ? MENU_DAU.indexOf(x.khoa) : MENU_DAU.length);
@@ -3236,30 +3558,31 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           {KHUNG_NHANH.map((k) => {
             const dang = khungTG === k.khoa;
             return (
-              <button key={k.khoa} type="button" role="tab" aria-selected={dang} onClick={() => setKhungTG(k.khoa)} title={k.ten} className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer hover:bg-[color:var(--hover-nhe)]" style={{ background: dang ? "rgba(108,92,231,0.22)" : undefined, color: dang ? TEXT : MUTED, fontWeight: dang ? 700 : 500, fontFamily: "'Open Sans', sans-serif" }}>
+              <button key={k.khoa} type="button" role="tab" aria-selected={dang} onClick={() => setKhungTG(k.khoa)} title={k.ten} className="h-8 px-1.5 xl:px-2.5 rounded-md text-[13px] cursor-pointer hover:bg-[color:var(--hover-nhe)]" style={{ background: dang ? "rgba(108,92,231,0.22)" : undefined, color: dang ? TEXT : MUTED, fontWeight: dang ? 700 : 500, fontFamily: "'Open Sans', sans-serif" }}>
                 {k.nhan}
               </button>
             );
           })}
         </div>
         <span className="w-px h-5 mx-1.5" style={{ background: VIEN }} aria-hidden="true" />
+        <ChonLoaiNen loai={loaiNen} doi={doiLoaiNen} khoa={coFootprint} />
         <button ref={nutCBRef} type="button" onClick={moMenuChiBao} aria-expanded={moChiBao} aria-haspopup="dialog" data-may="chip-menu" title="Chỉ báo và lớp hiển thị" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: moChiBao ? "rgba(108,92,231,0.22)" : undefined, color: moChiBao ? TEXT : "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
           <Activity size={16} strokeWidth={2} />
           Chỉ báo
           <span className="text-[11px] min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center" style={{ background: "rgba(108,92,231,0.28)", color: TEXT }}>{dsDangBat.length}</span>
         </button>
-        <button type="button" onClick={() => (tuaHien ? setTua(null) : setChonTua((v) => !v))} aria-pressed={!!tuaHien || chonTua} data-may="tua-lai" title="Tua lại nến (replay): bấm chọn 1 nến trong quá khứ rồi phát từng nến để tập đọc biểu đồ" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: tuaHien || chonTua ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
-          <History size={16} strokeWidth={2} />
-          <span className="hidden sm:inline">{tuaHien ? "Thoát tua lại" : "Tua lại"}</span>
-        </button>
         <button type="button" onClick={() => setMoSoSanh((v) => !v)} aria-expanded={moSoSanh} data-may="so-sanh" title="So sánh với mã khác / chỉ số (tối đa 4) - các đường quy về cùng điểm xuất phát ở nến đầu khung nhìn" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: moSoSanh || ssMa.length ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
           <Layers size={16} strokeWidth={2} />
-          <span className="hidden sm:inline">So sánh</span>
+          <span className="hidden xl:inline">So sánh</span>
         </button>
         <button type="button" onClick={() => (datCB ? setDatCB(false) : setMoCB((v) => !v))} aria-expanded={moCB} data-may="canh-bao-gia" title="Cảnh báo giá: đặt đường giá trên biểu đồ (kéo để đổi), giá chạm thì báo" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: moCB || datCB ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
           <Bell size={16} strokeWidth={2} />
-          <span className="hidden sm:inline">Cảnh báo</span>
+          <span className="hidden xl:inline">Cảnh báo</span>
           {cbMa.some((c) => !c.daBao) && <span className="text-[11px] min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center" style={{ background: "rgba(245,158,11,0.3)", color: TEXT }}>{cbMa.filter((c) => !c.daBao).length}</span>}
+        </button>
+        <button type="button" onClick={() => (tuaHien ? setTua(null) : setChonTua((v) => !v))} aria-pressed={!!tuaHien || chonTua} data-may="tua-lai" title="Tua lại nến (replay): bấm chọn 1 nến trong quá khứ rồi phát từng nến để tập đọc biểu đồ" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: tuaHien || chonTua ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
+          <History size={16} strokeWidth={2} />
+          <span className="hidden xl:inline">{tuaHien ? "Thoát tua lại" : "Tua lại"}</span>
         </button>
         {moSoSanh && ssMa.length < 4 && (
           <form
@@ -3308,22 +3631,10 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           </div>
         )}
         <div className="flex items-center gap-0.5 ml-auto">
-          <div className="flex items-center rounded-md mr-1" role="radiogroup" aria-label="Thang giá" style={{ border: `1px solid ${VIEN}` }}>
-            {THANG_GIA.map((t) => (
-              <button key={t.khoa} type="button" role="radio" aria-checked={thangGia === t.khoa} onClick={() => setThangGia(t.khoa)} title={t.khoa === "log" ? "Thang logarit: cùng % tăng / giảm thì cùng độ cao" : t.khoa === "pct" ? "Trục giá hiện % so với nến đầu khung nhìn" : "Thang giá thường"} className="h-7 px-2 text-[11px] cursor-pointer" style={{ background: thangGia === t.khoa ? "rgba(108,92,231,0.22)" : undefined, color: thangGia === t.khoa ? TEXT : MUTED, fontWeight: thangGia === t.khoa ? 700 : 500, fontFamily: "'Open Sans', sans-serif" }}>
-                {t.nhan}
-              </button>
-            ))}
-          </div>
-          {(noiNgay ? khoangNoiNgay(khungTG) : KHOANG).map((k) => (
-            <button key={k.nhan} type="button" onClick={() => datKhoang(k.nen)} className="h-8 px-2 rounded-md text-xs cursor-pointer hover:bg-[color:var(--hover-nhe)] hover:text-[color:var(--chu)]" style={{ color: MUTED, fontFamily: "'Open Sans', sans-serif" }}>
-              {k.nhan}
-            </button>
-          ))}
-          <span className="w-px h-5 mx-1.5" style={{ background: VIEN }} aria-hidden="true" />
           <button type="button" onClick={() => setToanMH((v) => !v)} aria-pressed={toanMH} data-may="toan-man-hinh" title={toanMH ? "Thu nhỏ (Esc)" : "Xem biểu đồ toàn màn hình"} aria-label={toanMH ? "Thu nhỏ" : "Toàn màn hình"} className="w-9 h-8 rounded-md cursor-pointer inline-flex items-center justify-center hover:bg-[color:var(--hover-nhe)]" style={{ background: toanMH ? "rgba(108,92,231,0.22)" : undefined, color: toanMH ? TEXT : "var(--chu)" }}>
             {toanMH ? <Minimize2 size={17} strokeWidth={2} /> : <Maximize2 size={17} strokeWidth={2} />}
           </button>
+          <NutChupAnh onTai={() => xuatAnhBD("tai")} onChep={() => xuatAnhBD("chep")} onChiaSe={() => xuatAnhBD("chiaSe")} />
         </div>
       </div>
       {moChiBao && createPortal(
@@ -3656,8 +3967,20 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           doiKhungHinhChon={doiKhungHinhChon}
         />
       )}
-      <div className={toanMH || chieuNgang ? "relative flex-1 min-w-0" : "relative"} style={toanMH ? undefined : { height: chieuCaoTong }}>
+      <div ref={khuChupRef} onContextMenu={moMenuPhai} className={toanMH || chieuNgang ? "relative flex-1 min-w-0" : "relative"} style={toanMH ? undefined : { height: chieuCaoTong }}>
         <div ref={khungRef} className="absolute inset-0" />
+        {xaCuoi && (
+          <button type="button" data-khong-chup onClick={veCuoi} title="Về nến mới nhất" aria-label="Về nến mới nhất" className="absolute right-[68px] bottom-9 z-10 w-8 h-8 rounded-md border cursor-pointer inline-flex items-center justify-center hover:text-[color:var(--chu)]" style={{ color: MUTED, borderColor: VIEN, background: NEN_CARD }}>
+            <ChevronsRight size={17} strokeWidth={2} />
+          </button>
+        )}
+        {goNhanh && <HopNhapNhanh key={goNhanh.lan} kieu={goNhanh.kieu} dau={goNhanh.dau} tenKhung={(k) => KHUNG_CHON.find((x) => x.khoa === k)?.nhan} onMa={doiMa} onKhung={setKhungTG} onDong={() => setGoNhanh(null)} />}
+        {thongBaoAnh && (
+          <div role="status" data-khong-chup className="absolute left-1/2 -translate-x-1/2 bottom-10 z-20 max-w-[calc(100%-24px)] text-[12px] rounded-md px-3 py-1.5 pointer-events-none shadow-lg text-center" style={{ background: "#6C5CE7", color: "#fff", fontFamily: "'Open Sans', sans-serif", fontWeight: 600 }}>
+            {thongBaoAnh}
+          </div>
+        )}
+        {menuPhai && <MenuChuotPhai x={menuPhai.x} y={menuPhai.y} muc={menuPhai.muc} onDong={dongMenuPhai} />}
         {datCB && (
           <div className="absolute left-1/2 -translate-x-1/2 top-10 z-10 text-[12px] rounded-md px-3 py-1.5 pointer-events-none" style={{ background: "rgba(245,158,11,0.95)", color: "#111", fontFamily: "'Open Sans', sans-serif" }}>
             Bấm lên biểu đồ tại mức giá muốn được báo (Esc / bấm lại nút để huỷ)
@@ -3767,9 +4090,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
             <BangThongTinBieuDo tt={thongTin} />
           </div>
         )}
+        {/* chu giai gia + chu giai chi bao xep chung 1 cot: o hep dong gia xuong 2 hang thi danh sach chi bao tu day xuong, khong de len nhau */}
+        <div className="absolute left-3 right-[70px] top-2 z-10 flex flex-col items-start gap-1 pointer-events-none">
         {hienTai && (
           <div
-            className="absolute left-3 top-2 z-10 pointer-events-none text-[11px] leading-5 flex flex-wrap gap-x-3 rounded px-1.5"
+            className="text-[11px] leading-5 flex flex-wrap gap-x-3 rounded px-1.5"
             style={{ fontFamily: "'Open Sans', sans-serif", color: MUTED, background: `color-mix(in srgb, ${NEN_CARD} 78%, transparent)` }}
           >
             <b style={{ color: TEXT, fontFamily: "'Open Sans', sans-serif" }}>{ma}</b>
@@ -3793,13 +4118,13 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           </div>
         )}
         {dsDangBat.length > 0 && (
-          <div className="absolute left-3 top-[52px] sm:top-[34px] z-10 flex flex-col items-start gap-0.5 text-[11px] pointer-events-none" style={{ fontFamily: "'Open Sans', sans-serif" }} aria-label="Chỉ báo đang bật">
+          <div className="flex flex-col items-start gap-0.5 text-[11px]" style={{ fontFamily: "'Open Sans', sans-serif" }} aria-label="Chỉ báo đang bật">
             {moCG && dsChuGiaiChinh.length > 0 && (
               <div className="flex flex-col flex-wrap content-start items-start gap-x-1.5 gap-y-0.5" style={{ maxHeight: caoChuGiai }}>
                 {dsChuGiaiChinh.map(dongChuGiai)}
               </div>
             )}
-            <div className={`flex items-center gap-1 ${congCu ? "pointer-events-none" : "pointer-events-auto"}`}>
+            <div data-khong-chup className={`flex items-center gap-1 ${congCu ? "pointer-events-none" : "pointer-events-auto"}`}>
               <button type="button" onClick={doiMoCG} aria-expanded={moCG} data-may="chu-giai-gon" title={moCG ? "Thu gọn danh sách chỉ báo" : "Mở danh sách chỉ báo để bật / tắt"} className="inline-flex items-center gap-1 h-6 px-1.5 rounded border cursor-pointer hover:text-[color:var(--chu)]" style={{ color: MUTED, borderColor: VIEN, background: `color-mix(in srgb, ${NEN_CARD} 85%, transparent)` }}>
                 {moCG ? <ChevronUp size={13} strokeWidth={2} /> : <ChevronDown size={13} strokeWidth={2} />}
                 {!moCG && <span>{dsDangBat.length} chỉ báo</span>}
@@ -3813,6 +4138,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
             </div>
           </div>
         )}
+        </div>
         {viTriO.map((v) => {
           const x = dsDangBat.find((i) => i.khoa === v.khoa);
           return x ? (
@@ -3858,6 +4184,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         </aside>
       )}
       </div>
+      <ThanhDuoi khoang={noiNgay ? khoangNoiNgay(khungTG) : KHOANG} onKhoang={datKhoang} onDenNgay={denNgay} thangGia={thangGia} onThang={setThangGia} onTuDong={() => veRef.current?.chart.priceScale("right").applyOptions({ autoScale: true })} />
 
       {bat.catDuoi && catDuoi && !toanMH && (
         <div className="px-3 py-2 border-t text-[12px] leading-relaxed space-y-0.5" style={{ borderColor: VIEN, color: MUTED, fontFamily: "'Open Sans', sans-serif" }} data-may="ghi-chu-cat-duoi">

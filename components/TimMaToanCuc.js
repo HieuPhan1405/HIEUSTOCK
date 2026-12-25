@@ -31,6 +31,26 @@ const boTieuDiem = () => {
 
 const diDen = (ma) => (CHI_SO.has(ma) ? `/bieu-do?ma=${ma}` : `/ma/${ma}`);
 
+// Cach loc dung chung voi hop go nhanh tren bieu do (components/ThanhKieuTV.js).
+export const lapChiMuc = (du) =>
+  du ? Object.entries(du).map(([ma, [ten, ngan, san]]) => ({ ma, ten, ngan, san, kMa: ma.toLowerCase(), kTen: chuanHoa(ten), kNgan: chuanHoa(ngan) })) : [];
+
+export function goiYMa(chiMuc, q, soKetQua = 8) {
+  const k = chuanHoa(q).trim();
+  if (!k) return [];
+  const kq = [];
+  for (const x of chiMuc) {
+    let diem = null;
+    if (x.kMa === k) diem = 0;
+    else if (x.kMa.startsWith(k)) diem = 1;
+    else if (x.kNgan.startsWith(k) || x.kTen.split(" ").some((t) => t.startsWith(k))) diem = 2;
+    else if (k.length >= 2 && (x.kTen.includes(k) || x.kNgan.includes(k))) diem = 3;
+    if (diem !== null) kq.push({ ...x, diem });
+  }
+  kq.sort((a, b) => a.diem - b.diem || a.ma.length - b.ma.length || a.ma.localeCompare(b.ma));
+  return kq.slice(0, soKetQua);
+}
+
 // Thanh tim kiem ma co phieu o dau moi trang: go ma HOAC ten cong ty (khong dau cung duoc), mui ten len/xuong + Enter, phim "/" de nhay vao o tim.
 // Danh sach ma + ten day du (~1.500 ma) chi tai khi nguoi dung bam vao o tim (tach goi rieng, khong lam nang cac trang).
 export default function TimMaToanCuc({ className = "" }) {
@@ -79,29 +99,8 @@ export default function TimMaToanCuc({ className = "" }) {
     import("@/lib/tenCongTy").then((m) => setDu(m.TEN_CONG_TY));
   }
 
-  const chiMuc = useMemo(
-    () =>
-      du
-        ? Object.entries(du).map(([ma, [ten, ngan, san]]) => ({ ma, ten, ngan, san, kMa: ma.toLowerCase(), kTen: chuanHoa(ten), kNgan: chuanHoa(ngan) }))
-        : [],
-    [du]
-  );
-
-  const goiY = useMemo(() => {
-    const k = chuanHoa(q).trim();
-    if (!k) return [];
-    const kq = [];
-    for (const x of chiMuc) {
-      let diem = null;
-      if (x.kMa === k) diem = 0;
-      else if (x.kMa.startsWith(k)) diem = 1;
-      else if (x.kNgan.startsWith(k) || x.kTen.split(" ").some((t) => t.startsWith(k))) diem = 2;
-      else if (k.length >= 2 && (x.kTen.includes(k) || x.kNgan.includes(k))) diem = 3;
-      if (diem !== null) kq.push({ ...x, diem });
-    }
-    kq.sort((a, b) => a.diem - b.diem || a.ma.length - b.ma.length || a.ma.localeCompare(b.ma));
-    return kq.slice(0, 8);
-  }, [q, chiMuc]);
+  const chiMuc = useMemo(() => lapChiMuc(du), [du]);
+  const goiY = useMemo(() => goiYMa(chiMuc, q), [q, chiMuc]);
 
   function den(ma) {
     setMo(false);

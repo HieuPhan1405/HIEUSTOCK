@@ -138,6 +138,14 @@ export class LopVe {
     if (this.khoaHet && this.chon) this._chonHinh(null);
     this._ve(true);
   }
+  // Ve duong ngang tai 1 gia (menu chuot phai cua bieu do)
+  themNgang(gia) {
+    if (!this.nen?.length) return;
+    this.cuaVe = null;
+    this._hoanTat(this._hinhMoi("ngang", { i: this.nen.length - 1, p: gia }));
+    this._ve(true);
+  }
+
   datHinh(ds) {
     this.hinh = Array.isArray(ds) ? ds : [];
     if (!this.hinh.some((h) => h.id === this.chon)) this.chon = null;
