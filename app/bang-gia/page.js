@@ -6,7 +6,7 @@ import { taoMeta } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const metadata = taoMeta({
   tieuDe: "Bảng giá cổ phiếu",
-  moTa: "Bảng giá cổ phiếu HOSE, HNX, UPCoM: trần, sàn, sổ lệnh 3 bước, khối ngoại, biểu đồ và chi tiết mã trên cùng một màn hình.",
+  moTa: "Bảng giá cổ phiếu HOSE, UPCoM: trần, sàn, sổ lệnh 3 bước, khối ngoại, biểu đồ và chi tiết mã trên cùng một màn hình.",
   duongDan: "/bang-gia",
 });
 

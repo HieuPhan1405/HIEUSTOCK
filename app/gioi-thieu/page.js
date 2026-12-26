@@ -45,7 +45,7 @@ const TINH_NANG = [
   {
     Icon: ListFilter,
     tieuDe: "Bộ lọc cổ phiếu đa tiêu chí",
-    mo: "Lọc theo điểm hợp lưu, ngành, vốn hoá, xu hướng, tín hiệu... trên toàn bộ ~390 mã HOSE, HNX, UPCOM đang theo dõi.",
+    mo: "Lọc theo điểm hợp lưu, ngành, vốn hoá, xu hướng, tín hiệu... trên toàn bộ ~390 mã HOSE, UPCoM đang theo dõi.",
   },
   {
     Icon: TrendingDown,
@@ -133,7 +133,7 @@ export default function TrangGioiThieu() {
           </div>
 
           <div className="grid grid-cols-3 gap-6 mt-14 max-w-md mx-auto">
-            <TheSo so="~390" nhan="mã theo dõi (HOSE, HNX, UPCOM)" />
+            <TheSo so="~390" nhan="mã theo dõi (HOSE, UPCoM)" />
             <TheSo so="11 năm" nhan="dữ liệu lịch sử dùng để kiểm chứng (backtest)" />
             <TheSo so="Miễn phí" nhan="trong tuần đầu sử dụng" />
           </div>

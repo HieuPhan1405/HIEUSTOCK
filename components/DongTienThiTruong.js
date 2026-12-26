@@ -73,7 +73,7 @@ function DanhSachTop({ tieuDe, ds, truong, mauCot }) {
   );
 }
 
-const CHI_SO_HIEN = [["VNINDEX", "VN-Index"], ["VN30", "VN30"], ["VN100", "VN100"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]];
+const CHI_SO_HIEN = [["VNINDEX", "VN-Index"], ["VN30", "VN30"], ["VN100", "VN100"], ["UPCOM", "UPCoM"]]; // HNX-Index ngung tinh tu 28/12/2026
 
 export default function DongTienThiTruong() {
   const [d, setD] = useState({ trangThai: "tai", du: null, loi: null });

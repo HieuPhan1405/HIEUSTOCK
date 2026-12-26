@@ -23,7 +23,10 @@ test("tran / san theo buoc gia tung san; UPCOM khong xet", () => {
   assert.equal(tranSan(26.75, (26.75 / 25 - 1) * 100, "HOSE"), "tran");
   assert.equal(tranSan(26.7, (26.7 / 25 - 1) * 100, "HOSE"), "");
   assert.equal(tranSan(23.25, (23.25 / 25 - 1) * 100, "HOSE"), "san");
-  assert.equal(tranSan(1.6, (1.6 / 1.5 - 1) * 100, "HNX"), "tran"); // gia nho: tran chi +6,7%
+  assert.equal(tranSan(1.6, (1.6 / 1.5 - 1) * 100, "HOSE"), "tran"); // gia nho: tran chi +6,7%
+  // du lieu cu con ghi HNX: tinh theo HOSE (±7%), khong con ±10%
+  assert.equal(tranSan(26.75, (26.75 / 25 - 1) * 100, "HNX"), "tran");
+  assert.equal(tranSan(23.25, (23.25 / 25 - 1) * 100, "HNX"), "san");
   assert.equal(tranSan(6.39, (6.39 / 5.98 - 1) * 100, "HOSE"), "tran");
   assert.equal(tranSan(5.57, (5.57 / 5.98 - 1) * 100, "HOSE"), "san");
   assert.equal(tranSan(30, 14, "UPCOM"), null);

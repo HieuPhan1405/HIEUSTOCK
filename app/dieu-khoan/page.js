@@ -12,7 +12,7 @@ const MUC = [
   {
     tieuDe: "CloudStock là gì",
     doan: [
-      "CloudStock là công cụ phân tích dữ liệu chứng khoán: quét cổ phiếu HOSE, HNX, UPCOM, tính điểm kỹ thuật, phát tín hiệu tự động và hiển thị số liệu thị trường.",
+      "CloudStock là công cụ phân tích dữ liệu chứng khoán: quét cổ phiếu HOSE, UPCoM, tính điểm kỹ thuật, phát tín hiệu tự động và hiển thị số liệu thị trường.",
       "CloudStock không phải công ty chứng khoán, không tư vấn đầu tư cho từng cá nhân, không nhận ủy thác, không giữ tiền hay đặt lệnh hộ người dùng.",
     ],
   },

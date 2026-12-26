@@ -34,7 +34,7 @@ import { layKhoiNgoaiMoiMa } from "@/lib/thiTruong";
 export const dynamic = "force-dynamic";
 export const metadata = taoMeta({
   tieuDeDayDu: "CloudStock — Hệ thống hỗ trợ đầu tư chứng khoán",
-  moTa: "Tổng quan thị trường chứng khoán Việt Nam mỗi phiên: VN-Index, xu hướng, độ rộng, khối ngoại, radar sự kiện và tín hiệu MUA/BÁN cho cổ phiếu HOSE, HNX, UPCOM.",
+  moTa: "Tổng quan thị trường chứng khoán Việt Nam mỗi phiên: VN-Index, xu hướng, độ rộng, khối ngoại, radar sự kiện và tín hiệu MUA/BÁN cho cổ phiếu HOSE, UPCoM.",
   duongDan: "/",
 });
 
@@ -100,7 +100,7 @@ function sinhNhanDinh(tatCa, xemTinHieu) {
   // Moi cau co co tinHieu (true = noi ve tin hieu MUA/BAN, Mat Than) - khach chua dang nhap khong thay (lib/khoaTrangChu.js).
   const cau = [
     // 11/11/2026: noi so TANG truoc (cau cu "nghieng tich cuc voi 23,8% ma giam diem" doc nguoc), bo chu "VN30-Midcap-Smallcap".
-    { tinHieu: false, cau: `Phiên này nghiêng ${sacThai.toLowerCase()}: ${soVN(pctTang, 1, true)}% số mã tăng, ${soVN(pctGiam, 1, true)}% giảm trong ${tong} cổ phiếu đang theo dõi (HOSE, HNX, UPCOM)${soGiamManh > 0 ? `; ${soGiamManh} mã giảm mạnh trên 3%` : ""}.` },
+    { tinHieu: false, cau: `Phiên này nghiêng ${sacThai.toLowerCase()}: ${soVN(pctTang, 1, true)}% số mã tăng, ${soVN(pctGiam, 1, true)}% giảm trong ${tong} cổ phiếu đang theo dõi (HOSE, UPCoM)${soGiamManh > 0 ? `; ${soGiamManh} mã giảm mạnh trên 3%` : ""}.` },
   ];
   if (soMatThan > 0) {
     cau.push({ tinHieu: true, cau: `Có ${soMatThan} mã đang cảnh báo Mắt Thần — rủi ro đảo chiều cần theo dõi sát trong các phiên tới.` });
@@ -406,7 +406,7 @@ export default async function TrangTongQuan() {
               <span className="cs-chu-mau">đọc trong 5 giây.</span>
             </h1>
             <p className="max-w-xl" style={{ color: MUTED, fontFamily: "var(--font-chu)" }}>
-              Điểm hợp lưu Xu hướng · Động lượng · Dòng tiền cho {tong > 0 ? tong : "gần 400"} cổ phiếu HOSE, HNX, UPCOM, kiểm chứng
+              Điểm hợp lưu Xu hướng · Động lượng · Dòng tiền cho {tong > 0 ? tong : "gần 400"} cổ phiếu HOSE, UPCoM, kiểm chứng
               bằng backtest 11 năm với giá vào lệnh thực tế. Không phải khuyến nghị đầu tư — chỉ là công cụ đọc thị trường nhanh hơn.
             </p>
             {/* 11/11/2026: nut DUNG THU dau tien (truoc hero 4 nut ngang hang, khong co nut dang ky); dien thoai chi giu 2 nut chinh de khach thay so lieu som hon. */}

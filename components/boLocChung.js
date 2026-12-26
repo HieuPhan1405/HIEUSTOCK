@@ -144,7 +144,6 @@ export function HangBoLocChung({ loc, datLoc, truocChon, sauChon, coBoLoc, onXoa
         placeholder="Tất cả sàn"
         options={[
           ["HOSE", "HOSE"],
-          ["HNX", "HNX"],
           ["UPCOM", "UPCOM"],
         ]}
       />

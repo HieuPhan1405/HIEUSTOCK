@@ -31,7 +31,7 @@ export const metadata = {
     locale: "vi_VN",
     type: "website",
     title: "CloudStock — Hệ thống hỗ trợ đầu tư",
-    description: "Quét toàn bộ cổ phiếu HOSE, HNX, UPCOM: tín hiệu mua/bán, vùng giá mua, cắt lỗ, chốt lời.",
+    description: "Quét toàn bộ cổ phiếu HOSE, UPCoM: tín hiệu mua/bán, vùng giá mua, cắt lỗ, chốt lời.",
     images: [ANH_CHIA_SE], // anh xem truoc khi dan link len Zalo / Facebook (11/11/2026: truoc khong co og:image)
   },
   twitter: { card: "summary_large_image", images: [ANH_CHIA_SE.url] },

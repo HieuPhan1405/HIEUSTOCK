@@ -60,7 +60,7 @@ test("mo goi: doi gia, %, gia tri, mau, khoi ngoai", () => {
 
 test("loc, dem nut, sap xep", () => {
   const ds = giaiGoi(goiMau());
-  assert.deepEqual(locDanhSach(ds, { nhom: "HNX" }).map((r) => r.ma), ["SHS"]);
+  assert.deepEqual(locDanhSach(ds, { nhom: "HOSE" }).map((r) => r.ma), ["ACB", "HPG", "SHS"]); // SHS trong goi con ghi HNX, da chuyen sang HOSE
   assert.deepEqual(locDanhSach(ds, { nhom: "VN30", tim: "h" }).map((r) => r.ma), ["HPG"]);
   assert.deepEqual(locDanhSach(ds, { nhom: "theoDoi", dsTheoDoi: new Set(["SHS"]) }).map((r) => r.ma), ["SHS"]);
   const d = demNut(ds);

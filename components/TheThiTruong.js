@@ -134,7 +134,7 @@ export default function TheThiTruong({ tatCa = [], vnindex = null, ngay = "" }) 
       </div>
 
       {/* DO RONG + MUC GIU LENH */}
-      <Khoi tieuDe="Độ rộng thị trường" phu={`Tính trên ${tq.tong} mã hệ thống đang theo dõi (HOSE, HNX, UPCOM)`}>
+      <Khoi tieuDe="Độ rộng thị trường" phu={`Tính trên ${tq.tong} mã hệ thống đang theo dõi (HOSE, UPCoM)`}>
         <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 12 }}>
           <span style={{ color: C.xanh }}>{dr.tang} tăng</span>
           <span style={{ color: C.mo, fontWeight: 400 }}> · </span>

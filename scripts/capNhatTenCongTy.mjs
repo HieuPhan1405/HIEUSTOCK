@@ -5,6 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { sanHienTai } from "../lib/sanGiaoDich.js";
 
 const THU_MUC = dirname(fileURLToPath(import.meta.url));
 const DICH = join(THU_MUC, "..", "lib", "tenCongTy.js");
@@ -20,13 +21,13 @@ const gon = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const dong = j.data
   .filter((x) => /^[A-Z0-9]{3,4}$/.test(x.code) && x.companyName)
   .sort((a, b) => a.code.localeCompare(b.code))
-  .map((x) => `  ${JSON.stringify(x.code)}: [${JSON.stringify(gon(x.companyName))}, ${JSON.stringify(gon(x.shortName))}, ${JSON.stringify(x.floor || "")}],`);
+  .map((x) => `  ${JSON.stringify(x.code)}: [${JSON.stringify(gon(x.companyName))}, ${JSON.stringify(gon(x.shortName))}, ${JSON.stringify(sanHienTai(x.floor || ""))}],`);
 
 // Chi so thi truong (khong co trong danh sach co phieu) - de tim kiem duoc.
 const CHI_SO = {
   VNINDEX: ["Chỉ số VN-Index (HOSE)", "VN-Index", "HOSE"],
   VN30: ["Chỉ số VN30 (30 cổ phiếu vốn hóa lớn, thanh khoản cao nhất HOSE)", "VN30", "HOSE"],
-  HNXINDEX: ["Chỉ số HNX-Index (sàn Hà Nội)", "HNX-Index", "HNX"],
+  HNXINDEX: ["Chỉ số HNX-Index (ngừng tính từ 28/12/2026)", "HNX-Index", "HNX"],
   UPCOMINDEX: ["Chỉ số UPCoM-Index", "UPCoM-Index", "UPCOM"],
 };
 const dongChiSo = Object.entries(CHI_SO).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`);

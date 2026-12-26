@@ -18,7 +18,7 @@ import { MAU } from "@/components/bang-gia/mau";
 const CHU_KY_MS = 5000;
 const CHU_KY_NGHI_MS = 60_000; // so da cu hon 5 phut (nghi trua, ngoai gio): hoi thua cho do ton may chu
 const KHOA_LUU = "cs-bang-gia";
-const NHOM = [["tatCa", "Tất cả"], ["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"], ["VN30", "VN30"], ["theoDoi", "Theo dõi"]];
+const NHOM = [["tatCa", "Tất cả"], ["HOSE", "HOSE"], ["UPCOM", "UPCoM"], ["VN30", "VN30"], ["theoDoi", "Theo dõi"]];
 const GOC = [["bang", "Bảng giá"], ["nhom", "Nhóm ngành"]];
 const LOAI_KHUNG = [["bieuDo", "Biểu đồ"], ["chiTiet", "Chi tiết mã"], ["toanCanh", "Toàn cảnh"]];
 const MAC_DINH = { nhom: "HOSE", nganh: "", goc: "bang", boCot: "day", sap: { cot: "ma", chieu: 1 }, phai: null, duoi: null, rongPhai: 420, caoDuoi: 340 };
@@ -160,6 +160,7 @@ export default function TrangBangGia() {
     // doc cach bo tri da luu SAU khi gan vao trang (tranh lech HTML may chu / trinh duyet)
     try {
       const luu = JSON.parse(localStorage.getItem(KHOA_LUU) ?? "null");
+      if (luu?.nhom && !NHOM.some(([k]) => k === luu.nhom)) luu.nhom = MAC_DINH.nhom; // tab da bo (HNX chuyen sang HOSE)
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (luu) setCd((c) => ({ ...c, ...luu }));
       else if (window.innerWidth < 768) setCd((c) => ({ ...c, boCot: "gon" }));

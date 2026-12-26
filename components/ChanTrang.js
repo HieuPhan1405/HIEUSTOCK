@@ -99,7 +99,7 @@ export default async function ChanTrang() {
                 <Image src="/logo-day-du.png" alt="CloudStock" width={112} height={75} className="chi-sang w-28 h-auto" />
               </Link>
               <p className="text-sm mb-4 max-w-xs" style={{ color: MUTED }}>
-                Hệ thống hỗ trợ đầu tư chứng khoán, quét toàn bộ cổ phiếu HOSE, HNX, UPCOM và cập nhật sau mỗi phiên.
+                Hệ thống hỗ trợ đầu tư chứng khoán, quét toàn bộ cổ phiếu HOSE, UPCoM và cập nhật sau mỗi phiên.
               </p>
               {sdt && (
                 <a href={hrefSdt} className="inline-flex items-center gap-2 text-sm hover:text-[color:var(--chu)]" style={{ color: MUTED, fontFamily: "var(--font-chu)" }}>

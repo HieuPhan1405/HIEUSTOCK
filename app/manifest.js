@@ -3,7 +3,7 @@ export default function manifest() {
   return {
     name: "CloudStock — Hệ thống hỗ trợ đầu tư",
     short_name: "CloudStock",
-    description: "Tín hiệu mua / bán cổ phiếu HOSE, HNX, UPCOM, vùng mua, cắt lỗ, chốt lời.",
+    description: "Tín hiệu mua / bán cổ phiếu HOSE, UPCoM, vùng mua, cắt lỗ, chốt lời.",
     lang: "vi",
     start_url: "/",
     display: "standalone",

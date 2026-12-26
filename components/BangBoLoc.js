@@ -709,7 +709,7 @@ export default function BangBoLoc({ duLieu: duLieuTho = null, duLieuGon = null, 
         )}
       </div>
       <div className={lopO}>
-        <OSelect value={loc.san} onChange={(v) => datPhamVi("san", v)} placeholder="Mọi sàn" options={["HOSE", "HNX", "UPCOM"].map((v) => [v, v])} />
+        <OSelect value={loc.san} onChange={(v) => datPhamVi("san", v)} placeholder="Mọi sàn" options={["HOSE", "UPCOM"].map((v) => [v, v])} />
       </div>
       <div className={lopO}>
         <OSelect value={loc.vonHoa} onChange={(v) => datPhamVi("vonHoa", v)} placeholder="Mọi vốn hoá" options={["VN30", "Midcap", "Smallcap"].map((v) => [v, v])} />

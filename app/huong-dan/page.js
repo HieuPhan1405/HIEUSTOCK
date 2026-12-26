@@ -255,7 +255,7 @@ export default async function TrangHuongDan() {
           muc={[
             "Đồng hồ giao dịch ở đầu trang cho biết đang trong hay ngoài khung giờ vào lệnh.",
             "Tổng quan: hàng đầu là VN-Index kèm nhận định tự động và xu hướng các mã đang theo dõi (Xanh / Sideway / Đỏ, theo nhóm vốn hoá). Tiếp theo 4 ô đếm nhanh: tín hiệu MUA hôm nay, cảnh báo Mắt Thần, cơ hội chốt lời, cảnh báo bán bớt — bấm vào ô để mở Bộ lọc đã lọc sẵn. Bên dưới là Top cơ hội trong phiên và Radar thị trường (mặc định chỉ hiện mã có sự kiện, bấm \"Hiện đủ\" để xem bảng điện tất cả mã).",
-            "Dashboard: số liệu thị trường dạng từng ô — 4 chỉ số (VN-Index, VN30, HNX, UPCoM), biểu đồ VN-Index trong ngày / 1 tháng / 3 tháng / 1 năm, thống kê phiên (độ rộng, thanh khoản so với trung bình 20 phiên, khối ngoại, tâm lý), bản đồ nhiệt, tác động tới VN-Index, top biến động, ngành, khối ngoại, thanh khoản trong phiên. Thanh chip ở đầu trang để nhảy nhanh tới từng ô.",
+            "Dashboard: số liệu thị trường dạng từng ô — 4 chỉ số (VN-Index, VN30, VN100, UPCoM), biểu đồ VN-Index trong ngày / 1 tháng / 3 tháng / 1 năm, thống kê phiên (độ rộng, thanh khoản so với trung bình 20 phiên, khối ngoại, tâm lý), bản đồ nhiệt, tác động tới VN-Index, top biến động, ngành, khối ngoại, thanh khoản trong phiên. Thanh chip ở đầu trang để nhảy nhanh tới từng ô.",
             "Trên máy tính, nút \"Thu gọn menu\" ở cuối thanh bên trái thu menu thành cột biểu tượng để có thêm chỗ xem; mũi tên cạnh mỗi mục mở các trang con. Lựa chọn được nhớ cho lần sau.",
           ]}
         />
@@ -264,7 +264,7 @@ export default async function TrangHuongDan() {
       <Muc tieuDe="Bộ lọc cổ phiếu">
         <DanhSach
           muc={[
-            "Lọc theo tín hiệu, vốn hoá, xu hướng, sàn (HOSE / HNX / UPCOM), ngành và các cảnh báo (Mắt Thần, đã chạm chốt lời, Bán bớt).",
+            "Lọc theo tín hiệu, vốn hoá, xu hướng, sàn (HOSE / UPCoM), ngành và các cảnh báo (Mắt Thần, đã chạm chốt lời, Bán bớt).",
             "Tích \"Mã theo dõi\" để xem 2 nhóm mã chưa có lệnh: (1) mã đã đạt điểm MUA nhưng đang đợi phiên sau (phiên đầu tiên trên ngưỡng điểm chưa đủ khối lượng xác nhận, phiên sau vẫn trên ngưỡng thì sẽ MUA; hiện nhãn ⏳); (2) mã có giá đang sát một mốc (mây, đường cân bằng dài hạn) — vượt qua mốc đó sẽ được cộng điểm và đủ điểm MUA. Bảng hiện giá mốc cần vượt, giá đang cách mốc bao nhiêu % (chọn 1–5%) và điểm ước tính nếu vượt; dùng để canh trong phiên xem mã nào sắp kích hoạt.",
             "Tích \"Chỉ mã ưu tiên\" để chỉ giữ lại các mã đạt đủ 4 tiêu chí: giá trên 10.000đ, vốn hoá từ 3.000 tỷ, khối lượng từ 500.000 cp/phiên, giá trị giao dịch trên 10 tỷ/phiên.",
             "Nút \"Cột hiển thị\" cho bật/tắt từng chỉ số (vốn hoá, GTGD, Rank, Confidence, mức cắt lỗ, TP...) hoặc \"Hiện tất cả\". Lựa chọn được nhớ lại cho lần sau.",

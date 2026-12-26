@@ -3,9 +3,11 @@
 // nhan hien thi/loc (khong anh huong breadth_nganh/diem_rank hay vu tru quet) nen KHONG co rui ro
 // lech so khi doi chieu voi AmiBroker - da xac nhan bang tay: VNM/QNS/CEO/DXG/AAA deu tra dung
 // HOSE/HNX/UPCOM (xem lich su trao doi 2026-09-22).
+import { sanHienTai } from "../../lib/sanGiaoDich.js";
+
 const VNDIRECT_STOCKS = "https://api-finfo.vndirect.com.vn/v4/stocks";
 
-// Tra ve Map<ma, "HOSE"|"HNX"|"UPCOM"|null>. Chia nho theo tung nhom `kichThuocNhom` ma/request
+// Tra ve Map<ma, "HOSE"|"UPCOM"|null> ("HNX" tu nguon chua cap nhat duoc doi thanh "HOSE", xem lib/sanGiaoDich.js). Chia nho theo tung nhom `kichThuocNhom` ma/request
 // de tranh URL qua dai (API chap nhan code:A,B,C,... noi day phay trong 1 tham so q).
 export async function laySanTheoDanhSachMa(dsMa, { kichThuocNhom = 100 } = {}) {
   const ketQua = new Map();
@@ -15,7 +17,7 @@ export async function laySanTheoDanhSachMa(dsMa, { kichThuocNhom = 100 } = {}) {
     const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) continue; // 1 nhom loi khong lam hong ca lo - cac ma trong nhom do se null (xu ly o noi goi)
     const j = await res.json();
-    for (const d of j.data || []) ketQua.set(d.code, d.floor ?? null);
+    for (const d of j.data || []) ketQua.set(d.code, sanHienTai(d.floor ?? null));
   }
   return ketQua;
 }

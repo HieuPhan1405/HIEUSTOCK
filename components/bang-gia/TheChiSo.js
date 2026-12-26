@@ -8,7 +8,7 @@ import { mauDau } from "@/components/bang-gia/mau";
 const DS_CHI_SO = [
   { ten: "VN-Index", ma: "VNINDEX", khoa: "VNINDEX" },
   { ten: "VN30", ma: "VN30", khoa: "VN30" },
-  { ten: "HNX-Index", ma: "HNXINDEX", khoa: "HNX" },
+  { ten: "VN100", ma: "VN100", khoa: "VN100" },
   { ten: "UPCoM", ma: "UPCOMINDEX", khoa: "UPCOM" },
 ];
 const ngayCua = (t) => new Date(t * 1000).toISOString().slice(0, 10); // t cua nen trong ngay da cong 7 gio
@@ -18,7 +18,7 @@ function tachPhienCuoi(nen) {
   const ngay = ngayCua(nen[nen.length - 1].t);
   const i = nen.findIndex((n) => ngayCua(n.t) === ngay);
   const phien = nen.slice(i);
-  // nguon co luc tra ca phien dung yen mot gia, khoi luong 0 (HNX-Index ngay 24 va 25/12/2026): coi nhu chua co so, khong ve "di ngang 0,00%"
+  // nguon co luc tra ca phien dung yen mot gia, khoi luong 0 (vd chi so tam ngung tinh): coi nhu chua co so, khong ve "di ngang 0,00%"
   if (phien.length > 1 && phien.every((n) => !n.v && n.c === phien[0].c)) return { ngay, diem: [], truoc: null, hong: true };
   return { ngay, diem: phien.map((n) => n.c), truoc: i > 0 ? nen[i - 1].c : null };
 }

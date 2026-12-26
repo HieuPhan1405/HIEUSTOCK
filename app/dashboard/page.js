@@ -23,7 +23,7 @@ import ThanhMucTrang from "@/components/ThanhMucTrang";
 import { taoMeta } from "@/lib/seo";
 
 // DASHBOARD THI TRUONG (10/11/2026 lam lai kieu FireAnt "Tong quan thi truong"): LUOI O thay vi 10 khoi xep doc ~5.700px.
-//   Hang 1: dai 4 chi so (VN-Index, VN30, HNX, UPCoM) · Hang 2: bieu do VN-Index | Thong ke phien · Hang 3: ban do nhiet · Hang 4: tac dong toi VN-Index
+//   Hang 1: dai 4 chi so (VN-Index, VN30, VN100, UPCoM) · Hang 2: bieu do VN-Index | Thong ke phien · Hang 3: ban do nhiet · Hang 4: tac dong toi VN-Index
 //   Hang 5: top bien dong | nganh & diem noi bat | khoi ngoai · Hang 6: thanh khoan · Hang 7: tam ly lich su | vung gia tri · Hang 8: dong tien chu dong.
 // Bo so voi ban cu (trung voi trang Tong quan / dai chi so): the "Xu huong thi truong" (gia + xu huong VN-Index), dong "So lieu ngay", the lien ket "Phan tich nganh" (da co tab Nganh).
 const MUC_LUC = [
@@ -41,7 +41,7 @@ const MUC_LUC = [
 export const dynamic = "force-dynamic";
 export const metadata = taoMeta({
   tieuDe: "Dashboard thị trường",
-  moTa: "VN-Index, VN30, HNX, UPCoM, độ rộng, thanh khoản, khối ngoại, bản đồ nhiệt, tác động tới VN-Index, tâm lý và dòng tiền thị trường trong một màn hình.",
+  moTa: "VN-Index, VN30, VN100, UPCoM, độ rộng, thanh khoản, khối ngoại, bản đồ nhiệt, tác động tới VN-Index, tâm lý và dòng tiền thị trường trong một màn hình.",
   duongDan: "/dashboard",
 });
 
