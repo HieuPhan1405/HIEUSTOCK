@@ -111,6 +111,9 @@ export class BoGopDongTien {
         pha = "ATO";
       } else if (s.atoMs != null && gia === s.atoGia && tp.ms - s.atoMs >= 0 && tp.ms - s.atoMs <= ATO_CUM_MS) pha = "ATO";
     }
+    // khoi luong lan khop moi nhat + gia binh quan phien (san gui kem) cho trang Bang gia
+    s.klCuoi = q;
+    if (Number(m.avgPrice) > 0) s.tb = Number(m.avgPrice);
     s.kl += q;
     s.gia = gia;
     s.gioCuoi = tp.gio;

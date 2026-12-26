@@ -26,11 +26,13 @@ import { taiLichSuToanBo, tinhTinHieuToanBo, capNhatNenMoiNhat, chiaNhoMang } fr
 import { xayDungCSV } from "../loi/csvDauRa.js";
 import { ghepNenHomNay } from "../loi/nenHomNay.js";
 import { tinhTiLeMua } from "../loi/topGia.js";
+import { docSoLenh, taiGiaTranSan } from "../loi/soLenh.js";
 import { tinhChecklistBatDayToanBo, xayDungCsvBatDay } from "../loi/checklistBatDay.js";
 import { tinhLichSuDiemBToanBo, xayDungCsvDiemB } from "../loi/lichSuDiemB.js";
 import { tinhChiBaoLocToanBo, xayDungCsvChiBao } from "../loi/chiBaoLoc.js";
 import { dangTrongPhienDinhKyMoCua } from "../../lib/khungGioVaoLenh.js";
-import { khoiDongDongTien } from "./dongTienRealTime.mjs";
+import { khoiDongDongTien, ngayGioVN } from "./dongTienRealTime.mjs";
+import { VN30 } from "../danh-sach/vonHoa.js";
 import { taoMarketData } from "../dnse/marketDataRest.js";
 
 const apiKey = process.env.DNSE_API_KEY;
@@ -223,6 +225,8 @@ async function main() {
   }
 
   const topGiaTheoMa = new Map(); // ma -> { mua3, ban3, tiLe } (so lenh moi nhat, xem engine/loi/topGia.js)
+  const soLenhTheoMa = new Map(); // ma -> { mua, ban } 3 buoc gia cho khoi "Bang gia" tren web (engine/loi/soLenh.js)
+  const giaTranSanTheoMa = new Map(); // ma -> { tc, tran, san }
   let dangTinh = false;
   let lanCuoiTinhBatDay = 0;
 
@@ -303,6 +307,9 @@ async function main() {
     if (!doi?.symbol) return;
     const r = tinhTiLeMua(doi);
     if (r) topGiaTheoMa.set(doi.symbol, r);
+    const s = docSoLenh(doi);
+    if (s) soLenhTheoMa.set(doi.symbol, s);
+    else soLenhTheoMa.delete(doi.symbol);
   };
   const dsKetNoiTopGia = nhomMa.map((nhom, idx) =>
     ketNoiWebSocketDNSE(
@@ -333,7 +340,22 @@ async function main() {
   if (!process.argv.includes("--khong-dong-tien") && !process.argv.includes("--mot-lan")) {
     try {
       // rest: bu lai dong tien tu REST khi engine khoi dong lai giua phien / ket noi tick bi rot (02/12/2026), khong thi web chi con so tu luc khoi dong
-      dongTien = khoiDongDongTien({ apiKey, apiSecret, dsMa, upload: uploadDuocPhep ? { goc: process.env.CS_GOC_WEB || "https://www.cloudstock.id.vn", key: uploadKey } : null, rest: taoMarketData({ apiKey, apiSecret }) });
+      const themVaoMa = (ma) => ({ ...giaTranSanTheoMa.get(ma), so: soLenhTheoMa.get(ma) });
+      dongTien = khoiDongDongTien({ apiKey, apiSecret, dsMa, upload: uploadDuocPhep ? { goc: process.env.CS_GOC_WEB || "https://www.cloudstock.id.vn", key: uploadKey } : null, rest: taoMarketData({ apiKey, apiSecret }), themVaoMa });
+      // Tran / san / tham chieu: tai nen 1 lan luc khoi dong, khong chan viec tinh tin hieu.
+      taiGiaTranSan(taoMarketData({ apiKey, apiSecret }), dsMa.filter((m) => m !== "VNINDEX"), giaTranSanTheoMa)
+        .then((n) => console.log(`[bang-gia] tran / san: ${n} ma`))
+        .catch((e) => console.log(`[bang-gia] tran / san LOI: ${e.message}`));
+      // TRANG BANG GIA toan thi truong: goi gon moi 15 giay. Nap bang import dong: loi o phan nay khong lam engine dung.
+      try {
+        const [{ khoiDongBangGia }, { goiBangGia }] = await Promise.all([import("./guiBangGia.mjs"), import("../../lib/bangGiaGoi.js")]);
+        khoiDongBangGia({
+          upload: uploadDuocPhep ? { goc: process.env.CS_GOC_WEB || "https://www.cloudstock.id.vn", key: uploadKey } : null,
+          layGoi: () => goiBangGia({ ngay: ngayGioVN().ngay, dsMa, sanTheoMa, vn30: VN30, bienDoTheoMa: giaTranSanTheoMa, nenTheoMa, soLenhTheoMa, bo: dongTien?.bo }),
+        });
+      } catch (loiBg) {
+        console.log(`[bang-gia] KHONG khoi dong duoc: ${loiBg.message}`);
+      }
     } catch (loiDt) {
       console.log(`[dong-tien] KHONG khoi dong duoc: ${loiDt.message}`);
     }

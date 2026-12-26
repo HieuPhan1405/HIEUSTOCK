@@ -5,6 +5,7 @@ import Link from "next/link";
 import { soVN } from "@/lib/soVN";
 import { ThanhMuaBan, ty } from "@/components/DongTienThiTruong";
 import { VolumeProfile } from "@/components/DongTienMa";
+import BangGiaMa from "@/components/BangGiaMa";
 
 // KHOI "DONG TIEN TRONG PHIEN" GON cho cot ben phai trang Bieu do (ca xem thuong lan phong to; Hieu 02/12/2026). Cung nguon voi khoi day du o trang tung ma (components/DongTienMa.js):
 // /api/dong-tien?ma= (DNSE, chi thanh vien da duyet), lam moi 20 giay khi tab dang hien. Gom: rong chu dong, thanh mua / ban, rong theo co lenh, khoi ngoai, duong delta tich luy theo phut.
@@ -54,7 +55,7 @@ function Dong({ ten, phu, gt, mauGt }) {
   );
 }
 
-export default function DongTienPhienGon({ ma }) {
+export default function DongTienPhienGon({ ma, anBangGia = false }) {
   const [d, setD] = useState({ ma: null, trangThai: "tai", du: null });
   useEffect(() => {
     let dung = false;
@@ -95,6 +96,7 @@ export default function DongTienPhienGon({ ma }) {
   const nguong = du?.nguong;
   return (
     <div className="border-t pt-3" style={{ borderColor: "var(--vien)" }} data-may="dong-tien-tt" aria-label={`Dòng tiền trong phiên của ${ma}`}>
+      {!anBangGia && du && t && <BangGiaMa t={t} luc={`${ngayVN(du.ngay)} · ${gio(du.capNhat)}`} className="mb-3 pb-3 border-b border-[color:var(--vien)]" />}
       <div className="flex items-baseline justify-between gap-2 mb-1.5">
         <p className="text-[11px]" style={{ color: MUTED, ...sans, fontWeight: 600 }}>
           Dòng tiền trong phiên

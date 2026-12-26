@@ -37,7 +37,7 @@ const ketNoiGia = (_cred, { kenh = [], onData }) => {
 
 const dsMa = Array.from({ length: 391 }, (_, i) => `M${String(i).padStart(3, "0")}`);
 const logs = [];
-const dv = khoiDongDongTien({ apiKey: "k", apiSecret: "s", dsMa, upload: { goc: `http://localhost:${port}`, key: "khoa-thu" }, ketNoi: ketNoiGia, chiTrongGio: false, log: (s) => logs.push(s) });
+const dv = khoiDongDongTien({ apiKey: "k", apiSecret: "s", dsMa, upload: { goc: `http://localhost:${port}`, key: "khoa-thu" }, ketNoi: ketNoiGia, chiTrongGio: false, log: (s) => logs.push(s), themVaoMa: (ma) => (ma === "M001" ? { tc: 24, tran: 25.65, san: 22.35, so: { mua: [[23.95, 1000]], ban: [] } } : null) });
 
 const soKetNoi = onDataTheoKetNoi.length;
 ok("so ket noi: 391 ma / 196 = 2 nhom x (tick + khoi ngoai) + 1 chi so = 5", soKetNoi === 5, soKetNoi);
@@ -61,6 +61,7 @@ ok("goi: ngay, chiTiet = true, nguong, thiTruong, ma", g.ngay === "2026-10-23" &
 ok("ma M001 (matchQtty theo don vi 10 cp): mua 7.200 tr (lon, 1 lenh), ban 240 tr, khoi ngoai ron 3 ty = 3.000 tr", Math.abs(g.ma.M001.mua - 7200) < 0.1 && Math.abs(g.ma.M001.ban - 240) < 0.1 && g.ma.M001.lon.soLenh === 1 && Math.abs(g.ma.M001.nn.rong - 3000) < 0.1, JSON.stringify(g.ma.M001));
 ok("chi tiet: chuoi theo phut + volume profile", g.ma.M001.chiTiet.phut.length === 1 && g.ma.M001.chiTiet.profile.length === 1);
 ok("thiTruong co top mua, theo nganh (mang) va chi so", Array.isArray(g.thiTruong.topMua) && g.thiTruong.topMua[0].ma === "M001" && Array.isArray(g.thiTruong.nganh) && g.thiTruong.chiSo.VNINDEX.tang === 137);
+ok("goi co kem so lenh + tran / san theo ma, khong lot vao so toan thi truong", g.ma.M001.tc === 24 && g.ma.M001.tran === 25.65 && g.ma.M001.so.mua[0][1] === 1000 && !JSON.stringify(g.thiTruong).includes('"so":'));
 
 dv.dong();
 

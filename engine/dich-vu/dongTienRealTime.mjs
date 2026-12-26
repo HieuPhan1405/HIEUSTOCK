@@ -160,7 +160,7 @@ export async function dungBoTuREST({ md, dsMa, ngay, taoBo, hangCho, boCu = null
   return { bo: boMoi, soTick, thatBai, huy: null };
 }
 
-export function khoiDongDongTien({ apiKey, apiSecret, dsMa, upload = null, kichThuoc = 196, log = (s) => console.log(`[dong-tien] ${s}`), ketNoi = ketNoiWebSocketDNSE, chiTrongGio = true, rest = null, doiBuKhoiDongMs = 15_000, songSongBu = BO_SUNG_SONG_SONG, choThuLaiMs = 1500, homNay = ngayGioVN }) {
+export function khoiDongDongTien({ apiKey, apiSecret, dsMa, upload = null, kichThuoc = 196, log = (s) => console.log(`[dong-tien] ${s}`), ketNoi = ketNoiWebSocketDNSE, chiTrongGio = true, rest = null, doiBuKhoiDongMs = 15_000, songSongBu = BO_SUNG_SONG_SONG, choThuLaiMs = 1500, homNay = ngayGioVN, themVaoMa = null }) {
   const taoBo = () => new BoGopDongTien({ vn30: VN30 });
   let bo = taoBo();
   const demLoai = {};
@@ -245,7 +245,17 @@ export function khoiDongDongTien({ apiKey, apiSecret, dsMa, upload = null, kichT
     try {
       const anh = bo.chupAnh({ chiTiet });
       const tongHop = tongHopThiTruong(anh, { nganhCuaMa });
-      const goi = { ngay: anh.ngay, luc: new Date().toISOString(), nguong: anh.nguong, chiTiet, thiTruong: { ...anh.thiTruong, ...tongHop }, ma: anh.ma };
+      // Phan them theo ma (so lenh, tran / san) gui kem tom tat tung ma; sau tongHop de khong lot vao so toan thi truong.
+      if (themVaoMa) {
+        for (const [ma, t] of Object.entries(anh.ma)) {
+          try {
+            Object.assign(t, themVaoMa(ma));
+          } catch {
+            // phan them loi thi bo qua, khong duoc lam hong goi dong tien
+          }
+        }
+      }
+      const goi ={ ngay: anh.ngay, luc: new Date().toISOString(), nguong: anh.nguong, chiTiet, thiTruong: { ...anh.thiTruong, ...tongHop }, ma: anh.ma };
       const body = gzipSync(JSON.stringify(goi));
       const res = await fetch(`${upload.goc}/api/upload-dong-tien`, {
         method: "POST",

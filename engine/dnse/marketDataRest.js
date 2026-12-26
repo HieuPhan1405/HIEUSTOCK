@@ -39,5 +39,6 @@ export function taoMarketData({ apiKey, apiSecret, baseUrl = URL_GOC_REST } = {}
     nuocNgoai: (ma, from, to, { boardId = "G1", limit, order } = {}) => get(`/price/${ma}/foreign-trading`, { boardId, from, to, limit, order }),
     chiSo: (ten, { from, to, limit } = {}) => get(`/price/${ten}/market-index`, { from, to, limit }),
     danhSachMa: (query = {}) => get("/market/instruments", query),
+    thongTinMa: (ma, boardId = "G1") => get(`/price/${ma}/secdef`, { boardId }), // tham chieu / tran / san cua phien
   };
 }

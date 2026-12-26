@@ -1106,6 +1106,37 @@ html.cs-dang-chup .cs-cung {
   .cs-loc-trai, .cs-loc-trai.mo { width: 252px; }
 }
 
+/* Bang gia (26/12/2026): luoi gia co tieu de 2 hang dinh tren, cot ma dinh trai; cum nut, nut loc nhanh va o tim */
+.cs-bg { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.cs-bg th, .cs-bg td { padding: 0 6px; height: 25px; white-space: nowrap; text-align: right; border-bottom: 1px solid var(--vien-nhe); }
+.cs-bg thead th { position: sticky; top: 0; z-index: 2; height: 24px; background: var(--card); color: var(--mo); font-weight: 600; font-size: 11px; border-bottom-color: var(--vien); }
+.cs-bg thead tr:nth-child(2) th { top: 24px; }
+.cs-bg thead th.cs-bg-nhom { text-align: center; }
+.cs-bg thead button { font: inherit; color: inherit; cursor: pointer; }
+.cs-bg thead th[aria-sort] { color: var(--tim-chu); }
+.cs-bg [data-dau] { border-left: 1px solid var(--vien); }
+.cs-bg tr > th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--card); }
+.cs-bg thead tr:first-child > th:first-child { z-index: 3; text-align: left; }
+.cs-bg tbody tr { cursor: pointer; }
+.cs-bg tbody [data-nen] { background: color-mix(in srgb, var(--chu) 5%, var(--card)); font-weight: 600; }
+.cs-bg tbody tr:hover > * { background: color-mix(in srgb, var(--tim-nhat) 14%, var(--card)); }
+.cs-bg tbody tr[data-chon] > * { background: color-mix(in srgb, var(--tim-nhat) 26%, var(--card)); }
+.cs-bg-ma { font-weight: 700; cursor: pointer; }
+.cs-bg-nhay { display: inline-block; border-radius: 3px; animation: cs-bg-nhay 1s ease-out; }
+@keyframes cs-bg-nhay { from { background: color-mix(in srgb, var(--vang) 45%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .cs-bg-nhay { animation: none; } }
+.cs-bg-cum { display: inline-flex; border: 1px solid var(--vien); border-radius: 8px; overflow: hidden; background: var(--card); }
+.cs-bg-cum button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; font-size: 12px; white-space: nowrap; color: var(--mo); cursor: pointer; }
+.cs-bg-cum button[aria-pressed="true"] { background: color-mix(in srgb, var(--tim-nhat) 24%, transparent); color: var(--chu); font-weight: 700; }
+.cs-bg-loc { flex: none; padding: 2px 9px; border: 1px solid var(--vien); border-radius: 999px; white-space: nowrap; cursor: pointer; }
+.cs-bg-loc[aria-pressed="true"] { border-color: var(--tim-nhat); background: color-mix(in srgb, var(--tim-nhat) 22%, transparent); }
+.cs-bg-chon { padding: 4px 6px; border: 1px solid var(--vien); border-radius: 8px; background: var(--card); color: var(--chu); }
+.cs-bg-tim { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--vien); border-radius: 8px; background: var(--card); color: var(--mo); }
+.cs-bg-tim input { width: 130px; background: transparent; color: var(--chu); font-size: 12px; outline: none; }
+.cs-bg-tim:focus-within { border-color: var(--tim-nhat); }
+.cs-bg-nut-nho { display: inline-flex; padding: 3px; border-radius: 6px; color: var(--mo); cursor: pointer; }
+.cs-bg-nut-nho:hover { background: var(--hover-nhe); color: var(--chu); }
+
 /* Da khung (03/12/2026): vach keo doi kich co o - hien net tim khi re chuot / chon bang ban phim */
 .cs-vach-keo:hover .cs-vach-keo-net, .cs-vach-keo:focus-visible .cs-vach-keo-net { background: var(--tim-chu); }
 .cs-vach-keo:hover .cs-vach-keo-net { opacity: .75; }

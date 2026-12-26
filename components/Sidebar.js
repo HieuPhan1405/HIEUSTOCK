@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, TrendingUp, Activity, ListFilter, TrendingDown, BookOpen, CandlestickChart, Wallet, Mail, Ellipsis, Sprout, FileText, ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { MENU, mucDangMo } from "@/lib/menu";
+import { LayoutGrid, TrendingUp, Activity, ListFilter, TrendingDown, BookOpen, CandlestickChart, Wallet, Mail, Ellipsis, Sprout, FileText, ChevronDown, PanelLeftClose, PanelLeftOpen, Table2 } from "lucide-react";
+import { MENU, THANH_DUOI, mucDangMo } from "@/lib/menu";
 
-const ICON = { "/": LayoutGrid, "/bo-loc": ListFilter, "/bieu-do": CandlestickChart, "/lenh-mo": TrendingUp, "/danh-muc": Wallet, "/bat-day": TrendingDown, "/dai-han": Sprout, "/bao-cao": FileText, "/phai-sinh": Activity, "/huong-dan": BookOpen };
+const ICON = { "/": LayoutGrid, "/bang-gia": Table2,"/bo-loc": ListFilter, "/bieu-do": CandlestickChart, "/lenh-mo": TrendingUp, "/danh-muc": Wallet, "/bat-day": TrendingDown, "/dai-han": Sprout, "/bao-cao": FileText, "/phai-sinh": Activity, "/huong-dan": BookOpen };
 
 const BG = "var(--nen-sau)";
 const VIEN = "var(--vien)";
@@ -20,8 +20,8 @@ export default function Sidebar() {
   const pathname = usePathname();
   const dangMo = mucDangMo(pathname);
   const [moTai, setMoTai] = useState(null); // duong dan luc mo ngan "Them" (doi trang thi tu dong)
-  const MENU_CHINH = MENU.slice(0, 4);
-  const MENU_PHU = MENU.slice(4);
+  const MENU_CHINH = MENU.filter((m) => THANH_DUOI.includes(m.href));
+  const MENU_PHU = MENU.filter((m) => !THANH_DUOI.includes(m.href));
   const dangTrongPhu = MENU_PHU.some((m) => dangMo?.href === m.href) || pathname === "/lien-he";
 
   // THU GON / MO RONG thanh ben (10/11/2026, Hieu: "thu gon menu kieu dong mo"): nut o cuoi thanh ben -> chi con cot bieu tuong 64px, noi dung rong them.
