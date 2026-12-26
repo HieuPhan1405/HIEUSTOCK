@@ -1304,7 +1304,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.markersNen = createSeriesMarkers(s.candle, []); // mau hinh NEN NHAT (chip "Mẫu hình nến")
     s.markersBanker = createSeriesMarkers(s.candle, []); // nhan TP / SL cua chi bao Dong tien (Banker Fund Flow) tren bieu do gia
     s.markersSK = createSeriesMarkers(s.candle, []); // diem B (mua phuc hoi) + diem bat day
-    s.markersPP = createSeriesMarkers(s.candle, []); // lenh cua phuong phap dang chon (bang "Phương pháp")
+    s.markersPP = createSeriesMarkers(s.candle, [], { zOrder: "aboveSeries" }); // lenh cua phuong phap dang chon (bang "Phương pháp"), ve de len cac duong
     s.markersST = createSeriesMarkers(s.candle, []); // mui ten doi chieu ML Adaptive SuperTrend
     s.markersHop = createSeriesMarkers(s.candle, []); // cham "giu" va mui ten pha vo cua hop khoi luong lon
     s.markersDD = createSeriesMarkers(s.candle, []); // nhan gia cao nhat / thap nhat trong khung dang xem
@@ -2401,7 +2401,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     setGiaTriCB(docGiaTriChiBao(s, null));
   }, [chiBaoPhu, coBan, bat, an, caiDat, nen]);
 
-  // PHUONG PHAP dang chon (components/BangPhuongPhap.js): ve lenh cua rieng no, tam an cac mui ten MUA / B / Đáy cho do roi.
+  // PHUONG PHAP dang chon (components/BangPhuongPhap.js): ve lenh cua rieng no, chi tam an cac mui ten MUA / B / Đáy cho do lan. KHONG tat chi bao cua nguoi dung (25/12: tat di thi trong nhu hong bieu do).
   const [ppGoc, setPpChon] = useState(null);
   const pp = ppGoc && ppGoc.ma === ma ? ppGoc : null;
   const ppVe = !!pp && !noiNgay;
@@ -2437,6 +2437,26 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     s.markersPP.setMarkers(ds);
   }, [pp, ppVe, nen, kieuMau, catTua]);
 
+  // Lenh gan nhat cua phuong phap nam ngoai doan dang xem (ben trai): lui khung nhin cho thay. Bo chon / doi cach thi tra lai khung cu neu chua tu keo.
+  const ppZoomRef = useRef(null); // { dich, cu, moi }
+  useEffect(() => {
+    const ts = veRef.current?.chart.timeScale();
+    const cu = ppZoomRef.current;
+    const dich = ppVe ? `${khoa}|${pp.khoa}` : "";
+    if (cu && !cu.dich.startsWith(`${khoa}|`)) ppZoomRef.current = null; // da doi ma / khung: khung nhin moi tu dat
+    if (!ts || !nen || (!ppVe && !ppZoomRef.current) || cu?.dich === dich) return;
+    const h = ts.getVisibleLogicalRange();
+    if (!h) return;
+    const m = ppZoomRef.current?.moi;
+    const goc = m && Math.abs(h.from - m.from) < 2 && Math.abs(h.to - m.to) < 2 ? ppZoomRef.current.cu : h;
+    const l = ppVe ? pp.lenh[pp.lenh.length - 1] : null;
+    const t = l ? (timNenTruoc(nen, l.mua) ?? timNenTruoc(nen, l.ban ?? l.mua)) : null;
+    const i = t == null ? -1 : nen.findIndex((b) => b.t === t);
+    const moi = i >= 0 && i < goc.from + 2 ? { from: i - 15, to: goc.to } : null;
+    ts.setVisibleLogicalRange(moi ?? goc);
+    ppZoomRef.current = ppVe ? { dich, cu: goc, moi } : null;
+  }, [pp, ppVe, nen, khoa]);
+
   // 4'. CAT DUOI 15% (lib/catDuoi.js): chi lenh dang giu, khung Ngay, khong tua lai. Duong bac thang tu phien sau nen mua, keo them 1 phien = muc cho phien toi.
   const catDuoi = useMemo(() => {
     if (!nen || khungTG !== "D" || catTua != null || !vung?.goc || !ngayMua) return null;
@@ -2448,13 +2468,13 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
   useEffect(() => {
     const s = veRef.current;
     if (!s) return;
-    const hien = !!catDuoi && bat.catDuoi && !ppVe;
+    const hien = !!catDuoi && bat.catDuoi;
     const du = hien ? catDuoi.diem.map((p) => ({ time: p.t, value: p.v })) : [];
     if (hien && catDuoi.mucToi) du.push({ time: ngayTuongLai(catDuoi.ngayCuoi, 1, false), value: catDuoi.mucToi });
     s.catDuoi.setData(du);
     s.catDuoi.applyOptions({ visible: hien, lastValueVisible: hien && !catDuoi.ban, title: hien && !catDuoi.ban ? "Cắt đuổi" : "" }); // da ban thi bo nhan tren truc gia
     s.markersCD.setMarkers(hien && catDuoi.ban ? [{ time: catDuoi.ban.t, position: "aboveBar", color: MAU_CAT_DUOI, shape: "arrowDown", text: "Cắt đuổi" }] : []);
-  }, [catDuoi, bat.catDuoi, ppVe]);
+  }, [catDuoi, bat.catDuoi]);
 
   // 4a. Diem B (mui ten tim "B") + diem bat day (cham be "Đáy") tren nen gia: moi su kien dat vao nen cung ngay (hoac nen tuan chua ngay do); chi khung Ngay / Tuan.
   const sk = diemSK.ma === ma ? diemSK : null;
@@ -3042,8 +3062,8 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       const mau = alpha < 1 ? hexRgba(x.mau, alpha) : x.mau;
       for (const [id, chiMau] of ids) s[id].applyOptions({ visible: !!bang && x.hien, color: x.daSua || khoa !== "ma" || k !== "ma3" ? mau : mauTheoGiaoDien().ma200, ...(chiMau ? {} : { lineWidth: x.day }), ...goc });
     };
-    // xem Wyckoff dang so do, hoac dang xem lenh cua mot phuong phap: tam an cac duong khac cho de doc (cai dat cua nguoi dung giu nguyen)
-    const sach = (bat.wyckoff && wkSach) || ppVe;
+    // xem Wyckoff dang so do: tam an cac duong khac cho de doc (cai dat cua nguoi dung giu nguyen)
+    const sach = bat.wyckoff && wkSach;
     const ichi = bat.ichimoku && !sach, canB = bat.canBang && !sach, tbinh = bat.ma && !sach;
     dat("ichimoku", "tenkan", ichi, [["tenkan"], ["ttTenkan", 1]]);
     dat("ichimoku", "kijun", ichi, [["kijun"], ["ttKijun", 1]]);
@@ -3057,9 +3077,9 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     dat("ma", "ma1", tbinh, [["ma20"]]);
     dat("ma", "ma2", tbinh, [["ma50"]]);
     dat("ma", "ma3", tbinh, [["ma200"]]);
-    s.daiGia.datHien(bat.vung && !ppVe);
+    s.daiGia.datHien(bat.vung);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bat, caiDat.kieu, wkSach, ppVe]);
+  }, [bat, caiDat.kieu, wkSach]);
 
   function datKhoang(soNen) {
     const s = veRef.current;
@@ -4078,7 +4098,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         </div>
       )}
 
-      {bat.catDuoi && catDuoi && !toanMH && !ppVe && (
+      {bat.catDuoi && catDuoi && !toanMH && (
         <div className="px-3 py-2 border-t text-[12px] leading-relaxed space-y-0.5" style={{ borderColor: VIEN, color: MUTED, fontFamily: "'Open Sans', sans-serif" }} data-may="ghi-chu-cat-duoi">
           <p style={{ color: TEXT }}>
             <b style={{ color: MAU_CAT_DUOI }}>Cắt đuổi {CAT_DUOI_PCT}%: </b>

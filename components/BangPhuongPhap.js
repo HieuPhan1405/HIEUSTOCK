@@ -159,7 +159,7 @@ export default function BangPhuongPhap({ ma, chon = null, onChon }) {
   return (
     <div style={{ fontFamily: "'Open Sans', sans-serif" }} data-may="bang-phuong-phap">
       <p className="text-[11px] pb-1.5" style={{ color: MUTED }}>
-        Mô phỏng trên {ma}. {chon ? "Lệnh của cách này đang vẽ trên biểu đồ (khung Ngày, Tuần), các đường chỉ báo tạm ẩn. Bấm lại để bỏ." : "Bấm một dòng để vẽ lệnh lên biểu đồ."}
+        Mô phỏng trên {ma}. {chon ? "Mũi tên trên biểu đồ là lệnh của cách này (không vẽ ở khung trong ngày). Bấm lại để bỏ." : "Bấm một dòng để vẽ lệnh lên biểu đồ."}
       </p>
       <ul className="space-y-1.5">
         {d.ds.map((p) => {
