@@ -260,6 +260,7 @@ export const COT_CHI_BAO_HIEN = {
   mfi14: cotSo("mfi14", "MFI (14)", so1So, (v) => (v < 20 ? XANH : v > 80 ? DO : undefined), "Dưới 20 quá bán · trên 80 quá mua"),
   atr_pct: cotSo("atr_pct", "ATR / giá", (v) => `${soAn(v, 2)}%`, null, "Biên độ dao động trung bình mỗi phiên (ATR 14) so với giá"),
   kl_ty_le: cotSo("kl_ty_le", "KL / TB20", (v) => `${soAn(v, 2)}×`, (v) => (v >= 2 ? XANH : undefined), "Khối lượng hôm nay so với trung bình 20 phiên trước (giữa phiên mới chạy được một phần)"),
+  kl_du_kien: cotSo("kl_du_kien", "KL dự kiến / TB20", (v) => `${soAn(v, 2)}×`, (v) => (v >= 2 ? XANH : undefined), "Khối lượng cả phiên so với trung bình 20 phiên trước. Trong phiên là số ước tính theo nhịp khớp thường ngày, có từ khoảng 10:00"),
   doi_1t_pct: cotSo("doi_1t_pct", "% 1 tuần", pct1, mauDau),
   doi_1th_pct: cotSo("doi_1th_pct", "% 1 tháng", pct1, mauDau),
   doi_3th_pct: cotSo("doi_3th_pct", "% 3 tháng", pct1, mauDau),
