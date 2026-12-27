@@ -170,8 +170,8 @@ export default function PhanTichCoBan({ du, ma }) {
               ["  = Biên lợi nhuận ròng", (q) => `${f(q.bienLN)}%`],
               ["  × Vòng quay tài sản", (q) => f(q.vongQuay, 2)],
               ["  × Đòn bẩy vốn", (q) => f(q.donBay, 2)],
-              ["Lợi nhuận quý (tỷ)", (q) => (q.lnQuy == null ? "—" : soVN(q.lnQuy, 0)), () => "var(--chu)"],
-              ["Lợi nhuận quý so với cùng kỳ", (q) => pc(q.lnQuyYoY), (q) => mauTang(q.lnQuyYoY)],
+              ["Lợi nhuận quý cả tập đoàn (tỷ)", (q) => (q.lnQuy == null ? "—" : soVN(q.lnQuy, 0)), () => "var(--chu)"],
+              ["Lợi nhuận quý cả tập đoàn so cùng kỳ", (q) => pc(q.lnQuyYoY), (q) => mauTang(q.lnQuyYoY)],
               ["Doanh thu quý so với cùng kỳ", (q) => pc(q.dtQuyYoY), (q) => mauTang(q.dtQuyYoY)],
             ]
               .filter(Boolean)

@@ -106,7 +106,7 @@ export default function BieuDoTaiChinh({ chuoi, loai }) {
         <BieuDo ten="Dòng tiền từ kinh doanh" chuoi={chuoi} loat={mot(5, theoDau)} />
       </div>
       <p className="text-[11px] mt-1.5" style={{ color: MUTED }}>
-        Số hợp nhất từng quý. Doanh nghiệp bán bớt hoặc ngừng hợp nhất công ty con thì doanh thu, tài sản có thể giảm đột ngột dù hoạt động còn lại không đổi.
+        Số hợp nhất từng quý. Biểu đồ lợi nhuận chỉ tính phần của cổ đông công ty mẹ; các ô và bảng khác trong mục này tính cả tập đoàn (gồm cổ đông thiểu số) nên tỷ lệ tăng giảm có thể khác. Doanh nghiệp bán bớt hoặc ngừng hợp nhất công ty con thì doanh thu, tài sản có thể giảm đột ngột dù hoạt động còn lại không đổi.
       </p>
     </div>
   );
