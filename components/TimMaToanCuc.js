@@ -10,7 +10,7 @@ const TEXT = "var(--chu)";
 const MUTED = "var(--mo)";
 const PRIMARY = "#6C5CE7";
 
-const CHI_SO = new Set(["VNINDEX", "VN30", "HNXINDEX", "UPCOMINDEX"]);
+const CHI_SO = new Set(["VNINDEX", "VN30", "HNXINDEX", "UPCOMINDEX", "VNTRUVIN"]);
 
 // Dau thanh tach roi sau khi normalize("NFD") (U+0300-U+036F).
 const DAU_KET_HOP = new RegExp("[" + String.fromCharCode(0x300) + "-" + String.fromCharCode(0x36f) + "]", "g");

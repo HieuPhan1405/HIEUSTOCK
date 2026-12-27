@@ -23,7 +23,7 @@ import BangWyckoff from "@/components/BangWyckoff";
 import { docWyckoff } from "@/lib/wyckoff";
 import { docKhungTuan, sucManhTuongDoi } from "@/lib/wyckoffBoiCanh";
 import { chinBaiKiem } from "@/lib/wyckoffChinBai";
-import { docChuKy, doiChieuChuKy } from "@/lib/wyckoffChuKy";
+import { docChuKy, doiChieuChuKy, vungCuTrenNen } from "@/lib/wyckoffChuKy";
 import { soDoWyckoff } from "@/lib/wyckoffSoDo";
 import { vungGocConHieuLuc } from "@/lib/vungCauGoc";
 import Link from "next/link";
@@ -248,7 +248,7 @@ const MAU_PK_SOM = "#FBBF24";
 const SO_PK_XA_HIEN = 3; // phan ky XA (xanh da troi, net dut dai): 2 day / dinh KHONG lien ke, chi ve 3 cai gan nhat moi loai
 const MAU_PK_XA = "#38BDF8";
 const CHIEU_CAO_PHU = 140;
-const CHI_SO = new Set(["VNINDEX", "VN30", "VN30F1M", "HNXINDEX", "UPCOMINDEX"]);
+const CHI_SO = new Set(["VNINDEX", "VN30", "VN30F1M", "HNXINDEX", "UPCOMINDEX", "VNTRUVIN"]);
 const CHIEU_CAO_THANH_DUOI = 33; // thanh khoang thoi gian duoi day (components/ThanhKieuTV.js)
 
 // Bieu tuong Fibonacci thoai lui (4 vach ngang + duong cheo net dut) - lucide khong co
@@ -297,6 +297,15 @@ const CONG_CU_VE = [
 const MAU_VE = ["#F6C544", "#3B9EFF", "#22C55E", "#EF4444", "#E879F9", "#E5E7EB"];
 // SO SANH NHIEU MA (20/11/2026): duong gia dong cua cua ma khac, quy ve CUNG DIEM XUAT PHAT voi ma chinh tai nen dau khung nhin (doi khung nhin thi quy lai) -> nhin do doc la thay manh / yeu hon.
 const MAU_SO_SANH = ["#F59E0B", "#22D3EE", "#E879F9", "#A3E635"];
+const MA_TRU = "VNTRUVIN"; // VN-Index trừ VIC, VHM (lib/chiSoNhom.js CHI_SO_TRU)
+const TEN_SO_SANH = { [MA_TRU]: "Trừ VIC, VHM" };
+// Cach dinh theo gia dong cua, tinh tu dau 2025: { dinh, ngay, pct } | null
+const cachDinh = (ds) => {
+  const tu = (ds || []).filter((b) => String(b.t) >= "2025-01-01");
+  if (tu.length < 2) return null;
+  const d = tu.reduce((p, x) => (x.c > p.c ? x : p));
+  return { dinh: d.c, ngay: String(d.t).slice(0, 10).split("-").reverse().join("/"), pct: (tu[tu.length - 1].c / d.c - 1) * 100 };
+};
 const THANG_GIA = [
   { khoa: "thuong", nhan: "Thường" },
   { khoa: "log", nhan: "Log" },
@@ -2572,13 +2581,25 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       huy = true;
     };
   }, [bat.wyckoff, khungTG, ma]);
+  // Chu ky lon (khung tuan) khi dang xem khung NGAY: dung cho bang va cho hop cac vung cu
+  const ckNgay = useMemo(() => (bat.wyckoff && khungTG === "D" && wkBc.ma === ma ? docChuKy(wkBc.tuan) : null), [bat.wyckoff, khungTG, wkBc, ma]);
   const boiCanh = useMemo(() => {
     if (!bat.wyckoff || khungTG !== "D" || !nen || !wk) return null;
     if (wkBc.ma !== ma) return { dangTai: true, chinBai: chinBaiKiem(nen, wk, null) };
     const rs = ma === "VNINDEX" ? null : sucManhTuongDoi(nen, wkBc.chiSo, wk.vung.iSC);
-    const chuKy = docChuKy(wkBc.tuan); // chu ky lon tren TOAN BO lich su khung tuan, khong cat 500 nen
+    const chuKy = ckNgay; // chu ky lon tren TOAN BO lich su khung tuan, khong cat 500 nen
     return { dangTai: false, laChiSo: ma === "VNINDEX", tuan: docKhungTuan(wkBc.tuan), rs, chinBai: chinBaiKiem(nen, wk, rs), chuKy, doiChieu: doiChieuChuKy(wk, nen, chuKy, wkBc.tuan) };
-  }, [bat.wyckoff, khungTG, nen, wk, wkBc, ma]);
+  }, [bat.wyckoff, khungTG, nen, wk, wkBc, ma, ckNgay]);
+  // HOP CAC VUNG CU tren bieu do ngay (27/12/2026): mac dinh ve mo phia sau; "xem" = thu nho thay ca chu ky, luc do vung dang chay chi con hop va 1 nhan cho do chong chu
+  const vungCu = useMemo(() => (ckNgay && nen ? vungCuTrenNen(ckNgay, nen, wk?.vung.iSC ?? null) : []), [ckNgay, nen, wk]);
+  const [wkCuChon, setWkCu] = useState("");
+  const toanCanh = wkCuChon === khoa && vungCu.length > 0;
+  const doiVungCu = () => {
+    setWkCu(toanCanh ? "" : khoa);
+    const ts = veRef.current?.chart.timeScale();
+    if (ts && nen && vungCu.length) ts.setVisibleLogicalRange(toanCanh ? { from: soDo ? soDo.tuDau : Math.max(0, nen.length - 150), to: nen.length + 48 } : { from: Math.max(-2, vungCu[0].iTu - 8), to: nen.length + 40 });
+    khungRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
   const chinBai = boiCanh?.chinBai ?? null;
   const chuKy = boiCanh?.chuKy ?? null;
   // TONG THE tren bieu do TUAN: nen dang hien da la lich su dai nen doc chu ky tu chinh no (tua lai thi chi dung du lieu toi nen do)
@@ -2700,7 +2721,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
         if (g.lo != null) {
           const mau = g.huong > 0 ? "#16A34A" : g.huong < 0 ? "#DC2626" : "#7C3AED";
           ds.push({ id: `_wkTTh${g.tuI}`, loai: "tuHop", p1: { i: g.tuI, p: g.hi }, p2: { i: g.denI, p: g.lo }, mau, alpha: 0.14 });
-          ds.push({ id: `_wkTTn${g.tuI}`, loai: "wkNhan", p1: { i: giua, p: g.hi }, tren: true, muiTen: false, mau, dong: [g.ten] });
+          ds.push({ id: `_wkTTn${g.tuI}`, loai: "wkNhan", p1: { i: giua, p: g.hi }, tren: true, muiTen: false, mau, dong: [g.ten, `${soVN(g.lo, 2, true)} – ${soVN(g.hi, 2, true)}`] });
         } else {
           // doan tang / giam: neu giua chung co cu di NGUOC hon 25% (vd sap 2020) thi mui ten gay qua day / dinh do, khong noi thang hai dau
           const len = g.doi >= 0;
@@ -2722,7 +2743,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       }
     }
     // WYCKOFF (lib/wyckoff.js + lib/wyckoffSoDo.js): so do chu thich - hop vung, 2 bien, moc ghi gia + khoi luong, dich, ba kich ban di ra phia truoc
-    if (wk && nen && soDo && !tongThe) {
+    if (wk && nen && soDo && !tongThe && toanCanh) {
+      const n = nen.length, { lo, hi, iSC } = wk.vung;
+      ds.push({ id: "_wkHop", loai: "tuHop", p1: { i: iSC, p: hi }, p2: { i: wk.thoat ? wk.thoat.i : n - 1, p: lo }, keoPhai: !wk.thoat, mau: "#3B82F6", alpha: 0.16 });
+      ds.push({ id: "_wkDang", loai: "wkNhan", p1: { i: n - 1, p: lo }, tren: false, muiTen: false, mau: "#3B82F6", dong: ["Đang chạy", `${soVN(lo, 2, true)} – ${soVN(hi, 2, true)}`] });
+    } else if (wk && nen && soDo && !tongThe) {
       const n = nen.length, { lo, hi, iSC } = wk.vung;
       const iCuoi = wk.thoat ? wk.thoat.i : n - 1;
       const doan = (id, i1, p1, i2, p2, them) => ds.push({ id, loai: "tuDoan", p1: { i: i1, p: p1 }, p2: { i: i2, p: p2 }, ...them });
@@ -2735,6 +2760,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       if (soDo.dich) {
         doan("_wkDich", iSC, soDo.dich.p, n + 40, soDo.dich.p, { mau: soDo.dich.mau, day: 1.2, net: [9, 4, 2, 4] });
         ds.push({ id: "_wkDichN", loai: "mhChu", anKhiHep: true, p1: { i: iSC, p: soDo.dich.p }, viTri: "tren", canh: "trai", lech: 2, kieu: "chu", mau: soDo.dich.mau, chu: soDo.dich.chu });
+      }
+      // MOC XAC NHAN / MOC SAI (lib/wyckoffSoDo.js): the o dau phai cua vach; moc khong trung bien thi ve them vach
+      for (const m of soDo.duongMoc) {
+        if (m.vach) doan(`_wkMoc${m.ma}`, m.i, m.p, n + 40, m.p, { mau: m.mau, day: 1.4, net: [3, 3] });
+        ds.push({ id: `_wkMocN${m.ma}`, loai: "mhChu", anKhiHep: true, p1: { i: n + 40, p: m.p }, viTri: m.tren ? "tren" : "duoi", canh: "phai", lech: 3, kieu: "vien", mau: m.mau, chu: m.chu });
       }
       // THUOC NHAN QUA: muc 2, 3 lan be rong (muc 1 lan chinh la duong "Dich" o tren); khi con trong vung thi ve ca hai chieu
       const th = wkThuoc ? soDo.thuoc : null;
@@ -2791,9 +2821,17 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
       for (const d of soDo.nhan) ds.push({ id: `_wkD${d.khoa}${d.i}`, loai: "wkNhan", p1: { i: d.i, p: d.p }, tren: d.tren, mau: d.mau, dong: d.dong });
       ds.push(...nhanPha);
       const giaKB = wkDuong ? soDo.kichBan.flatMap((k) => k.pts.map((x) => x[1])) : [];
-      const tatCa = [lo, hi, ...giaKB, ...(soDo.dich ? [soDo.dich.p] : []), ...mucThuoc.map((m) => m.p)];
+      const tatCa = [lo, hi, ...giaKB, ...(soDo.dich ? [soDo.dich.p] : []), ...soDo.duongMoc.map((m) => m.p), ...mucThuoc.map((m) => m.p)];
       const can = [Math.min(...tatCa) - 0.3 * (hi - lo), Math.max(...tatCa) + 0.3 * (hi - lo)].concat(khoangFib ?? []); // chua cho cho nhan moc va kich ban
       khoangFib = [Math.min(...can), Math.max(...can)];
+    }
+    // CAC VUNG CU (chu ky tuan) tren bieu do ngay: hop mo + ten + khoang gia. Ve SAU so do vung dang doc de nhan cu tu tranh ra.
+    if (nen && !tongThe) {
+      for (const g of vungCu) {
+        const mau = g.huong > 0 ? "#16A34A" : g.huong < 0 ? "#DC2626" : "#7C3AED";
+        ds.push({ id: `_wkCu${g.iTu}`, loai: "tuHop", p1: { i: g.iTu, p: g.hi }, p2: { i: g.iDen, p: g.lo }, mau, alpha: 0.09 });
+        ds.push({ id: `_wkCuN${g.iTu}`, loai: "wkNhan", p1: { i: Math.round((g.iTu + g.iDen) / 2), p: g.hi }, tren: true, muiTen: false, mau, dong: [g.ten, `${soVN(g.lo, 2, true)} – ${soVN(g.hi, 2, true)}`] });
+      }
     }
     // TU VE 3 TRONG 1
     if (tuVe && nen && nen.length >= NEN_TOI_THIEU) {
@@ -2871,7 +2909,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
     }
     apKhoang(khoangFib);
     s.lopVe.datHinhNgoai(ds);
-  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, vungGoc, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, wk, wkDuong, wkThuoc, soDo, chinBai, chuKy, tongThe, ckTuan, nen, khungTG, kieuMau, songLonFib]);
+  }, [bat.autoFib, bat.autoFibHoi, bat.cungCau, vungGoc, bat.duPhong, soDP, tuVe, tuVeCoXacSuat, wk, wkDuong, wkThuoc, soDo, chinBai, chuKy, tongThe, ckTuan, vungCu, toanCanh, nen, khungTG, kieuMau, songLonFib]);
 
   // Du phong: khi vua bat / doi so nen / doi ma, khung thi truot khung nhin sang phai cho du thay (dien thoai chi chua san 12 o). KHONG lam khi du lieu tu lam moi.
   const dpZoomRef = useRef("");
@@ -3474,6 +3512,11 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           <Layers size={16} strokeWidth={2} />
           <span className="hidden xl:inline">So sánh</span>
         </button>
+        {ma === "VNINDEX" && !noiNgay && (
+          <button type="button" onClick={() => setSsMa((d) => (d.includes(MA_TRU) ? d.filter((x) => x !== MA_TRU) : [...d.slice(0, 3), MA_TRU]))} aria-pressed={ssMa.includes(MA_TRU)} data-may="tru-vic-vhm" title="Vẽ thêm đường VN-Index trừ VIC, VHM để xem phần còn lại của thị trường" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center whitespace-nowrap hover:bg-[color:var(--hover-nhe)]" style={{ background: ssMa.includes(MA_TRU) ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
+            Trừ VIC, VHM
+          </button>
+        )}
         <button type="button" onClick={() => (datCB ? setDatCB(false) : setMoCB((v) => !v))} aria-expanded={moCB} data-may="canh-bao-gia" title="Cảnh báo giá: đặt đường giá trên biểu đồ (kéo để đổi), giá chạm thì báo" className="h-8 px-2.5 rounded-md text-[13px] cursor-pointer inline-flex items-center gap-1.5 hover:bg-[color:var(--hover-nhe)]" style={{ background: moCB || datCB ? "rgba(108,92,231,0.22)" : undefined, color: "var(--chu)", fontWeight: 500, fontFamily: "'Open Sans', sans-serif" }}>
           <Bell size={16} strokeWidth={2} />
           <span className="hidden xl:inline">Cảnh báo</span>
@@ -3935,7 +3978,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           </div>
         )}
         {ssMa.length > 0 && (
-          <div className="absolute top-1.5 right-[72px] z-10 flex items-center gap-1 flex-wrap justify-end max-w-[70%] pointer-events-auto" style={{ fontFamily: "'Open Sans', sans-serif" }}>
+          <div className="absolute top-1.5 right-[72px] max-sm:top-auto max-sm:right-auto max-sm:bottom-9 max-sm:left-2 z-10 flex items-center gap-1 flex-wrap justify-end max-sm:justify-start max-w-[70%] pointer-events-auto" style={{ fontFamily: "'Open Sans', sans-serif" }}>
             {ssPct[""] != null && (
               <span className="text-[11px] px-1.5 h-7 inline-flex items-center gap-1 rounded-md tabular-nums" style={{ color: TEXT, background: `color-mix(in srgb, ${NEN_CARD} 85%, transparent)` }} title="Thay đổi trong khung nhìn">
                 {ma} <b style={{ color: ssPct[""] >= 0 ? XANH : DO }}>{pctVN(ssPct[""], 1)}</b>
@@ -3943,7 +3986,7 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
             )}
             {ssMa.map((m, k) => (
               <span key={m} className="inline-flex items-center gap-1 h-7 pl-2 pr-1 rounded-md text-[11px] tabular-nums" style={{ border: `1px solid ${MAU_SO_SANH[k % MAU_SO_SANH.length]}`, color: TEXT, background: `color-mix(in srgb, ${NEN_CARD} 85%, transparent)` }}>
-                <span style={{ color: MAU_SO_SANH[k % MAU_SO_SANH.length], fontWeight: 700 }}>{m}</span>
+                <span style={{ color: MAU_SO_SANH[k % MAU_SO_SANH.length], fontWeight: 700 }}>{TEN_SO_SANH[m] ?? m}</span>
                 {ssPct[m] != null ? <b style={{ color: ssPct[m] >= 0 ? XANH : DO }}>{pctVN(ssPct[m], 1)}</b> : ssDuLieu[`${m}|${khungTG}`]?.length === 0 ? <span style={{ color: MUTED }}>không có dữ liệu</span> : null}
                 <button type="button" onClick={() => setSsMa((d) => d.filter((x) => x !== m))} aria-label={`Bỏ so sánh ${m}`} className="w-5 h-5 rounded inline-flex items-center justify-center cursor-pointer hover:bg-[color:var(--hover-nhe)]" style={{ color: MUTED }}>
                   <X size={12} />
@@ -4120,6 +4163,23 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           </p>
         </div>
       )}
+      {(ma === MA_TRU || (ma === "VNINDEX" && ssMa.includes(MA_TRU) && !noiNgay)) && !toanMH && (
+        <div className="px-3 py-2 border-t text-[12px] leading-relaxed space-y-0.5" style={{ borderColor: VIEN, color: MUTED, fontFamily: "'Open Sans', sans-serif" }} data-may="ghi-chu-tru-vic-vhm">
+          {(() => {
+            if (ma !== "VNINDEX" || khungTG !== "D") return null;
+            const a = cachDinh(nen), b = cachDinh(ssDuLieu[`${MA_TRU}|${khungTG}`]);
+            if (!a || !b) return null;
+            return (
+              <p style={{ color: TEXT }}>
+                Từ đầu 2025, theo giá đóng cửa: <b>VN-Index {pctVN(a.pct, 1)}</b> so với đỉnh {soVN(a.dinh, 0)} ({a.ngay}); <b>phần còn lại {pctVN(b.pct, 1)}</b> so với đỉnh {soVN(b.dinh, 0)} ({b.ngay}).
+              </p>
+            );
+          })()}
+          <p>
+            VN-Index trừ VIC, VHM do CloudStock tự tính: mỗi phiên lấy mức tăng giảm của VN-Index rồi bỏ phần đóng góp của VIC, VHM theo vốn hoá (số liệu VNDirect), đặt bằng VN-Index tại ngày 31/12/2024. Giá đóng cửa tính theo công thức; đỉnh, đáy trong phiên là ước tính. Đường so sánh trên biểu đồ quy về cùng điểm xuất phát ở nến đầu khung nhìn.
+          </p>
+        </div>
+      )}
       {bat.vungGoc && !toanMH && nen && (
         <p className="px-3 py-2 border-t text-[11.5px] leading-relaxed" style={{ borderColor: VIEN, color: MUTED }} data-may="ghi-chu-vung-goc">
           {!vungGoc
@@ -4144,7 +4204,9 @@ export default function BieuDoKyThuat({ tenMa = null, ma, vung = null, ngayMua =
           ma={ma}
           wk={wk}
           boiCanh={boiCanh}
-          ckTuan={ckTuan}
+          ckTuan={ckTuan ?? ckNgay}
+          moc={soDo?.moc}
+          vungCu={vungCu.length ? { so: vungCu.length, dangXem: toanCanh, doi: doiVungCu } : null}
           tongThe={khungTG === "W" && tongThe}
           xemTongThe={khungTG === "D" || khungTG === "W" ? xemTongThe : null}
           veDuong={wkDuong}

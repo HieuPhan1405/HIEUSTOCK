@@ -105,7 +105,7 @@ function ChinBai({ cb, coTiLe }) {
 
 // Chu ky lon cua khung tuan, doc het lich su (lib/wyckoffChuKy.js). Nguyen tac: giai doan sau chi tinh khi giai doan truoc da xong. Kiem dinh: nghienCuuWyckoffChuKy.mjs, 22/12/2026.
 const thangNam = (d) => `${d.slice(5, 7)}/${d.slice(0, 4)}`;
-function ChuKy({ ck, dc, coTiLe, xemTongThe, tongThe }) {
+function ChuKy({ ck, dc, coTiLe, xemTongThe, tongThe, vungCu }) {
   const ds = ck.giaiDoan.filter((g) => !g.ngan);
   const gan = ds.slice(-6);
   const h = ck.hienTai;
@@ -118,11 +118,18 @@ function ChuKy({ ck, dc, coTiLe, xemTongThe, tongThe }) {
         <h4 className="text-[13px] font-bold" style={{ color: CHU }}>
           Tổng thể: chu kỳ lớn (khung tuần, tối đa khoảng 12 năm)
         </h4>
-        {xemTongThe && (
-          <button type="button" onClick={xemTongThe} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: "var(--tim)", color: "var(--tim-chu)" }}>
-            {tongThe ? "Xem chi tiết vùng đang chạy" : "Xem cả lịch sử trên biểu đồ tuần"}
-          </button>
-        )}
+        <div className="flex flex-wrap gap-1.5">
+          {vungCu && (
+            <button type="button" onClick={vungCu.doi} aria-pressed={vungCu.dangXem} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: "var(--tim)", color: "var(--tim-chu)" }}>
+              {vungCu.dangXem ? "Quay lại vùng đang chạy" : `Xem ${vungCu.so} vùng cũ trên biểu đồ ngày`}
+            </button>
+          )}
+          {xemTongThe && (
+            <button type="button" onClick={xemTongThe} className="rounded-md border px-2.5 py-1 text-[11.5px] font-semibold cursor-pointer" style={{ borderColor: "var(--tim)", color: "var(--tim-chu)" }}>
+              {tongThe ? "Xem chi tiết vùng đang chạy" : "Xem cả lịch sử trên biểu đồ tuần"}
+            </button>
+          )}
+        </div>
       </div>
       <p className="mt-0.5 mb-2 text-[11.5px] leading-snug" style={{ color: MO }}>
         Tích lũy, tăng giá, phân phối, giảm giá. Giai đoạn sau chỉ được gọi khi giai đoạn trước đã xong: giá đã rời vùng và được xác nhận.
@@ -199,6 +206,76 @@ function ThuocNhanQua({ thuoc, hien, doiHien, coTiLe }) {
         </button>
       </li>
     </>
+  );
+}
+
+// MOC CAN CANH (lib/wyckoffSoDo.js mocXacNhan): cach doc dang theo dung khi nao, hong khi nao.
+function OMoc({ dung, tieuDe, chu, p, gc, children }) {
+  const mau = dung ? "var(--tim-chu)" : "var(--vang)"; // khong dung xanh / do: day la moc kiem cach doc, khong phai mua / ban
+  return (
+    <div className="rounded-md border p-2.5 min-w-0" style={{ borderColor: mau }}>
+      <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: mau }}>
+        {tieuDe}
+      </p>
+      <p className="text-[13px] font-bold tabular-nums">
+        {chu} {gia(p)}{" "}
+        <span className="text-[11px] font-normal" style={{ color: MO }}>
+          {pctVN((p / gc - 1) * 100, 1)} so với giá hiện tại
+        </span>
+      </p>
+      <p className="text-[11.5px] leading-snug" style={{ color: MO }}>
+        {children}
+      </p>
+    </div>
+  );
+}
+
+function MocCanh({ moc, gc, donVi }) {
+  if (!moc) return null;
+  const len = moc.huong > 0;
+  const ra = len ? "trên" : "dưới", vao = len ? "dưới" : "trên";
+  const R = `Đóng cửa ${ra}`, V = `Đóng cửa ${vao}`;
+  if (moc.trangThai === "hong")
+    return (
+      <p className="rounded-md border p-2.5 text-[12px] leading-snug" style={{ borderColor: "var(--do)" }}>
+        <b>{moc.ten}: cách đọc này đã hỏng.</b> Giá đã sang hẳn đầu bên kia của vùng. Chờ máy dựng vùng mới.
+      </p>
+    );
+  return (
+    <section aria-label="Mốc cần canh">
+      <h4 className="text-[13px] font-bold mb-1">
+        Mốc cần canh · {moc.trangThai === "trongVung" ? "giả thiết đang theo: " : ""}
+        {moc.ten}
+        {moc.trangThai === "quayLai" && " (giá đã quay lại trong vùng)"}
+      </h4>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {moc.trangThai === "trongVung" ? (
+          <>
+            <OMoc dung tieuDe="Xác nhận" chu={R} p={moc.xacNhan.p} gc={gc}>
+              Máy tính là đã rời vùng khi 5 {donVi} liền đóng {ra} mốc này, hoặc một {donVi} đóng {ra} {gia(moc.xacNhan.xa)}.
+              {moc.xacNhan.dem > 0 && ` Đã được ${moc.xacNhan.dem}/5 ${donVi}.`}
+            </OMoc>
+            <OMoc tieuDe="Sai" chu={V} p={moc.sai.p} gc={gc}>
+              {moc.sai.trong ? "Mốc của phép thử đã giữ được: thủng nó thì phép thử hỏng." : "Biên bên kia của vùng: đóng cửa qua đó thì đọc theo chiều ngược lại."}
+              {moc.sai.dem > 0 && ` Đang đóng ${vao} mốc ${moc.sai.dem} ${donVi} liền.`}
+            </OMoc>
+          </>
+        ) : moc.trangThai === "ngoaiVung" ? (
+          <>
+            <OMoc dung tieuDe="Xác nhận tiếp" chu={R} p={moc.xacNhan.p} gc={gc}>Vượt điểm xa nhất từ lúc rời vùng: cú thoát còn người theo.</OMoc>
+            <OMoc tieuDe="Sai" chu={V} p={moc.sai.p} gc={gc}>Trở vào vùng: cú thoát bị lấy lại.</OMoc>
+          </>
+        ) : (
+          <>
+            <OMoc dung tieuDe="Lấy lại cú thoát" chu={R} p={moc.xacNhan.p} gc={gc}>Ra lại ngoài vùng.</OMoc>
+            <OMoc tieuDe="Hỏng hẳn" chu={V} p={moc.sai.p} gc={gc}>Sang đầu bên kia của vùng.</OMoc>
+          </>
+        )}
+      </div>
+      <p className="mt-1 text-[11.5px] leading-snug" style={{ color: MO }}>
+        Là ngưỡng để biết cách đọc còn đúng hay không, không phải dự báo hay khuyến nghị mua bán.
+      </p>
+    </section>
   );
 }
 
@@ -291,14 +368,14 @@ const Dong = ({ d, children }) => (
   </li>
 );
 
-export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh, ckTuan, tongThe, xemTongThe, sach, doiSach, kbSoDo, tiLe, uoc, thuoc, hienThuoc, doiThuoc }) {
+export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayCua, veDuong, doiVeDuong, boiCanh, ckTuan, tongThe, xemTongThe, sach, doiSach, kbSoDo, tiLe, uoc, thuoc, hienThuoc, doiThuoc, moc: mocXN, vungCu }) {
   const khung = (children) => (
     <div className="px-3 py-3 border-t space-y-3" style={{ borderColor: VIEN, fontFamily: PHONG, color: CHU }} data-may="bang-wyckoff" aria-label="Đọc theo Wyckoff">
       {children}
     </div>
   );
   const chuKy = boiCanh?.chuKy ?? ckTuan;
-  const khoiChuKy = chuKy && <ChuKy ck={chuKy} dc={boiCanh?.doiChieu} coTiLe={coTiLe} xemTongThe={xemTongThe} tongThe={tongThe} />;
+  const khoiChuKy = chuKy && <ChuKy ck={chuKy} dc={boiCanh?.doiChieu} coTiLe={coTiLe} xemTongThe={xemTongThe} tongThe={tongThe} vungCu={vungCu} />;
   if (!wk)
     return khung(
       <>
@@ -360,6 +437,8 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
           {wk.thoat && wk.thuTu?.thieu.length > 0 && ` Giá đã rời vùng nhưng chưa thấy: ${doi(wk.thuTu.thieu.join(", "))}.`}
         </p>
       </header>
+
+      <MocCanh moc={mocXN} gc={gc} donVi={donVi} />
 
       {khoiChuKy}
 
@@ -472,6 +551,11 @@ export default function BangWyckoff({ ma, wk, thieuNen, coTiLe, nhanKhung, ngayC
               <p>
                 <b>Cần thấy:</b> {doi(k.can)}
               </p>
+              {k.sai && (
+                <p>
+                  <b style={{ color: "var(--do)" }}>Sai khi:</b> {doi(k.sai)}
+                </p>
+              )}
               <p style={{ color: MO }}>{doi(k.nghia)}</p>
               {k.dich != null && (
                 <p className="tabular-nums">

@@ -10,7 +10,7 @@ import NutThamGia from "@/components/NutThamGia";
 import XemNhanhDanhSach from "@/components/XemNhanhDanhSach";
 import TabMaBieuDo from "@/components/TabMaBieuDo";
 import ChonChiSo from "@/components/ChonChiSo";
-import { laChiSoNganh, CHI_SO_CHINH_THUC } from "@/lib/chiSoNhom";
+import { laChiSoNganh, laChiSoTru, CHI_SO_CHINH_THUC } from "@/lib/chiSoNhom";
 import { NGANH_NHAN } from "@/lib/nganh";
 import { layChiBaoKyThuat } from "@/lib/chiBaoLocDb";
 import { layPhanTichMa } from "@/lib/phanTichCoBanDb";
@@ -55,7 +55,7 @@ export default async function TrangBieuDo({ searchParams }) {
   }
   const vung = nguoiDung?.da_duyet && row ? tinhVungLenh(row) : null;
   const ten = tenCongTy(ma);
-  const laChiSoNhom = ["VNINDEX", "HNXINDEX", "UPCOMINDEX"].includes(ma) || ma in CHI_SO_CHINH_THUC || laChiSoNganh(ma);
+  const laChiSoNhom = ["VNINDEX", "HNXINDEX", "UPCOMINDEX"].includes(ma) || ma in CHI_SO_CHINH_THUC || laChiSoNganh(ma) || laChiSoTru(ma);
   // Bang 5 o tren goc bieu do (Diem, Trang thai, Gia mua, So phien, Lai/lo) - cung dieu kien voi vung lenh: chi nguoi da dang nhap va duoc duyet.
   const thongTin =
     nguoiDung?.da_duyet && row && ma !== "VNINDEX"
