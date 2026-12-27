@@ -29,6 +29,24 @@ const tick = (symbol, time, gia, q, side, boardId = "G1") => ({ symbol, boardId,
   ok("he so KL mac dinh = 10: 500 -> 5.000 cp, 120 trieu, profile theo co phieu that", v.kl === 5000 && gan(v.mua, 120) && v.chiTiet.profile[0][1] === 5000, JSON.stringify(v));
 }
 
+// 0b) khop gan nhat: giu 30 lan cuoi, moi nhat o cuoi mang, ghi ben chu dong / ATO / ATC
+{
+  const b = new BoGopDongTien({ heSoKl: 1 });
+  b.nhanTick(tick("GGG", "2026-10-23 09:15:00.000", 20, 100, "BUY"));
+  for (let i = 0; i < 33; i++) b.nhanTick(tick("GGG", `2026-10-23 10:00:${String(i).padStart(2, "0")}.000`, 20, i + 1, i % 2 ? "SELL" : "BUY"));
+  b.nhanTick(tick("GGG", "2026-10-23 14:45:05.000", 21, 500, "BUY"));
+  const v = b.chupAnh({ chiTiet: true }).ma.GGG;
+  const g = v.chiTiet.gan;
+  ok("khop gan nhat: toi da 30, cuoi la ATC, truoc do la mua / ban", g.length === 30 && JSON.stringify(g.at(-1)) === JSON.stringify(["14:45:05", 21, 500, "c"]) && g.at(-2)[3] === "m" && g.at(-3)[3] === "b", JSON.stringify(g.slice(-3)));
+  ok("tom tat khong kem danh sach khop", b.chupAnh({ chiTiet: false }).ma.GGG.chiTiet === undefined && v.gan === undefined);
+  const c = new BoGopDongTien({ heSoKl: 1 });
+  c.nhanTick(tick("HHH", "2026-10-23 09:15:00.000", 20, 100, "BUY"));
+  ok("khop ATO ghi 'o'", c.chupAnh({ chiTiet: true }).ma.HHH.chiTiet.gan[0][3] === "o");
+  for (const [ms, q, side] of [["000", 100, "BUY"], ["100", 200, "BUY"], ["200", 50, "SELL"]]) c.nhanTick(tick("HHH", `2026-10-23 10:00:00.${ms}`, 20, q, side));
+  const h = c.chupAnh({ chiTiet: true }).ma.HHH.chiTiet.gan;
+  ok("khop cung giay cung gia cung ben gop 1 dong, khac ben tach dong", h.length === 3 && h[1][2] === 300 && h[1][3] === "m" && h[2][2] === 50 && h[2][3] === "b", JSON.stringify(h));
+}
+
 // 1) mua / ban chu dong + gop lenh + co lenh
 {
   const b = new BoGopDongTien({ vn30: new Set(["VPB"]), heSoKl: 1 });

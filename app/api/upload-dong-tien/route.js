@@ -1,7 +1,7 @@
 import { withDb, daoDamBangDongTien } from "@/lib/db";
 
 // Nhan dong tien thoi gian thuc tu engine (engine/dich-vu/dongTienRealTime.mjs): JSON (co the nen gzip - header Content-Encoding: gzip)
-// { ngay: "yyyy-mm-dd", luc, nguong, chiTiet: bool, thiTruong: {...}, ma: { SYM: { ...tomTat, chiTiet?: { phut, profile } } } }
+// { ngay: "yyyy-mm-dd", luc, nguong, chiTiet: bool, thiTruong: {...}, ma: { SYM: { ...tomTat, chiTiet?: { phut, profile, gan } } } }
 // Upsert tung ma theo (ma, ngay); chi_tiet chi ghi khi goi co chiTiet = true (goi tom tat KHONG xoa chi tiet da co); thi truong 1 dong / ngay. Don dep: bo chi tiet cua cac ngay cu hon 4 ngay.
 const SO_NGAY_GIU_CHI_TIET = 4;
 const TOI_DA_MA = 800;

@@ -6,6 +6,7 @@ import { soVN } from "@/lib/soVN";
 import { ThanhMuaBan, ty } from "@/components/DongTienThiTruong";
 import { VolumeProfile } from "@/components/DongTienMa";
 import BangGiaMa from "@/components/BangGiaMa";
+import KhopGanNhat from "@/components/KhopGanNhat";
 
 // KHOI "DONG TIEN TRONG PHIEN" GON cho cot ben phai trang Bieu do (ca xem thuong lan phong to; Hieu 02/12/2026). Cung nguon voi khoi day du o trang tung ma (components/DongTienMa.js):
 // /api/dong-tien?ma= (DNSE, chi thanh vien da duyet), lam moi 20 giay khi tab dang hien. Gom: rong chu dong, thanh mua / ban, rong theo co lenh, khoi ngoai, duong delta tich luy theo phut.
@@ -152,6 +153,7 @@ export default function DongTienPhienGon({ ma, anBangGia = false }) {
               </p>
             </div>
           )}
+          <KhopGanNhat gan={du.chiTiet?.gan} t={t} cao={180} className="mt-3 border-t pt-3 border-[color:var(--vien)]" />
           {du.chiTiet?.profile?.length > 0 && (
             <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--vien)" }} data-may="volume-profile-phien">
               <p className="text-[11px] mb-1.5" style={{ color: MUTED, ...sans, fontWeight: 600 }}>

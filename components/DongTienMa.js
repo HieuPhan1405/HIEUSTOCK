@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { soVN } from "@/lib/soVN";
 import { ThanhMuaBan, ty } from "@/components/DongTienThiTruong";
 import BangGiaMa from "@/components/BangGiaMa";
+import KhopGanNhat from "@/components/KhopGanNhat";
 
 // KHOI "DONG TIEN TRONG PHIEN" o trang tung ma (du lieu DNSE qua /api/dong-tien?ma=): mua / ban chu dong, theo co lenh, khoi ngoai, delta tich luy theo phut, volume profile hom nay, 6 phien truoc.
 const VIEN = "var(--vien)";
@@ -90,6 +91,7 @@ export function VolumeProfile({ profile, gia, gon = false }) {
   const va = useMemo(() => vungGiaTri(rows), [rows]);
   if (!rows.length) return <p className="text-xs" style={{ color: MUTED }}>Chưa có dữ liệu khớp.</p>;
   const maxT = Math.max(...rows.map((r) => r.t)) || 1;
+  const tongKL = rows.reduce((s, r) => s + r.t + r.k, 0) || 1; // ty trong moi muc gia tren tong KL (ca ATO / ATC)
   const gioiHan = [...rows].reverse(); // gia cao o tren
   const idxCuaGia = (r) => rows.indexOf(r);
   const gan = gia != null ? rows.reduce((p, r) => (Math.abs(r.g - gia) < Math.abs(p.g - gia) ? r : p), rows[0]) : null;
@@ -100,7 +102,7 @@ export function VolumeProfile({ profile, gia, gon = false }) {
         const i = idxCuaGia(r);
         const trongVA = va && i >= va.lo && i <= va.hi;
         const y0 = vi * RH + 2;
-        const dai = (v) => (v / maxT) * (W - LBL - (gon ? 46 : 6));
+        const dai = (v) => (v / maxT) * (W - LBL - (gon ? 46 : 84));
         const xm = LBL;
         return (
           <g key={r.g}>
@@ -109,7 +111,8 @@ export function VolumeProfile({ profile, gia, gon = false }) {
             <rect x={xm} y={y0} width={dai(r.m)} height={RH - 3} fill={XANH} opacity="0.85" />
             <rect x={xm + dai(r.m)} y={y0} width={dai(r.b)} height={RH - 3} fill={DO} opacity="0.85" />
             {va && i === va.poc && <text x={xm + dai(r.t) + 4} y={y0 + (gon ? 9.5 : 10)} fontSize="11" fill={VANG} fontWeight="700">POC</text>}
-            {!gon && r.k > 0 && <text x={W - 2} y={y0 + 10} fontSize="11" textAnchor="end" fill={MUTED}>ATO/ATC {soVN(r.k, 0)}</text>}
+            {!gon && r.k > 0 && <text x={W - 44} y={y0 + 10} fontSize="11" textAnchor="end" fill={MUTED}>ATO/ATC {soVN(r.k, 0)}</text>}
+            {!gon && <text x={W - 2} y={y0 + 10} fontSize="11" textAnchor="end" fill={TEXT}>{soVN(((r.t + r.k) / tongKL) * 100, 1, true)}%</text>}
             {r === gan && <text x={xm + dai(r.t) + (va && i === va.poc ? 30 : 4)} y={y0 + (gon ? 9.5 : 10)} fontSize="11" fill={TEXT}>{gon ? "◀ giá" : "◀ giá hiện tại"}</text>}
           </g>
         );
@@ -131,8 +134,12 @@ function CoLenh({ ten, g, mo }) {
   );
 }
 
-export default function DongTienMa({ ma }) {
+// onDu: bao du lieu phien cho noi goi (dai thong so o dau trang ma) de khoi tai 2 lan.
+export default function DongTienMa({ ma, onDu }) {
   const [d, setD] = useState({ trangThai: "tai", du: null, loi: null });
+  useEffect(() => {
+    onDu?.(d.du);
+  }, [d.du, onDu]);
   useEffect(() => {
     let dung = false;
     let henThuLai = null;
@@ -181,7 +188,10 @@ export default function DongTienMa({ ma }) {
       {d.loi && d.trangThai !== "khoa" && <p className="text-sm" style={{ color: MUTED }}>{d.loi}</p>}
       {du && t && (
         <>
-          <BangGiaMa t={t} luc={`${ngayVN(du.ngay)} · ${gio(du.capNhat)}`} className="mb-4 max-w-md" />
+          <div className="grid gap-4 md:grid-cols-2 mb-4 items-start">
+            <BangGiaMa t={t} luc={`${ngayVN(du.ngay)} · ${gio(du.capNhat)}`} />
+            <KhopGanNhat gan={du.chiTiet?.gan} t={t} cao={200} />
+          </div>
           <p className="text-xs mb-3" style={{ color: MUTED }}>
             Mua chủ động = lệnh MUA đặt giá chào bán (kéo giá lên). Không tính khớp ATO/ATC. Cỡ lệnh gộp các lần khớp liên tiếp của cùng một lệnh; ước lượng, không phải dữ liệu nhóm nhà đầu tư.
           </p>

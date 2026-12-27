@@ -10,9 +10,10 @@ import NhatKyGiaoDich from "@/components/NhatKyGiaoDich";
 import XuatAnh from "@/components/XuatAnh";
 import TheChiaSeMa from "@/components/TheChiaSeMa";
 import DongTienMa from "@/components/DongTienMa";
+import ThongSoMa from "@/components/ThongSoMa";
 import KhoiNgoaiMa from "@/components/KhoiNgoaiMa";
 import PhanTichCoBan from "@/components/PhanTichCoBan";
-import ThanhMucTrang from "@/components/ThanhMucTrang";
+import ThanhTab, { KhoiTab, useTabDiaChi } from "@/components/ThanhTab";
 import NhanViTri120 from "@/components/NhanViTri120";
 import DiemChatLuong from "@/components/DiemChatLuong";
 import GiaiNghia from "@/components/GiaiNghia";
@@ -430,36 +431,38 @@ function DongThongTin({ nhan, khoa, children }) {
   );
 }
 
-// cac khoi cua trang ma theo thu tu doc: vung gia/cat lo/chot loi -> bieu do -> dong tien -> nhat ky -> co ban -> khuyen nghi CTCK
-const MUC_TRANG = [
-  { id: "muc-vung-gia", nhan: "Vùng giá" },
-  { id: "muc-bieu-do", nhan: "Biểu đồ" },
-  { id: "muc-dong-tien", nhan: "Dòng tiền" },
-  { id: "muc-nhat-ky", nhan: "Nhật ký lệnh" },
-  { id: "muc-co-ban", nhan: "Phân tích cơ bản" },
-  { id: "muc-khuyen-nghi", nhan: "Khuyến nghị" },
-];
-
-// THU TU DOC (04/11/2026, cho nguoi moi): ten + gia -> "Nen lam gi" (1 cau + so lieu lenh neu dang giu) -> diem hop luu va ly do | thong tin co phieu -> vung gia
-// (cat lo / chot loi CHI hien khi dang co lenh: ma trung lap khong con hien muc cat lo / TP cu cua lenh da dong) -> bieu do -> ...
+// BO CUC (27/12/2026): ten + gia -> "Nen lam gi" (1 cau + so lieu lenh neu dang giu) -> dai thong so: 3 phan nay DUNG YEN; ben duoi la cac TAB (bieu do + vung gia | dong tien | diem so | co ban | nhat ky).
+// Cat lo / chot loi CHI hien khi dang co lenh (ma trung lap khong con hien muc cat lo / TP cu cua lenh da dong).
 // khoa: khach chua dang nhap / chua duoc duyet - row da duoc lam sach o may chu (khong co tin, gia mua, cat lo, TP).
 export default function ChiTietMa({ row, khoa = false, dinhGia = [], cauChuyen = [], lichSuDaDong = [], lichPhien = [], phanTich = null }) {
   // Cac LENH DANG MO cua ma: moi lenh 1 dong rieng (gia mua, Stop-loss, TP, lai/lo rieng), danh so (1), (2) neu co nhieu lenh - xem lenhDangMo. Chon 1 lenh o thanh ngang de xem
   // moi thu theo lenh do. vt = lenh dang xem (hoac chinh dong tin hieu khi ma khong giu lenh nao); row van la du lieu chung cua ma (diem, xu huong, trang thai...).
   const cacLenh = useMemo(() => lenhDangMo([row], lichPhien), [row, lichPhien]);
   const [chon, setChon] = useState(0);
-  // Nen ngay cho BIEU DO trong anh chia se (components/TheChiaSeMa.js): tai 1 lan khi mo trang (cung nguon /api/gia-lich-su voi bieu do, co cache); loi thi anh chi thieu bieu do.
-  const [nenAnh, setNenAnh] = useState(null);
+  // Nen ngay cho DAI THONG SO (52 tuan, KL trung binh) va BIEU DO trong anh chia se (components/TheChiaSeMa.js): tai 1 lan khi mo trang (cung nguon /api/gia-lich-su voi bieu do, co cache); loi thi chi thieu 2 phan do.
+  const [nenNgay, setNenNgay] = useState(null);
+  const [phien, setPhien] = useState(null); // dong tien trong phien, DongTienMa bao len
   useEffect(() => {
     let huy = false;
     fetch(`/api/gia-lich-su?ma=${encodeURIComponent(row.ma)}&kt=D`)
       .then((r) => r.json())
-      .then((d) => !huy && Array.isArray(d.nen) && setNenAnh(d.nen.slice(-80)))
+      .then((d) => !huy && Array.isArray(d.nen) && setNenNgay({ ma: row.ma, nen: d.nen }))
       .catch(() => {});
     return () => {
       huy = true;
     };
   }, [row.ma]);
+  const nen = nenNgay?.ma === row.ma ? nenNgay.nen : null;
+  const nenAnh = useMemo(() => nen?.slice(-80) ?? null, [nen]);
+  const coCoBan = phanTich != null || dinhGia.length > 0 || cauChuyen.length > 0;
+  const mucTab = [
+    { id: "bieu-do", nhan: "Biểu đồ" },
+    { id: "dong-tien", nhan: "Dòng tiền" },
+    { id: "diem", nhan: "Điểm số" },
+    ...(coCoBan ? [{ id: "co-ban", nhan: "Cơ bản" }] : []),
+    { id: "nhat-ky", nhan: "Nhật ký" },
+  ];
+  const { tab, chonTab, daXem } = useTabDiaChi(mucTab);
   const router = useRouter();
   const trongKhung = useTrongKhungVaoLenh();
   const lenh = cacLenh.length ? cacLenh[Math.min(chon, cacLenh.length - 1)] : null;
@@ -639,273 +642,289 @@ export default function ChiTietMa({ row, khoa = false, dinhGia = [], cauChuyen =
         )}
       </Card>
 
-      {/* DIEM HOP LUU + LY DO  |  THONG TIN CO PHIEU */}
-      <div className="grid md:grid-cols-[1.35fr_1fr] gap-4 mb-4">
-        <Card>
-          <p className="text-sm mb-1" style={{ color: "var(--mo)" }} data-may="diem">
-            <GiaiNghia khoa="diem">Điểm hợp lưu</GiaiNghia>
-          </p>
-          <div className="flex items-baseline gap-2 mb-4">
-            <span style={{ fontFamily: "var(--font-chu)", fontWeight: 700, color: mauDiem, fontSize: "36px", lineHeight: 1 }}>{soAn(row.diem)}</span>
-            <span className="text-sm" style={{ color: "var(--mo-2)" }}>
-              {row.diem >= TREND_MAX ? "mức mạnh" : row.diem <= -TREND_MAX ? "mức yếu" : "mức trung bình"} · ngưỡng MUA {soAn(NGUONG_DIEM_MUA)}
-            </span>
-          </div>
-          <p className="text-xs mb-3" style={{ color: "var(--mo)" }} data-may="vi-sao-diem">
-            Vì sao {row.ma} {row.diem >= 0 ? "được" : "bị trừ"} {soAn(row.diem)} điểm
-          </p>
-          <ThanhDiem nhan="Xu hướng (Trend)" hien="Xu hướng" khoa="bd-trend" giaTri={row.trend} mucMax={TREND_MAX} />
-          <ThanhDiem nhan="Động lượng (Momentum)" hien="Động lượng" khoa="bd-mom" giaTri={row.mom} mucMax={MOM_MAX} />
-          <ThanhDiem nhan="Dòng tiền" hien="Dòng tiền" khoa="bd-dt" giaTri={row.dt} mucMax={DT_MAX} />
-          <ThanhMotChieu nhan="ADX (sức mạnh xu hướng)" hien="Sức mạnh xu hướng (ADX)" khoa="bd-adx" giaTri={row.adx} mucMax={60} />
-          <ThanhDiem nhan="RS so với VNI (20 phiên, %)" hien="So với VN-Index 20 phiên (%)" khoa="rs" giaTri={row.rs_vni} mucMax={RS_MAX} />
-          <ThanhMotChieu nhan="Breadth ngành (%)" hien="Độ khoẻ của ngành (%)" khoa="bd-breadth" giaTri={row.breadth_nganh} mucMax={100} hauTo="%" />
-          {/* Diem phu: khong dung de ra lenh, backtest khong thay phan biet ro lenh tot / xau -> thu gon, bam moi mo. */}
-          <details className="group mt-1">
-            <summary data-may="xem-diem-phu" className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden text-xs underline decoration-dotted underline-offset-2" style={{ color: "var(--mo-2)" }}>
-              <span className="group-open:hidden">Xem điểm phụ (tham khảo)</span>
-              <span className="hidden group-open:inline">Thu gọn điểm phụ</span>
-            </summary>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {(() => {
-                const chuan = kiemTraChuanUuTien(row);
-                return <TagInfo nhan="Chuẩn ưu tiên" giaTri={chuan.dat ? "Đạt 4/4" : `${chuan.tieuChi.filter((t) => t.dat).length}/4`} mau={chuan.dat ? "var(--xanh)" : "var(--mo-2)"} />;
-              })()}
-              {row.sanyaku !== null && row.sanyaku !== undefined && <TagInfo nhan="Độ tin cậy" giaTri={`${row.sanyaku}/3`} mau={row.sanyaku >= 2 ? "var(--xanh)" : "var(--mo-2)"} />}
-              {row.diem_rank !== null && row.diem_rank !== undefined && <TagInfo nhan="Rank" giaTri={`${soAn(row.diem_rank, 0)}/100`} mau="var(--mo-2)" />}
-              {row.diem_confidence !== null && row.diem_confidence !== undefined && <TagInfo nhan="Confidence" giaTri={`${soAn(row.diem_confidence, 0)}/100`} mau="var(--mo-2)" />}
-            </div>
-            <p className="text-xs mt-2 leading-snug" style={{ color: "var(--mo-3)" }}>
-              Các điểm phụ không dùng để ra lệnh. Backtest 11 năm cho thấy chúng không phân biệt rõ lệnh tốt và lệnh xấu, nên chỉ để tham khảo.
-            </p>
-          </details>
-        </Card>
+      {/* THONG SO: tran / san, cao / thap, 52 tuan, khoi luong, khoi ngoai, co phieu luu hanh - sau ket luan */}
+      <ThongSoMa row={row} nen={nen} phien={phien?.ma === row.ma ? phien : null} />
 
-        <Card>
-          <p className="text-sm mb-2" style={{ color: "var(--mo)" }}>
-            Thông tin cổ phiếu
-          </p>
-          <DongThongTin nhan="Vùng giá" khoa="tag-Vùng">
-            <span style={{ color: tag.vung.mau }}>{tag.vung.nhan}</span>
-          </DongThongTin>
-          <DongThongTin nhan="Sức mạnh xu hướng" khoa="tag-Sức mạnh ADX">
-            {/* ADX chi do do manh, khong cho biet chieu -> khong to xanh / do, ghi kem chieu xu huong */}
-            {tag.adxSucManh.nhan}
-            {row.trend > 0.5 ? " · chiều tăng" : row.trend < -0.5 ? " · chiều giảm" : ""}
-          </DongThongTin>
-          <DongThongTin nhan="Khối lượng TB20" khoa="kl-tb20">
-            {chuoiKhoiLuong(row.khoi_luong_tb20)}
-          </DongThongTin>
-          {row.gtgd_tb20 != null && (
-            <DongThongTin nhan="Giá trị GD TB20" khoa="thanh-khoan">
-              {fmtTy(row.gtgd_tb20)} tỷ/phiên
-            </DongThongTin>
-          )}
-          {row.von_hoa_ty != null && (
-            <DongThongTin nhan="Vốn hoá" khoa="von-hoa">
-              {fmtTy(row.von_hoa_ty)} tỷ{row.von_hoa ? ` · ${row.von_hoa}` : ""}
-            </DongThongTin>
-          )}
-          {row.free_float != null && (
-            <DongThongTin nhan="Free float" khoa="free-float">
-              {row.free_float}%{row.von_hoa_tu_do_ty != null ? ` (≈ ${fmtTy(row.von_hoa_tu_do_ty)} tỷ)` : ""}
-            </DongThongTin>
-          )}
-          {(row.kumo_twist || row.ngay_bien_doi || (Array.isArray(row.chu_de) && row.chu_de.includes("dau_tu_cong"))) && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {Array.isArray(row.chu_de) && row.chu_de.includes("dau_tu_cong") && <TagInfo nhan="Chủ đề" giaTri="Đầu tư công" mau="var(--cyan)" />}
-              {row.kumo_twist && <TagInfo nhan="Mây tương lai" giaTri={row.kumo_twist === "TANG" ? "Sắp đổi chiều tăng" : "Sắp đổi chiều giảm"} mau={row.kumo_twist === "TANG" ? "var(--xanh)" : "var(--do)"} />}
-              {row.ngay_bien_doi && <TagInfo nhan="Time Theory" giaTri="Ngày biến đổi" mau="var(--tim-nhat)" />}
-            </div>
-          )}
-        </Card>
-      </div>
+      {/* TAB: bieu do (mac dinh) | dong tien | diem so | co ban | nhat ky. Dong tien luon dung (giu) vi dai thong so o tren lay so tu do. */}
+      <ThanhTab muc={mucTab} tab={tab} chonTab={chonTab} />
 
-      <ThanhMucTrang muc={MUC_TRANG} />
+      <KhoiTab id="bieu-do" tab={tab} daXem={daXem}>
+        {/* THANH CHON LENH: ma co nhieu lenh dang mo (lenh dau + cac lenh Mua moi) thi chon lenh de xem gia mua / SL / TP / lai lo / bieu do theo dung lenh do */}
+        <ThanhChonLenh cacLenh={cacLenh} chon={Math.min(chon, Math.max(cacLenh.length - 1, 0))} datChon={setChon} />
 
-      {/* THANH CHON LENH: ma co nhieu lenh dang mo (lenh dau + cac lenh Mua moi) thi chon lenh de xem gia mua / SL / TP / lai lo / bieu do theo dung lenh do */}
-      <ThanhChonLenh cacLenh={cacLenh} chon={Math.min(chon, Math.max(cacLenh.length - 1, 0))} datChon={setChon} />
+        {/* BIEU DO KY THUAT */}
+        <div className="mb-4">
+          <BieuDoKyThuat tenMa={row.ten_cong_ty ?? null} ma={row.ma} vung={vungLenh} ngayMua={vt.ngay_mua} />
+        </div>
 
-      {/* VUNG GIA (+ CAT LO / 3 MOC CHOT LOI khi dang co lenh) */}
-      <div id="muc-vung-gia" className={`grid gap-4 mb-4 scroll-mt-28 ${dangGiu ? "sm:grid-cols-2" : ""}`}>
-        <Card>
-          <p className="text-sm mb-3" style={{ color: "var(--mo)" }} data-may="vung-gia-qt">
-            Vùng giá quan trọng
-          </p>
-          <div className="grid grid-cols-3 gap-2 text-center mb-3">
-            <div className="rounded-lg p-2" style={{ background: "var(--nen)" }}>
-              <p className="text-xs mb-1" style={{ color: "var(--mo)" }}>
-                <GiaiNghia khoa="ho-tro">Hỗ trợ</GiaiNghia>
-              </p>
-              <p style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
-                {fmt(vungGia.hoTro1)}
-              </p>
-              <p style={{ fontFamily: "var(--font-chu)", color: "var(--mo)" }} className="text-xs">
-                {fmt(vungGia.hoTro2)}
-              </p>
-            </div>
-            <div className="rounded-lg p-2" style={{ background: "var(--nen)" }}>
-              <p className="text-xs mb-1" style={{ color: "var(--mo)" }}>
-                Giá hiện tại
-              </p>
-              <p style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
-                {fmt(row.gia)}
-              </p>
-            </div>
-            <div className="rounded-lg p-2" style={{ background: "var(--nen)" }}>
-              <p className="text-xs mb-1" style={{ color: "var(--mo)" }}>
-                <GiaiNghia khoa="khang-cu">
-                  Kháng cự
-                </GiaiNghia>
-              </p>
-              <p style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
-                {fmt(vungGia.khangCu1)}
-              </p>
-              <p style={{ fontFamily: "var(--font-chu)", color: "var(--mo)" }} className="text-xs">
-                {fmt(vungGia.khangCu2)}
-              </p>
-            </div>
-          </div>
-          <p className="text-xs" style={{ color: "var(--mo)" }}>
-            {vungGia.khangCu1 != null ? (
-              <>
-                Còn <strong style={{ color: "var(--chu)" }}>{pct(khoangCach(vungGia.khangCu1), 1)}</strong> tới kháng cự gần nhất.{" "}
-              </>
-            ) : (
-              "Giá đang trên mọi mốc kháng cự tham chiếu. "
-            )}
-            {vungGia.hoTro1 != null ? (
-              <>
-                Hỗ trợ gần nhất cách <strong style={{ color: "var(--chu)" }}>{pct(khoangCach(vungGia.hoTro1), 1)}</strong>.
-              </>
-            ) : (
-              "Giá đang dưới mọi mốc hỗ trợ tham chiếu (Kijun, đường cân bằng dài hạn) — chưa có hỗ trợ gần."
-            )}
-          </p>
-          {!dangGiu && (
-            <p className="text-xs mt-3 leading-relaxed" style={{ color: "var(--mo)" }}>
-              {khoa ? "Mức cắt lỗ và chốt lời của lệnh (nếu mã đang có lệnh) dành cho thành viên." : "Mã chưa có lệnh đang mở nên chưa có mức cắt lỗ và chốt lời — các mốc này hiện khi hệ thống báo MUA."}
-            </p>
-          )}
-          {dangGiu && vt.stop_loss !== null && vt.stop_loss !== undefined && (
-            <div className="rounded-lg p-2.5 mt-3" style={{ background: "var(--do-nen)", border: "1px solid var(--do-vien)" }}>
-              <div className="flex items-center justify-between">
-                <span className="text-xs" style={{ color: "var(--do-chu)" }} data-may="cat-lo">
-                  {vungLenh?.sl ? (vungLenh.sl.xa ? "Vùng cắt lỗ lúc mua (tham khảo)" : "Vùng cắt lỗ") : "Mức cắt lỗ"}
-                </span>
-                <span style={{ fontFamily: "var(--font-chu)", fontWeight: 700, color: "var(--do)" }} className="text-sm">
-                  {vungLenh?.sl ? chuoiVung(vungLenh.sl.tu, vungLenh.sl.den) : fmt(vt.stop_loss)}
-                  <span className="text-xs ml-1" style={{ color: "var(--do-chu-2)" }}>
-                    ({pct(khoangCach(vt.stop_loss), 2)})
-                  </span>
-                </span>
-              </div>
-              {vungLenh?.sl && (
-                <p className="text-xs leading-snug mt-1" style={{ color: "var(--do-chu-2)" }}>
-                  {vungLenh.sl.xa
-                    ? "Mức này đã cách giá hiện tại rất xa nên chỉ còn mang tính tham khảo — thoát lệnh thật theo tín hiệu BÁN của hệ thống."
-                    : `Đáy vùng ${fmt(vungLenh.sl.tu)} là mức cắt dứt khoát; đỉnh vùng là đường hỗ trợ gần nhất phía trên — giá rơi vào vùng này là lúc cần theo dõi sát.`}
-                </p>
-              )}
-              {vungLenh?.hoaVon && (
-                <p className="text-xs leading-snug mt-1 font-bold" style={{ color: "var(--vang)" }}>
-                  Đã chạm TP2 → nên dời mức cắt lỗ của phần còn lại về giá mua ({fmt(vungLenh.hoaVon)}) để không còn rủi ro lỗ.
-                </p>
-              )}
-              {vungLenh?.sl?.xa && vungLenh.sl.canhBao != null && (
-                <p className="text-xs leading-snug mt-1" style={{ color: "var(--do-chu-2)" }}>
-                  Mức cảnh báo bảo vệ lãi (chỉ để theo dõi, không phải lệnh cắt): Kijun {fmt(vungLenh.sl.canhBao)} ({pct(khoangCach(vungLenh.sl.canhBao), 2)}).
-                </p>
-              )}
-            </div>
-          )}
-        </Card>
-
-        {dangGiu && (
+        {/* VUNG GIA (+ CAT LO / 3 MOC CHOT LOI khi dang co lenh) */}
+        <div className={`grid gap-4 mb-4 ${dangGiu ? "sm:grid-cols-2" : ""}`}>
           <Card>
-            <p className="text-sm mb-3" style={{ color: "var(--mo)" }} data-may="tp">
-              3 mốc chốt lời từng phần
+            <p className="text-sm mb-3" style={{ color: "var(--mo)" }} data-may="vung-gia-qt">
+              Vùng giá quan trọng
             </p>
-            {[
-              ["TP1", "TP1 (gần)", vt.tp1],
-              ["TP2", "TP2 (giữa)", vt.tp2],
-              ["TP3", "TP3 (xa, tham khảo)", vt.tp3],
-            ].map(([ma, nhan, gia]) => {
-              const thuTu = { TP1: 1, TP2: 2, TP3: 3 };
-              const daCham = mucDaCham != null && thuTu[ma] <= thuTu[mucDaCham];
-              return (
-                <div key={ma} className="flex items-center justify-between py-2 border-b" style={{ borderColor: "var(--vien-nhe)" }}>
-                  <span className="text-sm flex items-center gap-1.5" style={{ color: "var(--mo-2)" }}>
-                    {nhan}
-                    {daCham && (
-                      <span className="px-1.5 py-0.5 text-xs font-bold rounded" style={{ background: nhe("var(--xanh)", 13), color: "var(--xanh)" }}>
-                        <GiaiNghia khoa="da-cham-tp">Đã chạm</GiaiNghia>
-                      </span>
-                    )}
+            <div className="grid grid-cols-3 gap-2 text-center mb-3">
+              <div className="rounded-lg p-2" style={{ background: "var(--nen)" }}>
+                <p className="text-xs mb-1" style={{ color: "var(--mo)" }}>
+                  <GiaiNghia khoa="ho-tro">Hỗ trợ</GiaiNghia>
+                </p>
+                <p style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
+                  {fmt(vungGia.hoTro1)}
+                </p>
+                <p style={{ fontFamily: "var(--font-chu)", color: "var(--mo)" }} className="text-xs">
+                  {fmt(vungGia.hoTro2)}
+                </p>
+              </div>
+              <div className="rounded-lg p-2" style={{ background: "var(--nen)" }}>
+                <p className="text-xs mb-1" style={{ color: "var(--mo)" }}>
+                  Giá hiện tại
+                </p>
+                <p style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
+                  {fmt(row.gia)}
+                </p>
+              </div>
+              <div className="rounded-lg p-2" style={{ background: "var(--nen)" }}>
+                <p className="text-xs mb-1" style={{ color: "var(--mo)" }}>
+                  <GiaiNghia khoa="khang-cu">
+                    Kháng cự
+                  </GiaiNghia>
+                </p>
+                <p style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
+                  {fmt(vungGia.khangCu1)}
+                </p>
+                <p style={{ fontFamily: "var(--font-chu)", color: "var(--mo)" }} className="text-xs">
+                  {fmt(vungGia.khangCu2)}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs" style={{ color: "var(--mo)" }}>
+              {vungGia.khangCu1 != null ? (
+                <>
+                  Còn <strong style={{ color: "var(--chu)" }}>{pct(khoangCach(vungGia.khangCu1), 1)}</strong> tới kháng cự gần nhất.{" "}
+                </>
+              ) : (
+                "Giá đang trên mọi mốc kháng cự tham chiếu. "
+              )}
+              {vungGia.hoTro1 != null ? (
+                <>
+                  Hỗ trợ gần nhất cách <strong style={{ color: "var(--chu)" }}>{pct(khoangCach(vungGia.hoTro1), 1)}</strong>.
+                </>
+              ) : (
+                "Giá đang dưới mọi mốc hỗ trợ tham chiếu (Kijun, đường cân bằng dài hạn) — chưa có hỗ trợ gần."
+              )}
+            </p>
+            {!dangGiu && (
+              <p className="text-xs mt-3 leading-relaxed" style={{ color: "var(--mo)" }}>
+                {khoa ? "Mức cắt lỗ và chốt lời của lệnh (nếu mã đang có lệnh) dành cho thành viên." : "Mã chưa có lệnh đang mở nên chưa có mức cắt lỗ và chốt lời — các mốc này hiện khi hệ thống báo MUA."}
+              </p>
+            )}
+            {dangGiu && vt.stop_loss !== null && vt.stop_loss !== undefined && (
+              <div className="rounded-lg p-2.5 mt-3" style={{ background: "var(--do-nen)", border: "1px solid var(--do-vien)" }}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs" style={{ color: "var(--do-chu)" }} data-may="cat-lo">
+                    {vungLenh?.sl ? (vungLenh.sl.xa ? "Vùng cắt lỗ lúc mua (tham khảo)" : "Vùng cắt lỗ") : "Mức cắt lỗ"}
                   </span>
-                  <span style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
-                    {fmt(gia)}
-                    {gia !== null && gia !== undefined && (
-                      <span className="text-xs ml-1" style={{ color: "var(--mo)" }}>
-                        ({pct(khoangCach(gia), 1)})
-                      </span>
-                    )}
+                  <span style={{ fontFamily: "var(--font-chu)", fontWeight: 700, color: "var(--do)" }} className="text-sm">
+                    {vungLenh?.sl ? chuoiVung(vungLenh.sl.tu, vungLenh.sl.den) : fmt(vt.stop_loss)}
+                    <span className="text-xs ml-1" style={{ color: "var(--do-chu-2)" }}>
+                      ({pct(khoangCach(vt.stop_loss), 2)})
+                    </span>
                   </span>
                 </div>
-              );
-            })}
-            {vungLenh?.tp && (
-              <p className="text-xs leading-relaxed mt-3" style={{ color: "var(--mo)" }}>
-                Chốt {VUNG.tyLeChot.tp1}% ở TP1, {VUNG.tyLeChot.tp2}% ở TP2, {VUNG.tyLeChot.giu}% còn lại giữ đến khi hệ thống báo BÁN. Sau TP2, cắt lỗ phần còn lại dời về giá mua.
-              </p>
+                {vungLenh?.sl && (
+                  <p className="text-xs leading-snug mt-1" style={{ color: "var(--do-chu-2)" }}>
+                    {vungLenh.sl.xa
+                      ? "Mức này đã cách giá hiện tại rất xa nên chỉ còn mang tính tham khảo — thoát lệnh thật theo tín hiệu BÁN của hệ thống."
+                      : `Đáy vùng ${fmt(vungLenh.sl.tu)} là mức cắt dứt khoát; đỉnh vùng là đường hỗ trợ gần nhất phía trên — giá rơi vào vùng này là lúc cần theo dõi sát.`}
+                  </p>
+                )}
+                {vungLenh?.hoaVon && (
+                  <p className="text-xs leading-snug mt-1 font-bold" style={{ color: "var(--vang)" }}>
+                    Đã chạm TP2 → nên dời mức cắt lỗ của phần còn lại về giá mua ({fmt(vungLenh.hoaVon)}) để không còn rủi ro lỗ.
+                  </p>
+                )}
+                {vungLenh?.sl?.xa && vungLenh.sl.canhBao != null && (
+                  <p className="text-xs leading-snug mt-1" style={{ color: "var(--do-chu-2)" }}>
+                    Mức cảnh báo bảo vệ lãi (chỉ để theo dõi, không phải lệnh cắt): Kijun {fmt(vungLenh.sl.canhBao)} ({pct(khoangCach(vungLenh.sl.canhBao), 2)}).
+                  </p>
+                )}
+              </div>
             )}
           </Card>
-        )}
-      </div>
 
-      {/* BIEU DO KY THUAT */}
-      <div id="muc-bieu-do" className="mb-4 scroll-mt-28">
-        <BieuDoKyThuat tenMa={row.ten_cong_ty ?? null} ma={row.ma} vung={vungLenh} ngayMua={vt.ngay_mua} />
-      </div>
+          {dangGiu && (
+            <Card>
+              <p className="text-sm mb-3" style={{ color: "var(--mo)" }} data-may="tp">
+                3 mốc chốt lời từng phần
+              </p>
+              {[
+                ["TP1", "TP1 (gần)", vt.tp1],
+                ["TP2", "TP2 (giữa)", vt.tp2],
+                ["TP3", "TP3 (xa, tham khảo)", vt.tp3],
+              ].map(([ma, nhan, gia]) => {
+                const thuTu = { TP1: 1, TP2: 2, TP3: 3 };
+                const daCham = mucDaCham != null && thuTu[ma] <= thuTu[mucDaCham];
+                return (
+                  <div key={ma} className="flex items-center justify-between py-2 border-b" style={{ borderColor: "var(--vien-nhe)" }}>
+                    <span className="text-sm flex items-center gap-1.5" style={{ color: "var(--mo-2)" }}>
+                      {nhan}
+                      {daCham && (
+                        <span className="px-1.5 py-0.5 text-xs font-bold rounded" style={{ background: nhe("var(--xanh)", 13), color: "var(--xanh)" }}>
+                          <GiaiNghia khoa="da-cham-tp">Đã chạm</GiaiNghia>
+                        </span>
+                      )}
+                    </span>
+                    <span style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }} className="text-sm">
+                      {fmt(gia)}
+                      {gia !== null && gia !== undefined && (
+                        <span className="text-xs ml-1" style={{ color: "var(--mo)" }}>
+                          ({pct(khoangCach(gia), 1)})
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+              {vungLenh?.tp && (
+                <p className="text-xs leading-relaxed mt-3" style={{ color: "var(--mo)" }}>
+                  Chốt {VUNG.tyLeChot.tp1}% ở TP1, {VUNG.tyLeChot.tp2}% ở TP2, {VUNG.tyLeChot.giu}% còn lại giữ đến khi hệ thống báo BÁN. Sau TP2, cắt lỗ phần còn lại dời về giá mua.
+                </p>
+              )}
+            </Card>
+          )}
+        </div>
+      </KhoiTab>
 
-      {/* KHOI NGOAI mua / ban rong 10 phien (VNDirect, cong khai) */}
-      <div id="muc-khoi-ngoai" className="scroll-mt-28">
-        <KhoiNgoaiMa ma={row.ma} />
-      </div>
+      <KhoiTab id="dong-tien" tab={tab} daXem={daXem} giu>
+        {/* DONG TIEN TRONG PHIEN (DNSE): mua / ban chu dong, co lenh, khoi ngoai, delta theo phut, volume profile */}
+        <div>
+          <DongTienMa ma={row.ma} onDu={setPhien} />
+        </div>
 
-      {/* DONG TIEN TRONG PHIEN (DNSE): mua / ban chu dong, co lenh, khoi ngoai, delta theo phut, volume profile */}
-      <div id="muc-dong-tien" className="scroll-mt-28">
-        <DongTienMa ma={row.ma} />
-      </div>
+        {/* KHOI NGOAI mua / ban rong 10 phien (VNDirect, cong khai) */}
+        <div>
+          <KhoiNgoaiMa ma={row.ma} />
+        </div>
+      </KhoiTab>
 
-      {/* NHAT KY GIAO DICH */}
-      <div id="muc-nhat-ky" className="mb-4 scroll-mt-28">
-        {khoa ? (
+      <KhoiTab id="diem" tab={tab} daXem={daXem}>
+        {/* DIEM HOP LUU + LY DO  |  THONG TIN CO PHIEU */}
+        <div className="grid md:grid-cols-[1.35fr_1fr] gap-4 mb-4">
           <Card>
-            <p className="text-sm mb-3" style={{ color: "var(--mo)" }}>
-              Nhật ký giao dịch {row.ma}
+            <p className="text-sm mb-1" style={{ color: "var(--mo)" }} data-may="diem">
+              <GiaiNghia khoa="diem">Điểm hợp lưu</GiaiNghia>
             </p>
-            <KhungKhoa tieuDe="Các lệnh mua – bán hệ thống đã ghi nhận cho mã này" moTa="Ngày mua, giá, lãi / lỗ từng lệnh — dành cho thành viên." />
+            <div className="flex items-baseline gap-2 mb-4">
+              <span style={{ fontFamily: "var(--font-chu)", fontWeight: 700, color: mauDiem, fontSize: "36px", lineHeight: 1 }}>{soAn(row.diem)}</span>
+              <span className="text-sm" style={{ color: "var(--mo-2)" }}>
+                {row.diem >= TREND_MAX ? "mức mạnh" : row.diem <= -TREND_MAX ? "mức yếu" : "mức trung bình"} · ngưỡng MUA {soAn(NGUONG_DIEM_MUA)}
+              </span>
+            </div>
+            <p className="text-xs mb-3" style={{ color: "var(--mo)" }} data-may="vi-sao-diem">
+              Vì sao {row.ma} {row.diem >= 0 ? "được" : "bị trừ"} {soAn(row.diem)} điểm
+            </p>
+            <ThanhDiem nhan="Xu hướng (Trend)" hien="Xu hướng" khoa="bd-trend" giaTri={row.trend} mucMax={TREND_MAX} />
+            <ThanhDiem nhan="Động lượng (Momentum)" hien="Động lượng" khoa="bd-mom" giaTri={row.mom} mucMax={MOM_MAX} />
+            <ThanhDiem nhan="Dòng tiền" hien="Dòng tiền" khoa="bd-dt" giaTri={row.dt} mucMax={DT_MAX} />
+            <ThanhMotChieu nhan="ADX (sức mạnh xu hướng)" hien="Sức mạnh xu hướng (ADX)" khoa="bd-adx" giaTri={row.adx} mucMax={60} />
+            <ThanhDiem nhan="RS so với VNI (20 phiên, %)" hien="So với VN-Index 20 phiên (%)" khoa="rs" giaTri={row.rs_vni} mucMax={RS_MAX} />
+            <ThanhMotChieu nhan="Breadth ngành (%)" hien="Độ khoẻ của ngành (%)" khoa="bd-breadth" giaTri={row.breadth_nganh} mucMax={100} hauTo="%" />
+            {/* Diem phu: khong dung de ra lenh, backtest khong thay phan biet ro lenh tot / xau -> thu gon, bam moi mo. */}
+            <details className="group mt-1">
+              <summary data-may="xem-diem-phu" className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden text-xs underline decoration-dotted underline-offset-2" style={{ color: "var(--mo-2)" }}>
+                <span className="group-open:hidden">Xem điểm phụ (tham khảo)</span>
+                <span className="hidden group-open:inline">Thu gọn điểm phụ</span>
+              </summary>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {(() => {
+                  const chuan = kiemTraChuanUuTien(row);
+                  return <TagInfo nhan="Chuẩn ưu tiên" giaTri={chuan.dat ? "Đạt 4/4" : `${chuan.tieuChi.filter((t) => t.dat).length}/4`} mau={chuan.dat ? "var(--xanh)" : "var(--mo-2)"} />;
+                })()}
+                {row.sanyaku !== null && row.sanyaku !== undefined && <TagInfo nhan="Độ tin cậy" giaTri={`${row.sanyaku}/3`} mau={row.sanyaku >= 2 ? "var(--xanh)" : "var(--mo-2)"} />}
+                {row.diem_rank !== null && row.diem_rank !== undefined && <TagInfo nhan="Rank" giaTri={`${soAn(row.diem_rank, 0)}/100`} mau="var(--mo-2)" />}
+                {row.diem_confidence !== null && row.diem_confidence !== undefined && <TagInfo nhan="Confidence" giaTri={`${soAn(row.diem_confidence, 0)}/100`} mau="var(--mo-2)" />}
+              </div>
+              <p className="text-xs mt-2 leading-snug" style={{ color: "var(--mo-3)" }}>
+                Các điểm phụ không dùng để ra lệnh. Backtest 11 năm cho thấy chúng không phân biệt rõ lệnh tốt và lệnh xấu, nên chỉ để tham khảo.
+              </p>
+            </details>
           </Card>
-        ) : (
-          <NhatKyGiaoDich ma={row.ma} lichSuDaDong={lichSuDaDong} cacLenh={cacLenh} />
-        )}
-      </div>
 
-      {/* PHAN TICH CO BAN: Danh gia 360, dinh gia, diem Z/F, DuPont theo quy (lib/phanTichCoBanDb.js) */}
-      {phanTich && (
-        <div id="muc-co-ban" className="scroll-mt-28">
-          <PhanTichCoBan du={phanTich} ma={row.ma} />
+          <Card>
+            <p className="text-sm mb-2" style={{ color: "var(--mo)" }}>
+              Thông tin cổ phiếu
+            </p>
+            <DongThongTin nhan="Vùng giá" khoa="tag-Vùng">
+              <span style={{ color: tag.vung.mau }}>{tag.vung.nhan}</span>
+            </DongThongTin>
+            <DongThongTin nhan="Sức mạnh xu hướng" khoa="tag-Sức mạnh ADX">
+              {/* ADX chi do do manh, khong cho biet chieu -> khong to xanh / do, ghi kem chieu xu huong */}
+              {tag.adxSucManh.nhan}
+              {row.trend > 0.5 ? " · chiều tăng" : row.trend < -0.5 ? " · chiều giảm" : ""}
+            </DongThongTin>
+            <DongThongTin nhan="Khối lượng TB20" khoa="kl-tb20">
+              {chuoiKhoiLuong(row.khoi_luong_tb20)}
+            </DongThongTin>
+            {row.gtgd_tb20 != null && (
+              <DongThongTin nhan="Giá trị GD TB20" khoa="thanh-khoan">
+                {fmtTy(row.gtgd_tb20)} tỷ/phiên
+              </DongThongTin>
+            )}
+            {row.von_hoa_ty != null && (
+              <DongThongTin nhan="Vốn hoá" khoa="von-hoa">
+                {fmtTy(row.von_hoa_ty)} tỷ{row.von_hoa ? ` · ${row.von_hoa}` : ""}
+              </DongThongTin>
+            )}
+            {row.free_float != null && (
+              <DongThongTin nhan="Free float" khoa="free-float">
+                {row.free_float}%{row.von_hoa_tu_do_ty != null ? ` (≈ ${fmtTy(row.von_hoa_tu_do_ty)} tỷ)` : ""}
+              </DongThongTin>
+            )}
+            {(row.kumo_twist || row.ngay_bien_doi || (Array.isArray(row.chu_de) && row.chu_de.includes("dau_tu_cong"))) && (
+              <div className="flex flex-wrap gap-2 mt-3">
+                {Array.isArray(row.chu_de) && row.chu_de.includes("dau_tu_cong") && <TagInfo nhan="Chủ đề" giaTri="Đầu tư công" mau="var(--cyan)" />}
+                {row.kumo_twist && <TagInfo nhan="Mây tương lai" giaTri={row.kumo_twist === "TANG" ? "Sắp đổi chiều tăng" : "Sắp đổi chiều giảm"} mau={row.kumo_twist === "TANG" ? "var(--xanh)" : "var(--do)"} />}
+                {row.ngay_bien_doi && <TagInfo nhan="Time Theory" giaTri="Ngày biến đổi" mau="var(--tim-nhat)" />}
+              </div>
+            )}
+          </Card>
         </div>
+      </KhoiTab>
+
+      {coCoBan && (
+        <KhoiTab id="co-ban" tab={tab} daXem={daXem}>
+          {/* PHAN TICH CO BAN: Danh gia 360, dinh gia, diem Z/F, DuPont theo quy (lib/phanTichCoBanDb.js) */}
+          {phanTich && (
+            <div>
+              <PhanTichCoBan du={phanTich} ma={row.ma} />
+            </div>
+          )}
+
+          {/* Khuyen nghi CTCK / cau chuyen ky vong: chi hien khi co du lieu (khong de o "Dang cap nhat..." trong). */}
+          {(dinhGia.length > 0 || cauChuyen.length > 0) && (
+            <div className={`grid gap-4 mb-10 ${dinhGia.length > 0 && cauChuyen.length > 0 ? "sm:grid-cols-2" : ""}`}>
+              {dinhGia.length > 0 && <CardDinhGia dinhGia={dinhGia} />}
+              {cauChuyen.length > 0 && <CardCauChuyen cauChuyen={cauChuyen} />}
+            </div>
+          )}
+        </KhoiTab>
       )}
 
-      {/* Khuyen nghi CTCK / cau chuyen ky vong: chi hien khi co du lieu (khong de o "Dang cap nhat..." trong). */}
-      {(dinhGia.length > 0 || cauChuyen.length > 0) && (
-        <div id="muc-khuyen-nghi" className={`scroll-mt-28 grid gap-4 mb-10 ${dinhGia.length > 0 && cauChuyen.length > 0 ? "sm:grid-cols-2" : ""}`}>
-          {dinhGia.length > 0 && <CardDinhGia dinhGia={dinhGia} />}
-          {cauChuyen.length > 0 && <CardCauChuyen cauChuyen={cauChuyen} />}
+      <KhoiTab id="nhat-ky" tab={tab} daXem={daXem}>
+        {/* NHAT KY GIAO DICH */}
+        <div className="mb-4">
+          {khoa ? (
+            <Card>
+              <p className="text-sm mb-3" style={{ color: "var(--mo)" }}>
+                Nhật ký giao dịch {row.ma}
+              </p>
+              <KhungKhoa tieuDe="Các lệnh mua – bán hệ thống đã ghi nhận cho mã này" moTa="Ngày mua, giá, lãi / lỗ từng lệnh — dành cho thành viên." />
+            </Card>
+          ) : (
+            <NhatKyGiaoDich ma={row.ma} lichSuDaDong={lichSuDaDong} cacLenh={cacLenh} />
+          )}
         </div>
-      )}
+      </KhoiTab>
     </div>
   );
 }

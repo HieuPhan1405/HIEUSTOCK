@@ -13,6 +13,7 @@ export const GOP_LENH_MS = 3;
 // KL khoi ngoai (foreign) va chi so (market_index) thi dung so co phieu that.
 export const HE_SO_KL = 10;
 export const SO_MUC_GIA_TOI_DA = 60;
+export const SO_KHOP_GAN = 30; // so lan khop gan nhat giu lai cho moi ma (bang "Khop lenh gan nhat" tren web)
 
 // "BUY" | "SELL" | 1 | 2 | "B" | "S" | "M"(mua) | "1" | "2" -> "m" (mua chu dong) | "b" (ban chu dong) | null
 export function chuanHoaChieu(side) {
@@ -53,7 +54,7 @@ const phanNhom = (gtTrieu) => (gtTrieu >= NGUONG_LON_TRIEU ? "lon" : gtTrieu >= 
 const moiMa = () => ({
   kl: 0, gia: null, gioCuoi: null, mua: 0, ban: 0, soKhopLT: 0,
   nhom: { lon: { m: 0, b: 0, n: 0 }, vua: { m: 0, b: 0, n: 0 }, nho: { m: 0, b: 0, n: 0 } },
-  lenhDang: null, ato: 0, atc: 0, profile: new Map(), phut: new Map(), nn: null,
+  lenhDang: null, ato: 0, atc: 0, profile: new Map(), phut: new Map(), nn: null, gan: [],
 });
 
 export class BoGopDongTien {
@@ -119,6 +120,12 @@ export class BoGopDongTien {
     s.gioCuoi = tp.gio;
     const mucGia = s.profile.get(gia) ?? { m: 0, b: 0, k: 0 };
     s.profile.set(gia, mucGia);
+    // lan khop gan nhat: [gio, gia, KL, "m" mua chu dong | "b" ban chu dong | "o" ATO | "c" ATC | "" khong ro chieu].
+    // Cac lan khop cung giay, cung gia, cung ben gop thanh 1 dong (ATO / ATC duoc bao thanh hang tram lenh nho se chiem het danh sach).
+    const ben = pha === "ATO" ? "o" : pha === "ATC" ? "c" : chuanHoaChieu(m.side) ?? "";
+    const truoc = s.gan.at(-1);
+    if (truoc && truoc[0] === tp.gio && truoc[1] === gia && truoc[3] === ben) s.gan[s.gan.length - 1] = [tp.gio, gia, truoc[2] + q, ben];
+    else if (s.gan.push([tp.gio, gia, q, ben]) > SO_KHOP_GAN) s.gan.shift();
     if (pha === "ATO") {
       s.ato += q;
       mucGia.k += q;
@@ -199,7 +206,7 @@ export class BoGopDongTien {
     }
     const cap = (k) => ({ mua: lam(k.m), ban: lam(k.b), soLenh: k.n });
     return {
-      gia: s.gia, kl: s.kl, mua: lam(s.mua), ban: lam(s.ban), rong: lam(s.mua - s.ban), lon: cap(nhom.lon), vua: cap(nhom.vua), nho: cap(nhom.nho),
+      gia: s.gia, tb: s.tb ?? null, kl: s.kl, mua: lam(s.mua), ban: lam(s.ban), rong: lam(s.mua - s.ban), lon: cap(nhom.lon), vua: cap(nhom.vua), nho: cap(nhom.nho),
       ato: s.ato, atc: s.atc, soKhop: s.soKhopLT, gio: s.gioCuoi,
       nn: s.nn ? { mua: lam(s.nn.mua), ban: lam(s.nn.ban), rong: lam(s.nn.mua - s.nn.ban), klMua: s.nn.klMua, klBan: s.nn.klBan, conRoom: s.nn.conRoom } : null,
     };
@@ -227,7 +234,7 @@ export class BoGopDongTien {
       }
       profile = [...ngan.entries()].sort((a, b) => a[0] - b[0]).map(([, x]) => [lam(x.gw / (x.w || 1), 2), x.m, x.b, x.k]);
     }
-    return { phut, profile };
+    return { phut, profile, gan: s.gan.slice() };
   }
 
   // Anh chup de gui len web: { ngay, ma: { SYM: { ...tomTat, [chiTiet] } }, thiTruong: { tong, vn30, chiSo } }

@@ -218,7 +218,13 @@ export default function NhatKyGiaoDich({ ma, lichSuDaDong = [], cacLenh = [] }) 
   }, [ma, canTimNgayCham]);
 
   const { lenh, tatCa } = useMemo(() => dungNhatKyLenh({ lichSuDaDong, cacLenhMo: cacLenh, nen }), [lichSuDaDong, cacLenh, nen]);
-  if (lenh.length === 0) return null;
+  // trang ma chia tab (27/12/2026): tab Nhat ky khong duoc de trong
+  if (lenh.length === 0)
+    return (
+      <div className="rounded-2xl border p-5 text-sm" style={{ borderColor: "var(--vien)", background: "var(--card)", color: "var(--mo)" }}>
+        Hệ thống chưa ghi nhận lệnh mua – bán nào cho {ma}. Khi có tín hiệu MUA, ngày mua, giá và lãi / lỗ từng lệnh sẽ hiện ở đây.
+      </div>
+    );
 
   const nhieuLenh = lenh.length > 1;
   const dangXem = nhieuLenh ? (lenh.find((l) => l.khoa === khoaChon) ?? null) : lenh[0];

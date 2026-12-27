@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { soVN } from "@/lib/soVN";
+import BieuDoTaiChinh from "@/components/BieuDoTaiChinh";
 
 // PHAN TICH CO BAN 1 MA tren /ma/[ma]: Danh gia 360 (radar 5 tru cot), dinh gia so voi nganh, diem Z/F, DuPont theo quy 2026.
 // Du lieu: lib/phanTichCoBanDb.js (engine/dich-vu/taoDuLieuPhanTichWeb.mjs). Diem 360 la THU HANG so voi cac ma cung loai, khong phai nguong tuyet doi.
@@ -139,6 +140,8 @@ export default function PhanTichCoBan({ du, ma }) {
           <Dong ten="Doanh thu 4 quý so với cùng kỳ" mau={mauTang(x.dtTTMYoY)}>{pc(x.dtTTMYoY)}</Dong>
         </div>
       </div>
+
+      <BieuDoTaiChinh chuoi={du.chuoi} loai={du.loai} />
 
       {/* theo quy */}
       <h3 className="text-sm mb-2" style={{ ...sans, fontWeight: 700 }}>

@@ -17,6 +17,9 @@ export default function BangGiaMa({ t, luc = "", className = "", ghiChu = "Sổ 
   const coBienDo = t?.tc > 0;
   if (!so && !coBienDo) return null;
   const mauGia = (g) => MAU[loaiGia(g, t)] ?? TEXT;
+  // ty le du mua / du ban cua 3 buoc gia tot nhat
+  const tongCho = so ? so.tongMua + so.tongBan : 0;
+  const pctMua = tongCho > 0 ? Math.round((so.tongMua / tongCho) * 100) : null;
   const oKL = (buoc, mau, huong, canh) => (
     <td className={`py-0.5 px-1 ${canh}`} style={buoc ? nenKL(mau, Math.round((buoc[1] / so.lonNhat) * 100), huong) : undefined}>
       {buoc ? soVN(buoc[1], 0) : "—"}
@@ -45,6 +48,18 @@ export default function BangGiaMa({ t, luc = "", className = "", ghiChu = "Sổ 
       )}
       {so && (
         <>
+          {pctMua != null && (
+            <div className="mt-1.5" title="Tính trên khối lượng chờ ở 3 bước giá tốt nhất">
+              <div className="flex h-1.5 rounded-full overflow-hidden" aria-hidden="true">
+                <div style={{ width: `${pctMua}%`, background: MAU.tang }} />
+                <div style={{ width: `${100 - pctMua}%`, background: MAU.giam }} />
+              </div>
+              <div className="flex justify-between text-[11px] tabular-nums mt-0.5">
+                <span style={{ color: MAU.tang }}>Dư mua {pctMua}%</span>
+                <span style={{ color: MAU.giam }}>Dư bán {100 - pctMua}%</span>
+              </div>
+            </div>
+          )}
           <table className="w-full text-xs tabular-nums mt-1.5" aria-label="Sổ lệnh 3 bước giá">
             <thead>
               <tr className="text-[11px]" style={{ color: MUTED }}>

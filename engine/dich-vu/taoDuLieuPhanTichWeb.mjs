@@ -8,10 +8,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { docNenMoiNhat } from "./docNenMoiNhat.mjs";
 import { NGANH_NHAN } from "../../lib/nganh.js";
+import { chuoiTheoQuy } from "../../lib/chuoiBctc.js";
 
 const doc = (f) => JSON.parse(readFileSync(new URL(`../output/${f}`, import.meta.url), "utf8"));
 const rrg = doc("rrg_nganh.json");
 const pt = doc("phan_tich_co_ban.json");
+const bctc = doc("bctc.json"); // so lieu goc theo quy, cho bieu do tai chinh
 const nen = docNenMoiNhat();
 const QUY = ["2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31", "2027-03-31", "2027-06-30", "2027-09-30", "2027-12-31"]; // quy nao chua co bao cao thi tu bo qua
 const r1 = (x) => (Number.isFinite(x) ? +x.toFixed(1) : null);
@@ -95,6 +97,7 @@ for (const d of ds) {
     loai: d.o.loai,
     quyMoi: d.q,
     q,
+    chuoi: chuoiTheoQuy(bctc[d.ma]),
     gia: d.gia,
     dinhGia: {
       vonHoa: d.vonHoa == null ? null : Math.round(d.vonHoa),
