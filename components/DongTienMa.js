@@ -92,32 +92,26 @@ export function VolumeProfile({ profile, gia, gon = false }) {
   if (!rows.length) return <p className="text-xs" style={{ color: MUTED }}>Chưa có dữ liệu khớp.</p>;
   const maxT = Math.max(...rows.map((r) => r.t)) || 1;
   const tongKL = rows.reduce((s, r) => s + r.t + r.k, 0) || 1; // ty trong moi muc gia tren tong KL (ca ATO / ATC)
-  const gioiHan = [...rows].reverse(); // gia cao o tren
-  const idxCuaGia = (r) => rows.indexOf(r);
   const gan = gia != null ? rows.reduce((p, r) => (Math.abs(r.g - gia) < Math.abs(p.g - gia) ? r : p), rows[0]) : null;
-  const RH = gon ? 13 : 14, LBL = gon ? 40 : 46, W = gon ? 288 : 460;
   return (
-    <svg viewBox={`0 0 ${W} ${gioiHan.length * RH + 4}`} className="w-full h-auto" role="img" aria-label="Volume profile trong ngày">
-      {gioiHan.map((r, vi) => {
-        const i = idxCuaGia(r);
-        const trongVA = va && i >= va.lo && i <= va.hi;
-        const y0 = vi * RH + 2;
-        const dai = (v) => (v / maxT) * (W - LBL - (gon ? 46 : 84));
-        const xm = LBL;
-        return (
-          <g key={r.g}>
-            {trongVA && <rect x={0} y={y0 - 1} width={W} height={RH} fill={VANG} opacity="0.08" />}
-            <text x={LBL - 4} y={y0 + (gon ? 9.5 : 10)} fontSize="11" textAnchor="end" fill={r === gan ? TEXT : MUTED} fontWeight={r === gan ? 700 : 400}>{soVN(r.g, 2)}</text>
-            <rect x={xm} y={y0} width={dai(r.m)} height={RH - 3} fill={XANH} opacity="0.85" />
-            <rect x={xm + dai(r.m)} y={y0} width={dai(r.b)} height={RH - 3} fill={DO} opacity="0.85" />
-            {va && i === va.poc && <text x={xm + dai(r.t) + 4} y={y0 + (gon ? 9.5 : 10)} fontSize="11" fill={VANG} fontWeight="700">POC</text>}
-            {!gon && r.k > 0 && <text x={W - 44} y={y0 + 10} fontSize="11" textAnchor="end" fill={MUTED}>ATO/ATC {soVN(r.k, 0)}</text>}
-            {!gon && <text x={W - 2} y={y0 + 10} fontSize="11" textAnchor="end" fill={TEXT}>{soVN(((r.t + r.k) / tongKL) * 100, 1, true)}%</text>}
-            {r === gan && <text x={xm + dai(r.t) + (va && i === va.poc ? 30 : 4)} y={y0 + (gon ? 9.5 : 10)} fontSize="11" fill={TEXT}>{gon ? "◀ giá" : "◀ giá hiện tại"}</text>}
-          </g>
-        );
-      })}
-    </svg>
+    <div className={`text-[11px] leading-none tabular-nums ${gon ? "max-w-[420px]" : ""}`} role="img" aria-label="Volume profile trong ngày">
+      {rows.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => (
+        <div key={r.g} className="flex items-center gap-1.5 h-[14px]" style={va && i >= va.lo && i <= va.hi ? { background: "color-mix(in srgb, var(--vang) 9%, transparent)" } : undefined}>
+          <span className="w-10 shrink-0 text-right" style={{ color: r === gan ? TEXT : MUTED, fontWeight: r === gan ? 700 : 400 }}>{soVN(r.g, 2)}</span>
+          <span className="flex-1 min-w-0 flex items-center gap-1">
+            {/* thanh dai nhat chiem 78% de con cho chu POC / gia */}
+            <span className="flex h-[6px] shrink-0 overflow-hidden rounded-[2px]" style={{ width: `${(r.t / maxT) * 78}%` }}>
+              <span style={{ width: `${r.t ? (r.m / r.t) * 100 : 0}%`, background: XANH }} />
+              <span style={{ width: `${r.t ? (r.b / r.t) * 100 : 0}%`, background: DO }} />
+            </span>
+            {va && i === va.poc && <b style={{ color: VANG }}>POC</b>}
+            {r === gan && <span className="whitespace-nowrap">{gon ? "◀ giá" : "◀ giá hiện tại"}</span>}
+          </span>
+          {!gon && <span className="hidden sm:inline w-24 shrink-0 text-right" style={{ color: MUTED }}>{r.k > 0 ? `ATO/ATC ${soVN(r.k, 0)}` : ""}</span>}
+          {!gon && <span className="w-10 shrink-0 text-right">{soVN(((r.t + r.k) / tongKL) * 100, 1, true)}%</span>}
+        </div>
+      ))}
+    </div>
   );
 }
 

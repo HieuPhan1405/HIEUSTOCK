@@ -7,6 +7,7 @@ import ChiTietMa from "@/components/ChiTietMa";
 import PhanTichCoBan from "@/components/PhanTichCoBan";
 import { layPhanTichMa } from "@/lib/phanTichCoBanDb";
 import BieuDoKyThuat from "@/components/BieuDoKyThuat";
+import { TinTucMa, DoanhNghiepMa } from "@/components/ThongTinDoanhNghiep";
 import { tenCongTy } from "@/lib/tenMa";
 import { thongBaoLoi } from "@/lib/loiAnToan";
 import { layNguoiDungHienTai } from "@/lib/nguoiDung";
@@ -77,6 +78,14 @@ export default async function TrangChiTietMa({ params }) {
               <PhanTichCoBan du={phanTichCB} ma={ma.toUpperCase()} />
             </div>
           )}
+          {[["Tin tức", TinTucMa], ["Doanh nghiệp", DoanhNghiepMa]].map(([ten, Khoi]) => (
+            <section key={ten} className="rounded-2xl border p-4 sm:p-5 mt-4" style={{ borderColor: "var(--vien)", background: "var(--card)" }}>
+              <h2 className="text-lg mb-2" style={{ fontFamily: "var(--font-chu)", fontWeight: 700 }}>
+                {ten}
+              </h2>
+              <Khoi ma={ma.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12)} />
+            </section>
+          ))}
         </div>
       );
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // THANH TAB o trang ma (27/12/2026, theo kieu cua so chi tiet ma cua cong ty chung khoan): ten + gia + ket luan dung yen o tren, bam tab chi doi phan noi dung ben duoi.
 // Tab dang chon ghi vao dia chi (#dong-tien) de tai lai / gui lien ket van dung tab.
@@ -34,6 +34,15 @@ export function KhoiTab({ id, tab, daXem, giu = false, children }) {
 
 export default function ThanhTab({ muc, tab, chonTab }) {
   const moc = useRef(null);
+  // man hep: hang tab rong hon man hinh -> keo ngang cho tab dang chon (ke ca mo tu lien ket #...) hien du, khong cuon trang
+  useEffect(() => {
+    const nut = document.getElementById(`nut-${tab}`);
+    const hang = nut?.parentElement;
+    if (!hang) return;
+    const phai = nut.offsetLeft + nut.offsetWidth - hang.clientWidth;
+    if (phai > hang.scrollLeft) hang.scrollLeft = phai;
+    else if (nut.offsetLeft < hang.scrollLeft) hang.scrollLeft = nut.offsetLeft;
+  }, [tab]);
   const bam = (id) => {
     const tren = moc.current?.getBoundingClientRect().top ?? 57;
     chonTab(id);

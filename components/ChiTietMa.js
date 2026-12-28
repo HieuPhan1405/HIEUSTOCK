@@ -13,6 +13,7 @@ import DongTienMa from "@/components/DongTienMa";
 import ThongSoMa from "@/components/ThongSoMa";
 import KhoiNgoaiMa from "@/components/KhoiNgoaiMa";
 import PhanTichCoBan from "@/components/PhanTichCoBan";
+import { TinTucMa, DoanhNghiepMa } from "@/components/ThongTinDoanhNghiep";
 import ThanhTab, { KhoiTab, useTabDiaChi } from "@/components/ThanhTab";
 import NhanViTri120 from "@/components/NhanViTri120";
 import DiemChatLuong from "@/components/DiemChatLuong";
@@ -460,6 +461,8 @@ export default function ChiTietMa({ row, khoa = false, dinhGia = [], cauChuyen =
     { id: "dong-tien", nhan: "Dòng tiền" },
     { id: "diem", nhan: "Điểm số" },
     ...(coCoBan ? [{ id: "co-ban", nhan: "Cơ bản" }] : []),
+    { id: "tin-tuc", nhan: "Tin tức" },
+    { id: "doanh-nghiep", nhan: "Doanh nghiệp" },
     { id: "nhat-ky", nhan: "Nhật ký" },
   ];
   const { tab, chonTab, daXem } = useTabDiaChi(mucTab);
@@ -909,6 +912,18 @@ export default function ChiTietMa({ row, khoa = false, dinhGia = [], cauChuyen =
           )}
         </KhoiTab>
       )}
+
+      <KhoiTab id="tin-tuc" tab={tab} daXem={daXem}>
+        <div className="rounded-2xl border p-4 sm:p-5 mb-4" style={{ borderColor: "var(--vien)", background: "var(--card)" }}>
+          <TinTucMa ma={row.ma} />
+        </div>
+      </KhoiTab>
+
+      <KhoiTab id="doanh-nghiep" tab={tab} daXem={daXem}>
+        <div className="rounded-2xl border p-4 sm:p-5 mb-4" style={{ borderColor: "var(--vien)", background: "var(--card)" }}>
+          <DoanhNghiepMa ma={row.ma} />
+        </div>
+      </KhoiTab>
 
       <KhoiTab id="nhat-ky" tab={tab} daXem={daXem}>
         {/* NHAT KY GIAO DICH */}

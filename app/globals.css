@@ -1112,7 +1112,9 @@ html.cs-dang-chup .cs-cung {
 .cs-bg thead th { position: sticky; top: 0; z-index: 2; height: 24px; background: var(--card); color: var(--mo); font-weight: 600; font-size: 11px; border-bottom-color: var(--vien); }
 .cs-bg thead tr:nth-child(2) th { top: 24px; }
 .cs-bg thead th.cs-bg-nhom { text-align: center; }
-.cs-bg thead button { font: inherit; color: inherit; cursor: pointer; }
+.cs-bg thead button { font: inherit; color: inherit; cursor: pointer; width: 100%; min-height: 22px; text-align: inherit; white-space: nowrap; }
+.cs-bg thead button:hover { color: var(--chu); }
+.cs-bg-keo[data-keo], .cs-bg-keo[data-keo] * { cursor: grabbing !important; }
 .cs-bg thead th[aria-sort] { color: var(--tim-chu); }
 .cs-bg [data-dau] { border-left: 1px solid var(--vien); }
 .cs-bg tr > th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--card); }
@@ -1132,7 +1134,7 @@ html.cs-dang-chup .cs-cung {
 .cs-bg-loc[aria-pressed="true"] { border-color: var(--tim-nhat); background: color-mix(in srgb, var(--tim-nhat) 22%, transparent); }
 .cs-bg-chon { padding: 4px 6px; border: 1px solid var(--vien); border-radius: 8px; background: var(--card); color: var(--chu); }
 .cs-bg-tim { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--vien); border-radius: 8px; background: var(--card); color: var(--mo); }
-.cs-bg-tim input { width: 130px; background: transparent; color: var(--chu); font-size: 12px; outline: none; }
+.cs-bg-tim input { width: 108px; background: transparent; color: var(--chu); font-size: 12px; outline: none; }
 .cs-bg-tim:focus-within { border-color: var(--tim-nhat); }
 .cs-bg-nut-nho { display: inline-flex; padding: 3px; border-radius: 6px; color: var(--mo); cursor: pointer; }
 .cs-bg-nut-nho:hover { background: var(--hover-nhe); color: var(--chu); }

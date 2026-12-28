@@ -5,8 +5,12 @@ import { Maximize2, Minimize2, X, PanelRight, PanelBottom, Search } from "lucide
 import { NUT_NHANH, giaiGoi, locDanhSach, locNhanh, demNut, sapXep, oVuaDoi } from "@/lib/bangGiaBang";
 import { NGANH_NHAN } from "@/lib/nganh";
 import { useDanhSachTheoDoi } from "@/lib/danhSachTheoDoiClient";
+import { taoKeoCuon } from "@/lib/keoCuon";
 import BangGiaBang from "@/components/bang-gia/BangGiaBang";
 import TheChiSo from "@/components/bang-gia/TheChiSo";
+import BangPhaiSinh from "@/components/bang-gia/BangPhaiSinh";
+import BangChungQuyen from "@/components/bang-gia/BangChungQuyen";
+import { usePhien } from "@/components/bang-gia/dungPhien";
 import KhungNhom from "@/components/bang-gia/KhungNhom";
 import KhungToanCanh from "@/components/bang-gia/KhungToanCanh";
 import KhungChiTiet from "@/components/bang-gia/KhungChiTiet";
@@ -18,7 +22,8 @@ import { MAU } from "@/components/bang-gia/mau";
 const CHU_KY_MS = 5000;
 const CHU_KY_NGHI_MS = 60_000; // so da cu hon 5 phut (nghi trua, ngoai gio): hoi thua cho do ton may chu
 const KHOA_LUU = "cs-bang-gia";
-const NHOM = [["tatCa", "Tất cả"], ["HOSE", "HOSE"], ["UPCOM", "UPCoM"], ["VN30", "VN30"], ["theoDoi", "Theo dõi"]];
+const NHOM = [["tatCa", "Tất cả"], ["HOSE", "HOSE"], ["UPCOM", "UPCoM"], ["VN30", "VN30"], ["theoDoi", "Theo dõi"], ["phaiSinh", "Phái sinh"], ["chungQuyen", "Chứng quyền"]];
+const PHAN_RIENG = { phaiSinh: "phai-sinh", chungQuyen: "chung-quyen" }; // tab khong phai co phieu -> phan so lieu tuong ung
 const GOC = [["bang", "Bảng giá"], ["nhom", "Nhóm ngành"]];
 const LOAI_KHUNG = [["bieuDo", "Biểu đồ"], ["chiTiet", "Chi tiết mã"], ["toanCanh", "Toàn cảnh"]];
 const MAC_DINH = { nhom: "HOSE", nganh: "", goc: "bang", boCot: "day", sap: { cot: "ma", chieu: 1 }, phai: null, duoi: null, rongPhai: 420, caoDuoi: 340 };
@@ -149,6 +154,7 @@ export default function TrangBangGia() {
   const [nut, setNut] = useState("");
   const [ma, setMa] = useState("VNINDEX");
   const [phong, setPhong] = useState(null);
+  const [keoCuon] = useState(taoKeoCuon);
   const [manNho, setManNho] = useState(null); // khung dang phu man hinh tren dien thoai (khong lay tu cach bo tri da luu)
   const [cao, setCao] = useState(720);
   const goc = useRef(null);
@@ -195,8 +201,13 @@ export default function TrangBangGia() {
     return () => window.removeEventListener("resize", doLai);
   }, []);
 
+  const phanRieng = PHAN_RIENG[cd.nhom] ?? null;
+  const chiSoPhien = usePhien("chi-so").du;
+  const rieng = usePhien(trangThai === "khoa" ? null : phanRieng, 15_000);
+
   const dsTheoDoi = useMemo(() => new Set((danhSach ?? []).flatMap((d) => d.ma.map((x) => x.ma))), [danhSach]);
-  const trongNhom = useMemo(() => locDanhSach(ds, { nhom: cd.nhom, nganh: cd.nganh, tim, dsTheoDoi }), [ds, cd.nhom, cd.nganh, tim, dsTheoDoi]);
+  // tab phai sinh / chung quyen: khung toan canh ben canh van tinh tren ca bang co phieu
+  const trongNhom = useMemo(() => locDanhSach(ds, phanRieng ? {} : { nhom: cd.nhom, nganh: cd.nganh, tim, dsTheoDoi }), [ds, phanRieng, cd.nhom, cd.nganh, tim, dsTheoDoi]);
   const dem = useMemo(() => demNut(trongNhom), [trongNhom]);
   const hien = useMemo(() => sapXep(locNhanh(trongNhom, nut), cd.sap), [trongNhom, nut, cd.sap]);
   const dsNganh = useMemo(() => [...new Set(ds.map((r) => r.nganh))].sort((a, b) => (NGANH_NHAN[a] ?? a).localeCompare(NGANH_NHAN[b] ?? b, "vi")), [ds]);
@@ -219,9 +230,18 @@ export default function TrangBangGia() {
     },
     [doi, rong]
   );
+  // bam 1 ma trong khung toan canh: giu nguyen toan canh, chua co khung bieu do / chi tiet nao thi mo them o cho con trong
+  const chonTuToanCanh = useCallback(
+    (m) => {
+      setMa(m);
+      if (!rong) setManNho("chiTiet");
+      else doi((c) => ([c.phai, c.duoi].some((x) => x === "chiTiet" || x === "bieuDo") ? {} : c.phai ? { duoi: "chiTiet" } : { phai: "chiTiet" }));
+    },
+    [doi, rong]
+  );
   const onSap = useCallback((cot) => doi((c) => ({ sap: c.sap.cot === cot ? { cot, chieu: -c.sap.chieu } : { cot, chieu: cot === "ma" || cot === "nganh" ? 1 : -1 } })), [doi]);
 
-  const noiDungKhung = (loai) => (loai === "bieuDo" ? <KhungBieuDo ma={ma} /> : loai === "toanCanh" ? <KhungToanCanh ds={trongNhom} /> : <KhungChiTiet r={dongChon} ma={ma} ngay={goi?.ngay} luc={goi?.luc} />);
+  const noiDungKhung = (loai) => (loai === "bieuDo" ? <KhungBieuDo ma={ma} /> : loai === "toanCanh" ? <KhungToanCanh ds={trongNhom} bang={ds} chiSo={chiSoPhien} ngayBang={goi?.ngay} onChon={chonTuToanCanh} /> : <KhungChiTiet r={dongChon} ma={ma} ngay={goi?.ngay} luc={goi?.luc} />);
   const khung = (vi) => (
     <Khung
       loai={cd[vi]}
@@ -249,17 +269,18 @@ export default function TrangBangGia() {
   return (
     <div ref={goc} className="flex flex-col gap-1.5 px-2 pt-2 pb-1 min-w-0" style={{ height: cao }} data-may="trang-bang-gia">
       <h1 className="sr-only">Bảng giá cổ phiếu</h1>
-      <TheChiSo chiSo={goi?.chiSo} ngayGoi={goi?.ngay} onChon={chonChiSo} />
+      <TheChiSo chiSo={goi?.chiSo} phien={chiSoPhien} ngayGoi={goi?.ngay} onChon={chonChiSo} />
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <div className="cs-bg-cum" role="group" aria-label="Sàn và danh sách">
+        <div className="cs-bg-cum" style={{ maxWidth: "100%", overflowX: "auto" }} role="group" aria-label="Sàn và danh sách">
           {NHOM.map(([k, ten]) => (
             <button key={k} type="button" aria-pressed={cd.nhom === k} onClick={() => doi({ nhom: k })}>
               {ten}
             </button>
           ))}
         </div>
-        <select value={cd.nganh} onChange={(e) => doi({ nganh: e.target.value })} className="cs-bg-chon text-xs" aria-label="Lọc theo ngành">
+        {!phanRieng && (
+        <select value={cd.nganh} onChange={(e) => doi({ nganh: e.target.value })} className="cs-bg-chon text-xs" style={{ width: 118 }} aria-label="Lọc theo ngành">
           <option value="">Mọi ngành</option>
           {dsNganh.map((n) => (
             <option key={n} value={n}>
@@ -267,6 +288,8 @@ export default function TrangBangGia() {
             </option>
           ))}
         </select>
+        )}
+        {phanRieng !== "phai-sinh" && (
         <label className="cs-bg-tim">
           <Search size={13} aria-hidden="true" />
           <input
@@ -276,11 +299,13 @@ export default function TrangBangGia() {
               if (e.key === "Enter" && hien[0]) chonMa(hien[0].ma);
               if (e.key === "Escape") setTim("");
             }}
-            placeholder="Lọc mã: HPG, VNM"
+            placeholder={phanRieng ? "Lọc: HPG, FPT" : "Lọc mã: HPG, VNM"}
             aria-label="Lọc mã"
           />
         </label>
+        )}
         <span className="flex-1" />
+        {!phanRieng && (
         <div className="cs-bg-cum" role="group" aria-label="Góc nhìn">
           {GOC.map(([k, ten]) => (
             <button key={k} type="button" aria-pressed={cd.goc === k} onClick={() => doi({ goc: k })}>
@@ -288,7 +313,8 @@ export default function TrangBangGia() {
             </button>
           ))}
         </div>
-        {cd.goc === "bang" && (
+        )}
+        {!phanRieng && cd.goc === "bang" && (
           <div className="cs-bg-cum" role="group" aria-label="Số cột">
             {[["day", "Đủ cột"], ["gon", "Gọn"]].map(([k, ten]) => (
               <button key={k} type="button" aria-pressed={cd.boCot === k} onClick={() => doi({ boCot: k })}>
@@ -297,18 +323,26 @@ export default function TrangBangGia() {
             ))}
           </div>
         )}
+        <span className="contents lg:hidden">
+          <div className="cs-bg-cum">
+            <button type="button" onClick={() => setManNho("toanCanh")}>
+              Toàn cảnh
+            </button>
+          </div>
+        </span>
         <span className="hidden lg:contents">
           <div className="cs-bg-cum" role="group" aria-label="Chia khung">
             <button type="button" aria-pressed={!!cd.phai} onClick={() => batTat("phai", "bieuDo")} title="Mở / đóng khung bên phải">
-              <PanelRight size={14} aria-hidden="true" /> Khung phải
+              <PanelRight size={14} aria-hidden="true" /> Phải
             </button>
             <button type="button" aria-pressed={!!cd.duoi} onClick={() => batTat("duoi", cd.phai === "toanCanh" ? "chiTiet" : "toanCanh")} title="Mở / đóng khung bên dưới">
-              <PanelBottom size={14} aria-hidden="true" /> Khung dưới
+              <PanelBottom size={14} aria-hidden="true" /> Dưới
             </button>
           </div>
         </span>
       </div>
 
+      {!phanRieng && (
       <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-0.5">
         {NUT_NHANH.map((n) => (
           <button key={n.k} type="button" className="cs-bg-loc" aria-pressed={nut === n.k} title={n.moTa} onClick={() => setNut((c) => (c === n.k ? "" : n.k))}>
@@ -320,11 +354,16 @@ export default function TrangBangGia() {
           {trangThai === "loi" && ds.length ? " · mất kết nối, đang thử lại" : ""}
         </span>
       </div>
+      )}
 
       <div className="relative flex flex-1 min-h-0">
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
-          <div className="flex-1 min-h-0 rounded-lg border overflow-auto" style={{ borderColor: "var(--vien)", background: "var(--card)" }}>
-            {thongBao ? (
+          <div {...keoCuon} className="cs-bg-keo flex-1 min-h-0 rounded-lg border overflow-auto select-none" style={{ borderColor: "var(--vien)", background: "var(--card)" }}>
+            {phanRieng === "phai-sinh" && trangThai !== "khoa" ? (
+              <BangPhaiSinh du={rieng.du} loi={rieng.loi} chon={ma} onChon={chonChiSo} />
+            ) : phanRieng === "chung-quyen" && trangThai !== "khoa" ? (
+              <BangChungQuyen du={rieng.du} loi={rieng.loi} dsCoSo={ds} tim={tim} chon={ma} onChon={chonMa} />
+            ) : thongBao ? (
               <p className="p-4 text-sm" style={{ color: MUTED }}>
                 {thongBao}
               </p>
@@ -369,7 +408,7 @@ export default function TrangBangGia() {
       )}
 
       <p className="text-[11px] leading-tight" style={{ color: MUTED }}>
-        Nguồn DNSE, làm mới khoảng 15 giây, có thể trễ. Chỉ để tham khảo, không phải khuyến nghị; không dùng bảng này để đặt lệnh.
+        Nguồn DNSE (thanh khoản, phái sinh, chứng quyền: VNDIRECT), làm mới khoảng 15 giây, có thể trễ. Chỉ để tham khảo, không phải khuyến nghị; không dùng bảng này để đặt lệnh.
       </p>
     </div>
   );
